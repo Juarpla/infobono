@@ -1,0 +1,305 @@
+---
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Megaphone,
+  Pause,
+  Play,
+} from "@lucide/astro";
+import { labelDate, type Story } from "../feed";
+interface Props {
+  stories: Story[];
+}
+const { stories } = Astro.props;
+---
+
+<section
+  class="highlights"
+  aria-label="Noticias destacadas"
+  aria-roledescription="carrusel"
+>
+  <div class="wrap ribbon">
+    <h2>
+      <Megaphone size={21} />
+      Novedades
+    </h2>
+    <div class="slides" aria-live="off">
+      {stories.map((story, i) => (
+        <a
+          class="story"
+          aria-hidden={i !== 0}
+          inert={i !== 0}
+          href={story.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img
+            src={story.image}
+            alt=""
+            width="82"
+            height="58"
+            fetchpriority={i === 0 ? "auto" : "low"}
+            referrerpolicy="no-referrer"
+          />
+          <div>
+            <span>
+              {story.agency} ·{" "}
+              <time datetime={story.date}>{labelDate(story.date)}</time>
+            </span>
+            <strong>
+              {story.title} <ArrowUpRight size={16} />
+            </strong>
+          </div>
+        </a>
+      ))}
+    </div>
+    <div class="controls">
+      <button class="rotation" aria-label="Pausar noticias">
+        <Pause size={15} fill="currentColor" />
+        <Play size={15} fill="currentColor" />
+      </button>
+      <button class="previous" aria-label="Noticia anterior">
+        <ChevronLeft size={19} />
+      </button>
+      <span class="counter">1 / {stories.length}</span>
+      <button class="next" aria-label="Noticia siguiente">
+        <ChevronRight size={19} />
+      </button>
+    </div>
+  </div>
+</section>
+<script>
+  const ribbon = document.querySelector<HTMLElement>(".highlights")!;
+  const slides = ribbon.querySelectorAll<HTMLAnchorElement>(".story");
+  const box = ribbon.querySelector<HTMLElement>(".slides")!;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const rotation = ribbon.querySelector<HTMLButtonElement>(".rotation")!;
+  let paused = motion.matches;
+  let index = 0;
+  let timer: number | undefined;
+  function schedule() {
+    window.clearInterval(timer);
+    rotation.setAttribute(
+      "aria-label",
+      paused ? "Reanudar noticias" : "Pausar noticias",
+    );
+    rotation.classList.toggle("paused", paused);
+    box.setAttribute("aria-live", paused ? "polite" : "off");
+    if (!paused && !document.hidden && !box.contains(document.activeElement)) {
+      timer = window.setInterval(() => advance(1), 10000);
+    }
+  }
+  function advance(step: number) {
+    slides[index].inert = true;
+    slides[index].setAttribute("aria-hidden", "true");
+    index = (index + step + slides.length) % slides.length;
+    slides[index].inert = false;
+    slides[index].setAttribute("aria-hidden", "false");
+    ribbon.querySelector(".counter")!.textContent =
+      index + 1 + " / " + slides.length;
+  }
+  rotation.onclick = () => {
+    paused = !paused;
+    schedule();
+  };
+  function browse(step: number) {
+    paused = true;
+    advance(step);
+    schedule();
+  }
+  ribbon.querySelector<HTMLButtonElement>(".previous")!.onclick = () =>
+    browse(-1);
+  ribbon.querySelector<HTMLButtonElement>(".next")!.onclick = () => browse(1);
+  ribbon.onkeydown = (event) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      const focused = box.contains(document.activeElement);
+      browse(event.key === "ArrowRight" ? 1 : -1);
+      if (focused) slides[index].focus();
+    }
+  };
+  let start: Touch | undefined;
+  box.ontouchstart = (e) => {
+    start = e.touches[0];
+  };
+  box.ontouchend = (e) => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    const dy = e.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy))
+      browse(dx < 0 ? 1 : -1);
+    start = undefined;
+  };
+  box.addEventListener("focusin", schedule);
+  box.addEventListener("focusout", () => queueMicrotask(schedule));
+  motion.onchange = () => {
+    paused = motion.matches;
+    schedule();
+  };
+  document.addEventListener("visibilitychange", schedule);
+  schedule();
+</script>
+<style>
+  .highlights {
+    background: #0b443c;
+    color: white;
+  }
+  .ribbon,
+  .story,
+  .controls,
+  h2 {
+    display: flex;
+    align-items: center;
+  }
+  .ribbon {
+    gap: 22px;
+    padding: 11px 0;
+  }
+  .highlights h2 {
+    color: #ffdc85;
+    font: 700 16px "DM Sans Variable", sans-serif;
+    letter-spacing: -0.01em;
+    gap: 9px;
+    padding-right: 22px;
+    border-right: 1px solid #ffffff45;
+    min-height: 30px;
+  }
+  .slides {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    touch-action: pan-y;
+  }
+  .story[aria-hidden="true"] {
+    visibility: hidden;
+  }
+  .story {
+    grid-area: 1/1;
+    gap: 15px;
+  }
+  .story img {
+    width: 82px;
+    height: 58px;
+    border-radius: 7px;
+    object-fit: cover;
+    flex: none;
+  }
+  .story span {
+    display: block;
+    font-size: 12px;
+    font-weight: 550;
+    color: #b7ded1;
+    margin-bottom: 3px;
+  }
+  strong {
+    display: block;
+    font-size: 16px;
+    line-height: 1.3;
+    font-weight: 580;
+    text-wrap: balance;
+  }
+  .story:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  strong svg {
+    vertical-align: middle;
+    color: #ffdc85;
+  }
+  .controls {
+    gap: 9px;
+  }
+  .controls button {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid #ffffff61;
+  }
+  .controls .rotation {
+    border: none;
+    color: #c8e6de;
+  }
+  .rotation.paused svg:first-child,
+  .rotation:not(.paused) svg:last-child {
+    display: none;
+  }
+  .controls button:hover {
+    background: #ffffff26;
+  }
+  .counter {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .highlights :focus-visible {
+    outline-color: #ffdc85;
+  }
+  @media (max-width: 1040px) {
+    .ribbon {
+      gap: 14px;
+    }
+    .highlights h2 {
+      padding-right: 14px;
+    }
+    strong {
+      font-size: 15px;
+    }
+    .controls {
+      gap: 5px;
+    }
+  }
+  @media (max-width: 850px) {
+    .ribbon {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px;
+      padding: 5px 0 12px;
+    }
+    .highlights h2 {
+      font-size: 15px;
+      border: 0;
+      gap: 7px;
+      padding: 0;
+    }
+    .controls {
+      grid-area: 1/2;
+    }
+    .slides {
+      grid-column: 1/-1;
+    }
+    .story {
+      gap: 12px;
+    }
+    .story img {
+      width: 72px;
+      height: 66px;
+    }
+  }
+  @media (max-width: 520px) {
+    .story img {
+      display: none;
+    }
+    .story span {
+      margin: 0 0 3px;
+    }
+    strong {
+      font-size: 14px;
+    }
+    .story {
+      align-items: flex-start;
+      line-height: 1.22;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .story[aria-hidden="false"] {
+      animation: enter 0.3s ease-out;
+    }
+    @keyframes enter {
+      from {
+        opacity: 0.45;
+        transform: translateX(6px);
+      }
+    }
+  }
+</style>

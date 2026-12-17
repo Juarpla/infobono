@@ -1,0 +1,268 @@
+---
+import Layout from "../layouts/Layout.astro";
+import guides from "../guides.json";
+import LocationPicker from "./LocationPicker.astro";
+import { getNews } from "../news";
+import { labelDate } from "../feed";
+import Highlights from "./Highlights.astro";
+const { featured, latest } = await getNews();
+import {
+  Search,
+  ArrowUpRight,
+  ArrowRight,
+  ShieldCheck,
+  ChevronDown,
+  X,
+  Banknote,
+  GraduationCap,
+  House,
+  KeyRound,
+  Utensils,
+  Flame,
+  HeartPulse,
+  ClipboardList,
+  CalendarDays,
+  UsersRound,
+  Pencil,
+} from "@lucide/astro";
+const { version } = Astro.props;
+const icons = {
+  Dinero: Banknote,
+  Educación: GraduationCap,
+  Vivienda: House,
+  Alquiler: KeyRound,
+  Alimentación: Utensils,
+  Energía: Flame,
+  Salud: HeartPulse,
+  Trámites: ClipboardList,
+};
+const magazine = version === "revista";
+---
+
+<Layout version={version}>
+  <main>
+    <Highlights stories={featured} />
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="intro">
+          {magazine ? (
+            <h1>
+              Bonos y beneficios <em>del Perú</em>
+            </h1>
+          ) : version === "directorio" ? (
+            <h1>Directorio de beneficios</h1>
+          ) : (
+            <h1>
+              Encuentra los bonos
+              <em>
+                que hay <span>para ti<svg
+                  viewBox="0 0 210 16"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 12Q83 -5 187 5Q208 7 209 10T192 12Q105 6 5 16Q0 16 2 12Z"
+                    fill="#f6b72b"
+                  />
+                </svg></span>
+              </em>
+            </h1>
+          )}
+          <p>
+            {magazine
+              ? "Noticias, convocatorias y guías para acceder a los programas del Estado."
+              : "Descubre qué apoyos del Estado peruano podrías recibir y cómo solicitarlos paso a paso."}
+          </p>
+        </div>
+        {version === "cercana" && (
+          <img class="art" src="/peru.webp" alt="" fetchpriority="high" />
+        )}
+      </div>
+    </section>
+    <div class="wrap content">
+      <section id="buscador">
+        <form id="profile" aria-label="Buscar bonos según tu perfil">
+          <label>
+            Edad
+            <span class="field age">
+              <CalendarDays size={19} />
+              <input
+                type="number"
+                aria-label="Edad"
+                name="age"
+                placeholder="Ej. 35"
+                min="0"
+                max="120"
+                required
+                inputmode="numeric"
+              />
+            </span>
+          </label>
+          <label>
+            Estado civil
+            <span class="field">
+              <UsersRound size={19} />
+              <select name="civil" required>
+                <option value="" disabled selected>
+                  Selecciona
+                </option>
+                {[
+                  "Soltero/a",
+                  "Casado/a",
+                  "Conviviente",
+                  "Divorciado/a",
+                  "Viudo/a",
+                  "Separado/a",
+                ].map((v) => (
+                  <option>{v}</option>
+                ))}
+              </select>
+              <ChevronDown size={18} />
+            </span>
+          </label>
+          <LocationPicker />
+          <button class="primary">
+            <Search size={21} />
+            Buscar bonos
+          </button>
+        </form>
+        <div class="privacy">
+          <ShieldCheck size={17} />
+          No necesitas DNI. Solo usamos tu distrito para la búsqueda.
+        </div>
+      </section>
+      <section id="guias">
+        <div class="section-top">
+          <h2>Explora por categoría</h2>
+          <button class="link" id="all">
+            Ver las {guides.length} guías <ArrowRight size={18} />
+          </button>
+        </div>
+        <div class="categories">
+          {Object.entries(icons).map(([name, Icon]) => (
+            <button data-cat={name} aria-pressed="false">
+              <span class="symbol">
+                <Icon size={32} />
+              </span>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div id="results" tabindex="-1" aria-labelledby="heading" role="region">
+          <div class="section-top">
+            <h2 id="heading" aria-live="polite">
+              Guías destacadas
+            </h2>
+            <label class="keyword">
+              <Search size={18} />
+              <input
+                id="query"
+                type="search"
+                aria-label="Buscar en guías"
+                placeholder="Buscar en las guías"
+              />
+            </label>
+          </div>
+          <div id="feedback" hidden>
+            <div class="filter-actions">
+              <strong id="filter-category" hidden></strong>
+              <button class="link" id="edit-profile" hidden>
+                <Pencil size={16} /> Cambiar datos
+              </button>
+              <button class="link" id="clear">
+                <X size={17} /> Limpiar filtros
+              </button>
+            </div>
+            <p id="message"></p>
+          </div>
+          <a
+            id="municipality"
+            hidden
+            class="link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span id="municipality-label"></span><ArrowUpRight size={18} />
+          </a>
+          <div class="cards">
+            {guides.map((g, i) => {
+              const Icon = icons[g.category as keyof typeof icons];
+              return (
+                <button
+                  class="guide"
+                  data-guide={g.id}
+                  data-catname={g.category}
+                  hidden={i >= 6}
+                >
+                  <span class="symbol" data-cat={g.category}>
+                    <Icon />
+                  </span>
+                  <span class="details">
+                    <small>
+                      {g.category} · {g.agency}
+                    </small>
+                    <strong>{g.name}</strong>
+                    <span>{g.title}</span>
+                  </span>
+                  <ArrowRight size={20} />
+                </button>
+              );
+            })}
+          </div>
+          <button id="more">
+            Mostrar todas las guías <ChevronDown size={18} />
+          </button>
+        </div>
+      </section>
+      <section id="noticias">
+        <div class="section-top">
+          <h2>Noticias de beneficios</h2>
+          <a
+            class="link"
+            href="https://www.gob.pe/institucion/midis/noticias"
+            target="_blank"
+            rel="noopener"
+          >
+            Noticias del Midis <ArrowUpRight size={18} />
+          </a>
+        </div>
+        <div class="articles">
+          {latest.map((n) => (
+            <a href={n.url} target="_blank" rel="noopener">
+              <img src={n.image} loading={magazine ? "eager" : "lazy"} alt="" />
+              <div>
+                <small>
+                  {n.agency} · {labelDate(n.date)}
+                </small>
+                <h3>
+                  {n.title} <ArrowUpRight size={18} />
+                </h3>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog aria-labelledby="guide-title">
+    <form method="dialog">
+      <small id="agency"></small>
+      <button aria-label="Cerrar guía">
+        <X />
+      </button>
+    </form>
+    <article tabindex="0" aria-labelledby="guide-title">
+      <h2 id="guide-title"></h2>
+      <h3 id="subtitle"></h3>
+      <p id="who"></p>
+      <h3>Pasos a seguir</h3>
+      <ol></ol>
+    </article>
+    <div class="guide-source">
+      <a class="primary" id="source" target="_blank" rel="noopener">
+        Ver fuente oficial <ArrowUpRight size={18} />
+      </a>
+    </div>
+  </dialog>
+  <script src="../portal.ts"></script>
+</Layout>

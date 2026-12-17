@@ -1,0 +1,380 @@
+[
+  {
+    "id": "fen-preventivo",
+    "name": "Bono preventivo El Niño",
+    "category": "Dinero",
+    "agency": "Midis",
+    "url": "https://busquedas.elperuano.pe/dispositivo/NL/2582038-4",
+    "title": "S/200 por adulto en distritos priorizados",
+    "who": "El Bono Extraordinario FEN 2026-2027 es un pago único para personas de 18 años o más en pobreza o pobreza extrema según el Registro de Información Social (RIS). El Midis anunció el inicio para fines de diciembre de 2026. La fecha individual depende de la planilla oficial.",
+    "steps": [
+      "Verifica el domicilio registrado en el RIS. El artículo 4 del D. U. 021-2026 establece criterios de riesgo para distritos en emergencia y una vía específica para determinadas inundaciones en Piura y Tumbes. Marcar un punto en el mapa no acredita el requisito.",
+      "Revisa las exclusiones del artículo 4. Incluyen a usuarios de Pensión 65 y Contigo, hogares con apoderados o miembros objetivo de Juntos y beneficiarios de determinados bonos de la ONP y de pesca artesanal. El Estado cruza registros para formar el padrón. No hay inscripción de pago.",
+      "Consulta la planilla y modalidad que publique Pensión 65. El plazo máximo de 90 días calendario empieza con la publicación de la resolución que aprueba la planilla de pago. El cobro por cuenta o ventanilla es gratuito."
+    ]
+  },
+  {
+    "id": "fen-damnificados",
+    "name": "Bono FEN para damnificados",
+    "category": "Dinero",
+    "agency": "Midis",
+    "url": "https://www.gob.pe/institucion/midis/noticias/1485439-ministra-canales-explica-en-el-senado-a-quienes-llegaran-los-bonos-de-s-200-y-s-500-frente-a-el-nino",
+    "title": "S/500 por hogar afectado por El Niño",
+    "who": "El Midis anunció un apoyo único para hogares damnificados por el fenómeno El Niño 2026-2027, cualquiera sea su clasificación socioeconómica. Se requiere una evaluación técnica de los daños tras la emergencia.",
+    "steps": [
+      "Reporta los daños a la municipalidad y consulta cómo se realizará la evaluación en tu localidad. Residir en una zona de riesgo por sí solo no acredita daños.",
+      "Confirma que la evaluación registre los daños de tu hogar y revisa los avisos de la municipalidad y el Midis sobre la relación de damnificados.",
+      "El anuncio prevé dos entregas de S/300 y S/200. Verifica el cronograma oficial de Pensión 65 antes de acudir al banco. El subsidio mensual de alquiler tiene un trámite aparte."
+    ]
+  },
+  {
+    "id": "pension-65",
+    "name": "Pensión 65",
+    "category": "Dinero",
+    "agency": "Midis",
+    "url": "https://www.gob.pe/623",
+    "title": "Cómo inscribirte y consultar tu pago",
+    "who": "Para personas de 65 años o más en pobreza extrema que no reciben otra pensión. La afiliación requiere evaluación del programa.",
+    "steps": [
+      "Verifica que tu hogar tenga clasificación vigente de pobreza extrema. Si está desactualizada, acude a tu municipalidad.",
+      "Presenta tu DNI y el Formulario 1000 firmado en la municipalidad o en una oficina de Pensión 65. Pide una constancia.",
+      "Consulta tu afiliación en el enlace oficial. Si ya figuras en el padrón, verifica la fecha y modalidad de pago antes de viajar."
+    ]
+  },
+  {
+    "id": "beca-18",
+    "name": "Beca 18",
+    "category": "Educación",
+    "agency": "Pronabec",
+    "url": "https://www.pronabec.gob.pe/Beca-18/",
+    "title": "Quiénes pueden postular a la modalidad Ordinaria",
+    "who": "La vía ordinaria exige alto rendimiento, pobreza o pobreza extrema y, en general, ser menor de 22 años según las bases. Hay excepciones por discapacidad y otras modalidades con reglas propias.",
+    "steps": [
+      "Revisa las bases de la convocatoria y la fecha de corte para la edad. Comprueba si tu promoción de secundaria está incluida.",
+      "Valida tus notas y clasificación del hogar. Inscríbete en el módulo oficial durante el plazo y guarda la constancia.",
+      "Revisa la preselección y los requisitos de admisión a una carrera elegible. Si ganas, acepta la beca dentro del plazo."
+    ]
+  },
+  {
+    "id": "emergencia",
+    "name": "Alquiler por emergencia",
+    "category": "Alquiler",
+    "agency": "Vivienda",
+    "url": "https://www.gob.pe/institucion/vivienda/noticias/1488758-ministerio-de-vivienda-destina-s-20-millones-para-bono-de-arrendamiento-de-emergencia-para-damnificados-por-fenomeno-el-nino",
+    "title": "Bono de alquiler de S/500 al mes por pérdida de vivienda",
+    "who": "El Bono de Arrendamiento de Vivienda para Emergencias (BAE) cubre hasta dos años de alquiler temporal para familias con vivienda destruida o inhabitable, incluidas las afectadas por el fenómeno El Niño. Depende de la convocatoria de cada localidad.",
+    "steps": [
+      "Reporta el daño a tu municipalidad para que la familia y la vivienda sean evaluadas y registradas.",
+      "Consulta la resolución de tu localidad y comprueba si apareces en la relación de potenciales beneficiarios. Revisa el plazo local.",
+      "Ubica una vivienda segura y presenta la solicitud, declaraciones y contrato que pida la convocatoria. Confirma el resultado con el municipio."
+    ]
+  },
+  {
+    "id": "techo-propio",
+    "name": "Techo Propio",
+    "category": "Vivienda",
+    "agency": "Fondo MIVIVIENDA",
+    "url": "https://www.gob.pe/36922",
+    "title": "Cómo comprar una vivienda nueva con el bono familiar",
+    "who": "Para grupos familiares que cumplen el límite de ingresos y carecen de vivienda o terreno. Se evalúan el ahorro y los apoyos habitacionales previos.",
+    "steps": [
+      "Elige Adquisición de Vivienda Nueva. Consulta el tope de ingresos, el ahorro mínimo y los proyectos registrados para tu zona.",
+      "Reúne los datos de los integrantes y presenta los documentos y formularios en un centro autorizado. Confirma las firmas que corresponden a la jefatura familiar.",
+      "Verifica si el grupo resulta elegible. Antes de firmar, pide el precio total y separa el aporte del bono, el ahorro y el crédito que pagarías."
+    ]
+  },
+  {
+    "id": "juntos",
+    "name": "Juntos",
+    "category": "Dinero",
+    "agency": "Midis",
+    "url": "https://www.gob.pe/28424",
+    "title": "Cómo postular si esperas un bebé o acaba de nacer",
+    "who": "La postulación en línea se dirige a hogares pobres o pobres extremos con una gestante en el primer trimestre o un bebé menor de 30 días.",
+    "steps": [
+      "Revisa la clasificación del hogar y ten a mano el documento de la persona titular y los datos del establecimiento de salud.",
+      "Entra al servicio de postulación y registra a la gestante o al recién nacido. Comprueba tu teléfono antes de enviar.",
+      "Guarda la solicitud y atiende la verificación del programa. Si te afilian, consulta tus compromisos de salud y educación para recibir el incentivo."
+    ]
+  },
+  {
+    "id": "vale-fise",
+    "name": "Vale FISE",
+    "category": "Energía",
+    "agency": "FISE",
+    "url": "https://www.gob.pe/institucion/hidrandina/campa%C3%B1as/13787-como-acceder-al-vale-fise",
+    "title": "Cómo pedir el descuento para el balón de gas",
+    "who": "El vale reduce el costo del balón de GLP de 10 kg para hogares que cumplen las condiciones del FISE. La distribuidora evalúa el suministro y las características de la vivienda.",
+    "steps": [
+      "Identifica a tu distribuidora eléctrica. La fuente muestra el trámite de Hidrandina. Si vives en otra zona, consulta a la empresa local.",
+      "Solicita la evaluación con tu documento y el número de suministro si cuentas con luz. Pregunta por la visita de verificación de la cocina a gas.",
+      "Cuando recibas el código, revisa el vencimiento y ubica un agente autorizado. Presenta tu documento y el vale para pagar la diferencia."
+    ]
+  },
+  {
+    "id": "vaso-de-leche",
+    "name": "Vaso de Leche",
+    "category": "Alimentación",
+    "agency": "Municipalidades",
+    "url": "https://www.gob.pe/25537",
+    "title": "Cómo registrar a tu familia en el distrito",
+    "who": "La primera prioridad incluye a niños de hasta 6 años, gestantes y madres lactantes. Cada municipio organiza su padrón y evalúa la vulnerabilidad.",
+    "steps": [
+      "Consulta en la municipalidad el comité que atiende tu domicilio y las fechas de empadronamiento.",
+      "Prepara los documentos de identidad y la prueba de domicilio solicitada. Para gestación o lactancia, confirma qué constancia de salud aceptan.",
+      "Presenta la solicitud y consulta cuándo se publica el padrón. Si te incorporan, confirma el lugar y horario de reparto."
+    ]
+  },
+  {
+    "id": "renta-joven",
+    "name": "Bono Renta Joven",
+    "category": "Alquiler",
+    "agency": "Vivienda",
+    "url": "https://www.gob.pe/8297",
+    "title": "Cómo funciona el subsidio de alquiler y ahorro",
+    "who": "La jefatura del grupo debe tener entre 18 y 40 años al postular. Se requiere un grupo familiar o de al menos dos personas sin dependencia mutua. Depende de convocatoria.",
+    "steps": [
+      "Busca una convocatoria que incluya tu ciudad. La ficha explica el programa y por sí sola no acredita inscripciones abiertas.",
+      "Define quién encabeza el grupo y revisa límites de ingresos, propiedades y apoyos previos para todos sus integrantes.",
+      "Presenta el formulario en el centro indicado. Si son seleccionados, verifica las condiciones de la vivienda antes de formalizar el alquiler."
+    ]
+  },
+  {
+    "id": "contigo",
+    "name": "Programa Contigo",
+    "category": "Dinero",
+    "agency": "Midis",
+    "url": "https://contigo.gob.pe/como-inscribirse-al-programa/",
+    "title": "Cómo solicitar la pensión por discapacidad severa",
+    "who": "Para personas con discapacidad severa en pobreza o pobreza extrema, de cualquier edad, sin ingreso o pensión incompatible del sector público o privado.",
+    "steps": [
+      "Confirma que el certificado indique discapacidad severa y que tu clasificación esté vigente.",
+      "Completa el formato PC 1000 con los datos de la persona solicitante. Si necesitas ayuda, acude a la Omaped del distrito.",
+      "Presenta el expediente por un canal de Contigo y guarda el número para consultar su estado. La autorización para cobrar por otra persona requiere evaluación."
+    ]
+  },
+  {
+    "id": "viudez",
+    "name": "Pensión de viudez",
+    "category": "Dinero",
+    "agency": "ONP",
+    "url": "https://www.gob.pe/714",
+    "title": "Cómo acreditar tu vínculo ante la ONP",
+    "who": "Para quien perdió a su cónyuge o pareja de unión de hecho reconocida, si la persona fallecida era pensionista o asegurada con derecho bajo el D. L. 19990.",
+    "steps": [
+      "Identifica el régimen previsional del fallecido. Si pertenecía a una AFP, consulta el trámite de sobrevivencia con esa administradora.",
+      "Revisa los plazos de matrimonio y las excepciones. Prepara el acta o la inscripción de la unión de hecho y los documentos de aportes que correspondan.",
+      "Envía la solicitud por la vía oficial de la ONP. Guarda el cargo y revisa el canal de notificación para responder a observaciones."
+    ]
+  },
+  {
+    "id": "construir",
+    "name": "Techo Propio en terreno propio",
+    "category": "Vivienda",
+    "agency": "Vivienda",
+    "url": "https://www.gob.pe/institucion/vivienda/campa%C3%B1as/116581-construye-tu-vivienda-con-techo-propio",
+    "title": "Qué necesitas para construir en tu lote",
+    "who": "Para familias con terreno o aires independizados inscritos en Registros Públicos que cumplan las condiciones de la convocatoria de Construcción en Sitio Propio.",
+    "steps": [
+      "Comprueba que el predio se ubique en la zona convocada y revisa su partida para detectar cargas o restricciones.",
+      "Verifica el límite de ingresos, el ahorro y las reglas sobre otras propiedades. Elige una entidad técnica del registro oficial.",
+      "Solicita la inscripción del grupo y conserva copia del expediente. Confirma la asignación del bono y las condiciones del contrato antes de iniciar obras."
+    ]
+  },
+  {
+    "id": "buen-pagador",
+    "name": "Bono del Buen Pagador",
+    "category": "Vivienda",
+    "agency": "Fondo MIVIVIENDA",
+    "url": "https://www.gob.pe/33425",
+    "title": "Cómo reducir el crédito que necesitas para comprar",
+    "who": "Es un apoyo asociado a operaciones elegibles del Nuevo Crédito MIVIVIENDA. La entidad financiera debe aprobar el financiamiento.",
+    "steps": [
+      "Comprueba las restricciones de propiedad y apoyo previo del grupo familiar. Pide a una entidad participante los rangos vigentes de precio.",
+      "Solicita una simulación que detalle cuota inicial, bono aplicable, seguros y costo total. El crédito genera cuotas que deberás pagar.",
+      "Verifica en la propuesta final cuánto reduce el bono el capital financiado y en qué casos corresponde devolverlo."
+    ]
+  },
+  {
+    "id": "permanencia",
+    "name": "Beca Permanencia",
+    "category": "Educación",
+    "agency": "Pronabec",
+    "url": "https://www.pronabec.gob.pe/beca-permanencia/",
+    "title": "Apoyo para continuar en una universidad pública",
+    "who": "Dirigida a estudiantes con buen rendimiento y pobreza o pobreza extrema en universidades públicas, sedes y carreras elegibles.",
+    "steps": [
+      "Busca tu universidad y carrera en los anexos. Comprueba que el ciclo que cursas esté incluido.",
+      "Reúne matrícula y constancia de rendimiento según las bases. Verifica los datos de tu hogar antes del cierre.",
+      "Postula por el módulo de Pronabec y revisa las observaciones. La beca contempla gastos como alimentación, movilidad local y útiles."
+    ]
+  },
+  {
+    "id": "beca-peru",
+    "name": "Beca Perú",
+    "category": "Educación",
+    "agency": "Pronabec",
+    "url": "https://www.pronabec.gob.pe/beca-peru/",
+    "title": "Cómo comparar las becas de instituciones privadas",
+    "who": "Para personas con secundaria terminada que cumplan las condiciones de la institución donante. La cobertura cambia por vacante.",
+    "steps": [
+      "Descarga la oferta y compara carrera, sede, modalidad y duración. Identifica qué porcentaje de la pensión cubre cada beca.",
+      "Comprueba si se incluyen matrícula, materiales y titulación. Calcula cuánto quedaría por pagar durante toda la carrera.",
+      "Revisa si necesitas admisión previa. Envía los documentos en el módulo del concurso y confirma la aceptación si resultas seleccionado."
+    ]
+  },
+  {
+    "id": "comedores",
+    "name": "Comedores populares",
+    "category": "Alimentación",
+    "agency": "Midis",
+    "url": "https://www.gob.pe/11779",
+    "title": "Dónde encontrar un comedor que atienda a tu hogar",
+    "who": "El Programa de Complementación Alimentaria apoya a organizaciones que preparan raciones para personas en situación de vulnerabilidad.",
+    "steps": [
+      "Pregunta en la oficina municipal de programas sociales por los centros de atención activos del PCA más cercanos.",
+      "Contacta al comedor y consulta su capacidad, horario, costo de la ración y criterios para incorporar usuarios.",
+      "Si necesitas atención continuada, solicita la evaluación local y confirma cuándo actualizar tus datos con la organización."
+    ]
+  },
+  {
+    "id": "cuna-mas",
+    "name": "Cuna Más",
+    "category": "Alimentación",
+    "agency": "Midis",
+    "url": "https://www.gob.pe/9563",
+    "title": "Cómo solicitar cuidado diurno y alimentación",
+    "who": "La inscripción considera a niñas y niños de 6 a 30 meses en zonas atendidas por el programa. El servicio puede continuar hasta los 36 meses.",
+    "steps": [
+      "Localiza el centro infantil más cercano y consulta disponibilidad y focalización de tu localidad.",
+      "Reúne los documentos del menor y del responsable, el carné de controles de crecimiento y la información de salud solicitada.",
+      "Coordina con el equipo la evaluación de ingreso y comunica alergias o indicaciones alimentarias antes de iniciar la atención."
+    ]
+  },
+  {
+    "id": "orfandad",
+    "name": "Asistencia por orfandad",
+    "category": "Dinero",
+    "agency": "Inabif",
+    "url": "https://www.gob.pe/13693",
+    "title": "Cómo solicitar el apoyo para un menor a tu cargo",
+    "who": "Para menores que perdieron a su madre, padre o ambos y cumplen las condiciones de vulnerabilidad del Inabif. El adulto responsable realiza la solicitud.",
+    "steps": [
+      "Comprueba el registro de la defunción y revisa las incompatibilidades con otras pensiones o apoyos por la misma causa.",
+      "Llena el formato de solicitud e identifica a cada menor. Adjunta los documentos de representación o cuidado que correspondan a tu caso.",
+      "Envía el expediente al Inabif, conserva el número y revisa las notificaciones sobre incorporación y cobro bimestral."
+    ]
+  },
+  {
+    "id": "lactancia",
+    "name": "Subsidio por lactancia",
+    "category": "Salud",
+    "agency": "EsSalud",
+    "url": "https://www.gob.pe/266",
+    "title": "Cómo consultar el pago por nacimiento",
+    "who": "Para la madre de un recién nacido vivo de una persona titular asegurada que cumple los requisitos de aportes y cobertura.",
+    "steps": [
+      "Inscribe al bebé en Reniec y comprueba que figure como derechohabiente. Verifica los aportes del titular antes del nacimiento.",
+      "Consulta si el nacimiento quedó registrado para el pago sin trámite. Si ya hay una orden, comprueba dónde cobrarla.",
+      "Si falta el registro, revisa el plazo desde el nacimiento y presenta el formulario 1040 y tu identificación ante EsSalud."
+    ]
+  },
+  {
+    "id": "maternidad",
+    "name": "Subsidio por maternidad",
+    "category": "Salud",
+    "agency": "EsSalud",
+    "url": "https://www.essalud.gob.pe/maternidad/",
+    "title": "Cómo tramitar el pago durante el descanso",
+    "who": "Para aseguradas titulares que cumplen los periodos de aportación y las condiciones de vínculo laboral y cobertura en la gestación.",
+    "steps": [
+      "Solicita el certificado de incapacidad temporal para el trabajo (CITT). Si tienes un certificado particular, consulta su validación.",
+      "Confirma con tu empleador si te corresponde el pago a través de la planilla o una solicitud directa según tu régimen.",
+      "Revisa las fechas del descanso y presenta los documentos indicados dentro del plazo. Conserva el CITT y el cargo del trámite."
+    ]
+  },
+  {
+    "id": "sepelio",
+    "name": "Prestación por sepelio",
+    "category": "Salud",
+    "agency": "EsSalud",
+    "url": "https://www.gob.pe/53199",
+    "title": "Qué comprobantes guardar para el reembolso",
+    "who": "Para quien asumió los gastos funerarios de un asegurado titular con derecho a la prestación. Se reconocen conceptos admitidos hasta un límite.",
+    "steps": [
+      "Pide comprobantes a nombre de quien pagó. Verifica que identifiquen a la persona fallecida y detallen los servicios.",
+      "Revisa la cobertura del titular en la fecha del fallecimiento y el plazo de presentación. Ordena los comprobantes por concepto.",
+      "Completa el formulario de prestaciones económicas y entrega la documentación en el canal indicado. Guarda el cargo para consultar el reembolso."
+    ]
+  },
+  {
+    "id": "sis-gratuito",
+    "name": "SIS Gratuito",
+    "category": "Salud",
+    "agency": "SIS",
+    "url": "https://www.gob.pe/133",
+    "title": "Cómo afiliarte con la clasificación de tu hogar",
+    "who": "Cubre a personas sin otro seguro en pobreza o pobreza extrema. También existen grupos protegidos que pueden acceder por otras condiciones.",
+    "steps": [
+      "Consulta si tienes un seguro activo. Si tu vía es la focalización del hogar, verifica que la clasificación esté vigente.",
+      "Prepara tu DNI o carné de extranjería. Si perteneces a un grupo protegido, consulta qué documento acredita esa condición.",
+      "Solicita la afiliación en el canal del SIS y comprueba el establecimiento de salud asignado antes de tu primera cita."
+    ]
+  },
+  {
+    "id": "sis-todos",
+    "name": "SIS Para Todos",
+    "category": "Salud",
+    "agency": "SIS",
+    "url": "https://www.gob.pe/8970",
+    "title": "Cómo acceder a un seguro sin clasificación de pobreza",
+    "who": "Para residentes en Perú que carecen de otro seguro de salud, independientemente de su clasificación socioeconómica.",
+    "steps": [
+      "Verifica si ya tienes cobertura con el SIS u otra aseguradora para evitar duplicar solicitudes.",
+      "Ingresa al servicio con tu documento de identidad y registra el domicilio donde realmente vives y tus datos de contacto.",
+      "Revisa la confirmación y consulta el centro asignado. Si te mudas, solicita el cambio de establecimiento."
+    ]
+  },
+  {
+    "id": "cobro-contigo",
+    "name": "Cobro de Contigo",
+    "category": "Dinero",
+    "agency": "Midis",
+    "url": "https://www.gob.pe/839",
+    "title": "Cómo cobrar la pensión en nombre de otra persona",
+    "who": "Para usuarios del programa y responsables de personas que requieren autorización de cobro, incluidos menores de edad.",
+    "steps": [
+      "Confirma la afiliación y revisa si la persona usuaria puede efectuar el cobro directamente.",
+      "Si necesita apoyo, solicita la autorización a Contigo con el formato y documentos del vínculo o cuidado. Ser familiar por sí solo no otorga autorización.",
+      "Espera la resolución y verifica la vigencia del permiso antes de acudir al canal de pago indicado con tu identificación."
+    ]
+  },
+  {
+    "id": "consulta-sisfoh",
+    "name": "Consulta del Sisfoh",
+    "category": "Trámites",
+    "agency": "OFIS",
+    "url": "https://www.gob.pe/81970",
+    "title": "Cómo saber si tu hogar es pobre, pobre extremo o no pobre",
+    "who": "La clasificación socioeconómica corresponde a tu hogar. Puedes consultarla si eres integrante del hogar y cuentas con los datos que pide el servicio.",
+    "steps": [
+      "En Consulta Mi Hogar del OFIS, ingresa tu número de DNI y el código de verificación de la pantalla. Pulsa Consultar.",
+      "Indica el ubigeo de nacimiento y la fecha de emisión de tu DNI. Responde las preguntas sobre la persona registrada como jefa o jefe del hogar.",
+      "Descarga la constancia y revisa la clasificación, su vigencia y la dirección. Si necesitas solicitarla o actualizarla, acude a la Unidad Local de Empadronamiento de tu municipalidad."
+    ]
+  },
+  {
+    "id": "solicitud-sisfoh",
+    "name": "Empadronamiento del hogar",
+    "category": "Trámites",
+    "agency": "OFIS",
+    "url": "https://www.gob.pe/445",
+    "title": "Cómo pedir o actualizar tu clasificación socioeconómica",
+    "who": "Un integrante mayor de edad puede solicitar la evaluación del hogar en la Unidad Local de Empadronamiento (ULE) del distrito donde vive.",
+    "steps": [
+      "Lleva los documentos de identidad de todos los integrantes y un recibo reciente de electricidad si cuentan con suministro.",
+      "Completa y firma el formato S100 en la ULE. Conserva la constancia y facilita la visita al domicilio cuando corresponda.",
+      "Consulta el resultado en el servicio del Sisfoh. Con la clasificación vigente podrás iniciar por separado las solicitudes de cada programa."
+    ]
+  }
+]
