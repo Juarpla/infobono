@@ -1,6 +1,8 @@
-# Infobono Perú
+# Infobono
 
 Portal independiente para consultar bonos, becas y programas sociales del Perú. Las entidades responsables confirman el acceso y los plazos de cada beneficio.
+
+[Sitio oficial de Infobono](https://infobono.com/)
 
 ## Fuentes
 
