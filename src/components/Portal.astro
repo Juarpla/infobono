@@ -25,7 +25,6 @@ import {
   UsersRound,
   Pencil,
 } from "@lucide/astro";
-const { version } = Astro.props;
 const icons = {
   Dinero: Banknote,
   Educación: GraduationCap,
@@ -36,26 +35,21 @@ const icons = {
   Salud: HeartPulse,
   Trámites: ClipboardList,
 };
-const magazine = version === "revista";
 ---
 
-<Layout version={version}>
+<Layout home>
   <main>
     <Highlights stories={featured} />
     <section class="hero">
       <div class="wrap hero-inner">
         <div class="intro">
-          {magazine ? (
-            <h1>
-              Bonos y beneficios <em>del Perú</em>
-            </h1>
-          ) : version === "directorio" ? (
-            <h1>Directorio de beneficios</h1>
-          ) : (
-            <h1>
-              Encuentra los bonos
-              <em>
-                que hay <span>para ti<svg
+          <h1>
+            Encuentra los bonos
+            <em>
+              que hay{" "}
+              <span>
+                para ti
+                <svg
                   viewBox="0 0 210 16"
                   preserveAspectRatio="none"
                   aria-hidden="true"
@@ -64,28 +58,25 @@ const magazine = version === "revista";
                     d="M2 12Q83 -5 187 5Q208 7 209 10T192 12Q105 6 5 16Q0 16 2 12Z"
                     fill="#f6b72b"
                   />
-                </svg></span>
-              </em>
-            </h1>
-          )}
+                </svg>
+              </span>
+            </em>
+          </h1>
           <p>
-            {magazine
-              ? "Noticias, convocatorias y guías para acceder a los programas del Estado."
-              : "Descubre qué apoyos del Estado peruano podrías recibir y cómo solicitarlos paso a paso."}
+            Descubre qué apoyos del Estado peruano podrías recibir y cómo
+            solicitarlos paso a paso.
           </p>
         </div>
-        {version === "cercana" && (
-          <img
-            class="art"
-            src="/peru.webp"
-            srcset="/peru-480.webp 480w, /peru-960.webp 960w, /peru.webp 1672w"
-            sizes="(max-width: 680px) 100vw, (max-width: 1651px) 57vw, 925px"
-            width="1672"
-            height="941"
-            alt=""
-            fetchpriority="high"
-          />
-        )}
+        <img
+          class="art"
+          src="/peru.webp"
+          srcset="/peru-480.webp 480w, /peru-960.webp 960w, /peru.webp 1672w"
+          sizes="(max-width: 680px) 100vw, (max-width: 1651px) 57vw, 925px"
+          width="1672"
+          height="941"
+          alt=""
+          fetchpriority="high"
+        />
       </div>
     </section>
     <div class="wrap content">
@@ -130,11 +121,16 @@ const magazine = version === "revista";
             </span>
           </label>
           <LocationPicker />
-          <button class="primary">
+          <button class="primary" type="submit" disabled>
             <Search size={21} />
             Buscar bonos
           </button>
         </form>
+        <noscript>
+          <p class="privacy">
+            Activa JavaScript para usar el buscador de bonos.
+          </p>
+        </noscript>
         <div class="privacy">
           <ShieldCheck size={17} />
           No necesitas DNI. Solo usamos tu distrito para la búsqueda.
@@ -191,7 +187,8 @@ const magazine = version === "revista";
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span id="municipality-label"></span><ArrowUpRight size={18} />
+            <span id="municipality-label"></span>
+            <ArrowUpRight size={18} />
           </a>
           <div class="cards">
             {guides.map((g, i) => {
@@ -236,11 +233,11 @@ const magazine = version === "revista";
           </a>
         </div>
         <div class="articles">
-          {latest.map((n, i) => (
+          {latest.map((n) => (
             <a href={n.url} target="_blank" rel="noopener">
               <img
                 src={n.image}
-                loading={magazine && i === 0 ? "eager" : "lazy"}
+                loading="lazy"
                 decoding="async"
                 referrerpolicy="no-referrer"
                 alt=""

@@ -4,6 +4,10 @@ import cloudflare from "@astrojs/cloudflare";
 
 export default defineConfig({
   site: "https://infobono.com",
+  redirects: {
+    "/directorio": { destination: "/", status: 301 },
+    "/revista": { destination: "/", status: 301 },
+  },
   devToolbar: { enabled: false },
   output: "server",
   adapter: cloudflare({ imageService: "passthrough" }),

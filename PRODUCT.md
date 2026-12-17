@@ -13,4 +13,4 @@ Orientar sobre requisitos, acceso y cobro de ayudas peruanas y reunir noticias o
 El sitio público está en [infobono.com](https://infobono.com/).
 
 ## Capabilities and Constraints
-Astro. El perfil solo incluye edad, estado civil y distrito de residencia. La ubicación no determina la clasificación económica del hogar. Las entidades confirman el acceso. Hay 27 guías y la portada elegida es Cercana.
+Astro. El perfil solo incluye edad, estado civil y distrito de residencia. La ubicación no determina la clasificación económica del hogar. Las entidades confirman el acceso. Hay 27 guías.

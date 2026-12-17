@@ -272,6 +272,8 @@ form.onsubmit = (e) => {
   expanded = false;
   render(true);
 };
+form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled =
+  false;
 form.oninput = (event) => {
   if (event.target instanceof Element && event.target.closest("#location"))
     return;

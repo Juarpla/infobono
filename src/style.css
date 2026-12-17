@@ -93,6 +93,31 @@ footer .wrap {
 footer .wrap {
   justify-content: space-between;
 }
+.info-page {
+  max-width: 720px;
+  padding-top: clamp(40px, 8vw, 96px);
+  line-height: 1.65;
+}
+.info-page h1 {
+  font-size: clamp(36px, 7vw, 57px);
+}
+.info-page h2 {
+  margin: 34px 0 10px;
+}
+.info-page p + p,
+.info-page > .link {
+  margin-top: 16px;
+}
+.info-intro {
+  font-size: 20px;
+  color: var(--muted);
+}
+.info-page p a,
+footer a[aria-current="page"] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .bar {
   height: 76px;
 }
@@ -200,17 +225,17 @@ em {
   font-style: normal;
   color: var(--accent);
 }
-.cercana em {
+.intro em {
   font:
     italic 610 1.08em/1.12 "Fraunces Variable",
     serif;
   letter-spacing: -0.035em;
 }
-.cercana em span {
+.intro em span {
   position: relative;
   white-space: nowrap;
 }
-.cercana em svg {
+.intro em svg {
   position: absolute;
   left: 1%;
   bottom: -0.04em;
@@ -568,6 +593,10 @@ footer {
 }
 footer nav {
   gap: 14px;
+  flex-wrap: wrap;
+}
+footer .wrap {
+  gap: 20px;
 }
 dialog {
   width: min(92%, 620px);
@@ -636,166 +665,6 @@ li::marker {
   font-weight: 800;
   color: var(--accent);
 }
-.directorio {
-  --accent: #2148ad;
-  --ink: #182950;
-  --line: #d9dfec;
-  --paper: #f5f7fc;
-}
-.directorio header,
-.directorio .guide {
-  background: white;
-}
-.directorio .hero {
-  background: #142e70;
-  color: white;
-}
-.directorio .hero-inner,
-.revista .hero-inner {
-  padding: 36px 0;
-}
-.directorio h1 {
-  font-size: 44px;
-  margin: 0 0 10px;
-}
-.directorio .intro p {
-  color: #e1ebff;
-  max-width: none;
-  font-size: 17px;
-}
-.directorio .content {
-  display: grid;
-  grid-template-columns: 310px 1fr;
-  align-items: start;
-  gap: 36px;
-  margin-top: 35px;
-}
-.directorio #buscador,
-.directorio #guias,
-.revista #buscador {
-  margin: 0;
-}
-.directorio #profile {
-  grid-template-columns: 1fr;
-  padding: 24px;
-}
-.directorio #profile:before {
-  content: "Tu perfil";
-  font-size: 24px;
-  font-weight: 750;
-}
-.directorio .privacy {
-  display: block;
-  text-align: center;
-  line-height: 1.6;
-}
-.directorio .categories {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 9px;
-}
-.directorio .categories button {
-  flex-direction: row;
-  padding: 10px 3px;
-  border-radius: 9px;
-  font-size: 14px;
-  gap: 6px;
-}
-.directorio .categories .symbol {
-  width: 30px;
-  height: 30px;
-}
-.directorio .categories svg {
-  width: 18px;
-}
-.directorio .cards {
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-.directorio .guide {
-  align-items: center;
-  padding: 16px;
-}
-.directorio #results {
-  margin-top: 28px;
-}
-.directorio #noticias {
-  grid-column: 1/-1;
-}
-.directorio h2 {
-  font-size: 25px;
-}
-.revista {
-  --accent: #a83222;
-  --paper: #fffaf1;
-  --ink: #2e231d;
-  --line: #decfbe;
-}
-.revista .logo,
-.revista h1,
-.revista h2,
-.revista h3 {
-  font-family: "Fraunces Variable", serif;
-}
-.revista .hero {
-  background: transparent;
-}
-.revista .hero-inner {
-  display: flex;
-  text-align: center;
-  justify-content: center;
-  border-bottom: 3px solid var(--ink);
-}
-.revista em {
-  display: inline;
-}
-.revista h1 {
-  margin: 0 0 10px;
-  font-size: clamp(44px, 5vw, 74px);
-}
-.revista .intro p {
-  max-width: none;
-}
-.revista #noticias {
-  order: -1;
-  margin-top: 25px;
-}
-.revista .articles {
-  grid-template-columns: 1.4fr 1fr;
-  gap: 24px 32px;
-}
-.revista .articles a:first-child {
-  grid-row: span 2;
-}
-.revista .articles a:first-child h3 {
-  font-size: 29px;
-}
-.revista .articles img {
-  border-radius: 0;
-}
-.revista .articles a:not(:first-child) {
-  display: flex;
-  gap: 18px;
-  align-items: start;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 20px;
-}
-.revista .articles a:not(:first-child) img {
-  width: 38%;
-  aspect-ratio: 1.15;
-}
-.revista #profile {
-  border-radius: 0;
-  box-shadow: none;
-  background: #f4eada;
-}
-.revista #buscador:before {
-  content: "Busca beneficios según tu perfil";
-  display: block;
-  font:
-    700 30px "Fraunces Variable",
-    serif;
-  margin-bottom: 16px;
-}
 @media (max-width: 1050px) {
   .categories {
     grid-template-columns: repeat(4, 1fr);
@@ -817,14 +686,6 @@ li::marker {
   .intro p {
     max-width: 41vw;
   }
-  .directorio .categories {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .directorio .content {
-    grid-template-columns: 275px 1fr;
-    gap: 22px;
-  }
-  .directorio #results .section-top,
   footer .wrap {
     flex-wrap: wrap;
     gap: 18px;
@@ -872,18 +733,7 @@ li::marker {
   .intro p {
     font-size: 17px;
   }
-  .directorio .content {
-    display: flex;
-    align-items: stretch;
-  }
-  .directorio #profile {
-    grid-template-columns: 1fr 1fr;
-  }
-  .directorio #profile:before {
-    grid-column: 1/-1;
-  }
-  .articles,
-  .revista .articles {
+  .articles {
     grid-template-columns: 1fr;
   }
   .articles a:not(:first-child) {
@@ -920,10 +770,6 @@ li::marker {
     line-height: 1.45;
   }
   h1,
-  .directorio h1 {
-    font-size: clamp(31px, 8.7vw, 44px);
-    margin: 0 0 14px;
-  }
   .country {
     display: none;
   }
@@ -941,11 +787,6 @@ li::marker {
     margin-top: -32px;
   }
   #profile,
-  .directorio #profile {
-    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
-    padding: 18px;
-    gap: 15px 10px;
-  }
   #profile .location-field,
   #profile > button {
     grid-column: 1/-1;
@@ -997,10 +838,6 @@ li::marker {
     margin-bottom: 18px;
   }
   .categories,
-  .directorio .categories {
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
   .categories button {
     flex-direction: row;
     padding: 10px;
@@ -1029,8 +866,7 @@ li::marker {
   .keyword {
     width: 100%;
   }
-  h3,
-  .revista .articles a:first-child h3 {
+  h3 {
     font-size: 20px;
   }
   .articles a:not(:first-child) h3 {
