@@ -1,9 +1,10 @@
 // @ts-check
 import { defineConfig } from "astro/config";
-import node from "@astrojs/node";
+import cloudflare from "@astrojs/cloudflare";
 
 export default defineConfig({
   devToolbar: { enabled: false },
   output: "server",
-  adapter: node({ mode: "standalone" }),
+  adapter: cloudflare({ imageService: "passthrough" }),
+  session: false,
 });

@@ -1,66 +1,73 @@
-/// <reference types="node" />
-import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
-import { join } from "node:path";
-import { randomUUID } from "node:crypto";
 import backup from "./news-backup.json";
 import { limaDay, refresh, selectNews } from "./feed";
 
-const folder = join(process.cwd(), ".cache");
-const path = join(folder, "news.json");
-let snapshot = { ...backup, partial: false };
-let pending: Promise<void> | undefined;
-let retryAfter = 0;
+type Snapshot = typeof backup & { partial: boolean; checkedAt: number };
+type RequestContext = { waitUntil(task: Promise<void>): void };
 
-async function restoreSnapshot() {
+let snapshot: Snapshot = { ...backup, partial: false, checkedAt: 0 };
+let refreshing = false;
+const retryDelay = 60 * 60 * 1000;
+
+function needsRefresh(day: string) {
+  return (
+    (snapshot.day !== day || snapshot.partial) &&
+    Date.now() >= snapshot.checkedAt + retryDelay
+  );
+}
+
+async function restore(key: string, day: string) {
   try {
-    const saved = JSON.parse(await readFile(path, "utf8"));
+    const cache = await caches.open("infobono-news");
+    const response = await cache.match(key);
+    const saved = response && ((await response.json()) as Snapshot);
     if (
+      saved &&
+      saved.checkedAt > snapshot.checkedAt &&
       saved.day >= backup.day &&
-      saved.day <= limaDay() &&
+      saved.day <= day &&
       Array.isArray(saved.stories) &&
       selectNews(saved.stories, saved.day).featured.length >= 2
-    )
+    ) {
       snapshot = saved;
-  } catch {
-    /* The bundled edition covers first startup and unreadable cache files. */
+    }
+    return cache;
+  } catch (error) {
+    console.warn("No se pudo leer la edición en caché", error);
   }
 }
-const restored = restoreSnapshot();
 
-async function update() {
-  await restored;
-  const day = limaDay();
-  if ((snapshot.day === day && !snapshot.partial) || Date.now() < retryAfter)
-    return;
-  retryAfter = Date.now() + 3600000;
+async function update(day: string, key: string, cache?: Cache) {
+  const checkedAt = Date.now();
   const { stories, failed, allFailed } = await refresh(snapshot.stories, day);
   if (failed.length)
     console.warn("Fuentes pendientes de actualización:", failed);
-  if (selectNews(stories, day).featured.length < 2 || allFailed) return;
-  snapshot = { day, partial: failed.length > 0, stories };
-  if (!snapshot.partial) retryAfter = 0;
-  const temporary = join(folder, randomUUID() + ".tmp");
-  await mkdir(folder, { recursive: true });
-  await writeFile(temporary, JSON.stringify(snapshot));
-  await rename(temporary, path);
+  if (!allFailed && selectNews(stories, day).featured.length >= 2) {
+    snapshot = { day, partial: failed.length > 0, stories, checkedAt };
+  } else {
+    snapshot = { ...snapshot, checkedAt };
+  }
+  await cache?.put(
+    key,
+    Response.json(snapshot, { headers: { "Cache-Control": "max-age=604800" } }),
+  );
 }
-function check() {
-  pending ??= update()
-    .catch((error) => console.error("No se pudo actualizar la edición", error))
-    .finally(() => {
-      pending = undefined;
-    });
-  return pending;
-}
-// Keep active servers current across midnight in Lima. A cold start checks immediately.
-const timer = setInterval(check, 15 * 60 * 1000);
-timer.unref();
-if (import.meta.hot) import.meta.hot.dispose(() => clearInterval(timer));
 
-export async function getNews() {
-  await restored;
-  void check();
+export async function getNews(url: URL, context: RequestContext) {
   const day = limaDay();
+  if (needsRefresh(day) && !refreshing) {
+    const key = new URL("/_infobono/news-v1", url).href;
+    const cache = await restore(key, day);
+    if (needsRefresh(day) && !refreshing) {
+      refreshing = true;
+      context.waitUntil(
+        update(day, key, cache)
+          .catch((error) => console.error("No se pudo actualizar la edición", error))
+          .finally(() => {
+            refreshing = false;
+          }),
+      );
+    }
+  }
   const edition = selectNews(snapshot.stories, day);
   if (day === snapshot.day || edition.featured.length >= 2) return edition;
   return selectNews(snapshot.stories, snapshot.day);

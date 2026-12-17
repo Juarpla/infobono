@@ -17,7 +17,7 @@ El servidor lee las secciones oficiales de noticias en Gob.pe y selecciona las n
 - [Contigo](https://www.gob.pe/institucion/contigo/noticias)
 - [Minem](https://www.gob.pe/institucion/minem/noticias)
 
-El servidor muestra las noticias disponibles en caché o en la [edición de respaldo](src/news-backup.json) mientras comprueba si corresponde actualizarlas según la fecha de Lima. Si las fuentes fallan, conserva una edición previa. La lógica de lectura y selección está en [src/feed.ts](src/feed.ts).
+El Worker comprueba al recibir una visita si corresponde actualizar las noticias según la fecha de Lima. Mientras consulta las fuentes en segundo plano, muestra la edición de la caché regional de Cloudflare o la [edición de respaldo](src/news-backup.json). Si las fuentes fallan, conserva una edición previa. La lógica de lectura y selección está en [src/feed.ts](src/feed.ts).
 
 ### Requisitos y trámites
 
@@ -34,9 +34,20 @@ npm run astro -- dev status
 npm run astro -- dev stop
 ```
 
-Para compilar y ejecutar la versión de producción:
+Para compilar y previsualizar el Worker localmente:
 
 ```sh
 npm run build
 npm start
 ```
+
+## Despliegue en Cloudflare Workers
+
+En **Settings → Builds** del Worker `infobono` se usan estos comandos:
+
+| Campo | Comando |
+| --- | --- |
+| Build command | `npx cf build` |
+| Deploy command | `npx cf deploy --prebuilt` |
+
+La compilación genera `.cloudflare/output/v1/`. Para validar el despliegue localmente sin publicar, ejecuta `npx cf deploy --prebuilt --dry-run` después del build.

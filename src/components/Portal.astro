@@ -5,7 +5,7 @@ import LocationPicker from "./LocationPicker.astro";
 import { getNews } from "../news";
 import { labelDate } from "../feed";
 import Highlights from "./Highlights.astro";
-const { featured, latest } = await getNews();
+const { featured, latest } = await getNews(Astro.url, Astro.locals.cfContext);
 import {
   Search,
   ArrowUpRight,
