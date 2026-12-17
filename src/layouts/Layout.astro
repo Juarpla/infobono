@@ -2,12 +2,49 @@
 import "@fontsource-variable/dm-sans/index.css";
 import "../style.css";
 import { Menu, X, CircleHelp } from "@lucide/astro";
+import Share from "../components/Share.astro";
+import {
+  defaultDescription,
+  publisherEntity,
+  publisherName,
+  shareImage,
+  siteEntity,
+  siteName,
+  siteUrl,
+} from "../seo";
+interface Props {
+  home?: boolean;
+  title?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  imageSize?: { width: number; height: number };
+  type?: "website" | "article";
+  published?: string;
+  schema?: Record<string, unknown>;
+  noindex?: boolean;
+}
 const {
   home = false,
   title = "Bonos y beneficios en Perú",
-  description = "Consulta bonos, becas y programas sociales del Perú. Revisa los requisitos y pasos en las guías con fuentes oficiales.",
+  description = defaultDescription,
+  image = shareImage,
+  imageAlt = "Infobono, guías de bonos y beneficios del Perú",
+  imageSize = image === shareImage ? { width: 1200, height: 630 } : undefined,
+  type = "website",
+  published,
+  schema,
+  noindex = false,
 } = Astro.props;
-const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
+const site = Astro.site ?? new URL(siteUrl);
+const pathname = Astro.url.pathname.replace(/\/?$/, "/");
+const canonical = new URL(pathname, site).href;
+const socialImage = new URL(image, site).href;
+const socialTitle = title + " | " + siteName;
+const structuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [siteEntity, publisherEntity, ...(schema ? [schema] : [])],
+}).replaceAll("<", "\\u003c");
 ---
 
 <!doctype html>
@@ -15,9 +52,40 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>{title} | Infobono</title>
-    {canonical && <link rel="canonical" href={canonical.href} />}
+    <title>{socialTitle}</title>
+    {!noindex && <link rel="canonical" href={canonical} />}
     <meta name="description" content={description} />
+    <meta
+      name="robots"
+      content={
+        noindex ? "noindex, follow" : "index, follow, max-image-preview:large"
+      }
+    />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={socialTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:alt" content={imageAlt} />
+    {imageSize && (
+      <>
+        <meta property="og:image:width" content={imageSize.width} />
+        <meta property="og:image:height" content={imageSize.height} />
+      </>
+    )}
+    {published && (
+      <meta property="article:published_time" content={published} />
+    )}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={socialTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    {!noindex && (
+      <script type="application/ld+json" set:html={structuredData} is:inline />
+    )}
     <link rel="icon" href="/favicon.svg" />
   </head>
   <body>
@@ -79,12 +147,22 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
     <slot />
     <footer>
       <div class="wrap">
-        <b>Infobono</b>
+        <span>
+          Infobono pertenece a <strong>{publisherName}</strong>.
+        </span>
         <p>
           Portal independiente. Cada entidad determina quién accede al
           beneficio.
         </p>
         <nav aria-label="Información de Infobono">
+          {home && (
+            <Share
+              title={title}
+              url={canonical}
+              label="Compartir sitio"
+              copyButton={false}
+            />
+          )}
           <a
             href="/nosotros/"
             aria-current={

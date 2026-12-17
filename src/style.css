@@ -501,6 +501,7 @@ h2 {
   row-gap: 32px;
 }
 .guide {
+  display: flex;
   border-bottom: 1px solid var(--line);
   align-items: flex-start;
   text-align: left;

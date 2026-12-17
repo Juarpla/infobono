@@ -1,10 +1,11 @@
 import guides from "./guides.json";
+import { guidePath } from "./seo";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const form = get<HTMLFormElement>("profile");
 const query = get<HTMLInputElement>("query");
-const buttons = document.querySelectorAll<HTMLButtonElement>(".guide");
+const buttons = document.querySelectorAll<HTMLAnchorElement>(".guide");
 const categories =
   document.querySelectorAll<HTMLButtonElement>(".categories button");
 const dialog = document.querySelector<HTMLDialogElement>(
@@ -57,28 +58,25 @@ for (const image of document.querySelectorAll<HTMLImageElement>(
   if (image.complete && !image.naturalWidth) image.hidden = true;
 }
 
-document
-  .querySelectorAll<HTMLButtonElement>("[data-guide]")
-  .forEach((button) => {
-    button.onclick = () => {
-      const g = guides.find((item) => item.id === button.dataset.guide)!;
-      get("agency").textContent = g.category + " · " + g.agency;
-      get("guide-title").textContent = g.name;
-      get("subtitle").textContent = g.title;
-      get("who").textContent = g.who;
-      dialog.querySelector("ol")!.replaceChildren(
-        ...g.steps.map((step) => {
-          const li = document.createElement("li");
-          li.textContent = step;
-          return li;
-        }),
-      );
-      get<HTMLAnchorElement>("source").href = g.url;
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      dialog.querySelector("article")!.scrollTop = 0;
-    };
-  });
+document.querySelectorAll<HTMLElement>("[data-guide]").forEach((control) => {
+  control.setAttribute("aria-haspopup", "dialog");
+  control.onclick = (event) => {
+    if (control instanceof HTMLAnchorElement) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      event.preventDefault();
+    }
+    const g = guides.find((item) => item.id === control.dataset.guide)!;
+    get("agency").textContent = g.category + " · " + g.agency;
+    get("guide-title").textContent = g.name;
+    get("subtitle").textContent = g.title;
+    get("who").textContent = g.who;
+    get<HTMLAnchorElement>("guide-detail").href = guidePath(g.id);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.querySelector("article")!.scrollTop = 0;
+  };
+});
 dialog.onclick = (e) => {
   if (e.target === dialog) dialog.close();
 };
@@ -244,7 +242,7 @@ get("more").onclick = () => {
   const shown = new Set([...buttons].filter((button) => !button.hidden));
   expanded = true;
   render();
-  const visible = document.querySelectorAll<HTMLButtonElement>(
+  const visible = document.querySelectorAll<HTMLAnchorElement>(
     ".guide:not([hidden])",
   );
   [...visible].find((button) => !shown.has(button))?.focus();

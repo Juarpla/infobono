@@ -1,0 +1,28 @@
+---
+import {
+  Banknote,
+  GraduationCap,
+  House,
+  KeyRound,
+  Utensils,
+  Flame,
+  HeartPulse,
+  ClipboardList,
+} from "@lucide/astro";
+
+const guideIcons = {
+  Dinero: Banknote,
+  Educación: GraduationCap,
+  Vivienda: House,
+  Alquiler: KeyRound,
+  Alimentación: Utensils,
+  Energía: Flame,
+  Salud: HeartPulse,
+  Trámites: ClipboardList,
+};
+
+const { category, size = 24 } = Astro.props;
+const Icon = guideIcons[category as keyof typeof guideIcons] ?? ClipboardList;
+---
+
+<Icon {size} aria-hidden="true" />

@@ -1,0 +1,81 @@
+---
+import { ClipboardCheck, UsersRound } from "@lucide/astro";
+import StoryLayout from "../../components/StoryLayout.astro";
+import GuideIcon from "../../components/GuideIcon.astro";
+import guides from "../../guides.json";
+import { guideImage, guidePath, shortDescription } from "../../seo";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return guides.map((guide) => ({
+    params: { guia: guide.id },
+    props: { guide },
+  }));
+}
+const { guide } = Astro.props;
+const description = shortDescription(
+  guide.title.replace(/[.?!]$/, "") + ". " + guide.who,
+);
+---
+
+<StoryLayout
+  section="Guías"
+  title={guide.name}
+  {description}
+  source={guide.url}
+  agency={guide.agency}
+  path={guidePath(guide.id)}
+  image={guideImage(guide.id)}
+  imageAlt={guide.name + " · " + guide.title}
+  imageSize={{ width: 1200, height: 630 }}
+>
+  <div class="guide-tag" slot="heading">
+    <span class="symbol" data-cat={guide.category}>
+      <GuideIcon category={guide.category} size={25} />
+    </span>
+    <small>
+      {guide.category} · {guide.agency}
+    </small>
+  </div>
+  <p class="info-intro">{guide.title}</p>
+
+  <section aria-labelledby="para-quien">
+    <h2 id="para-quien">
+      <UsersRound size={23} /> A quién va dirigido
+    </h2>
+    <p>{guide.who}</p>
+  </section>
+  <section aria-labelledby="pasos">
+    <h2 id="pasos">
+      <ClipboardCheck size={23} /> Pasos a seguir
+    </h2>
+    <ol>
+      {guide.steps.map((step) => (
+        <li>{step}</li>
+      ))}
+    </ol>
+  </section>
+</StoryLayout>
+
+<style>
+  .guide-tag,
+  h2 {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .symbol {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+  h2 svg {
+    color: var(--accent);
+  }
+  ol {
+    padding-left: 26px;
+  }
+  li {
+    padding-left: 5px;
+  }
+</style>

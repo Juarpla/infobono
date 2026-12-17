@@ -1,0 +1,113 @@
+---
+import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
+import Layout from "../layouts/Layout.astro";
+import Share from "./Share.astro";
+import { siteName, siteUrl } from "../seo";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  section: "Guías" | "Noticias";
+  source: string;
+  agency: string;
+  image: string;
+  imageAlt: string;
+  imageSize?: { width: number; height: number };
+  published?: string;
+  sourceDate?: string;
+  noindex?: boolean;
+}
+const {
+  title,
+  description,
+  path,
+  section,
+  source,
+  agency,
+  image,
+  imageAlt,
+  imageSize,
+  published,
+  sourceDate,
+  noindex,
+} = Astro.props;
+const url = new URL(path, Astro.site ?? siteUrl).href;
+const isNews = section === "Noticias";
+const sectionLink = isNews ? "/#noticias" : "/#guias";
+const schema = {
+  "@type": isNews ? "NewsArticle" : "Article",
+  headline: title,
+  description,
+  image: new URL(image, Astro.site ?? siteUrl).href,
+  inLanguage: "es-PE",
+  mainEntityOfPage: url,
+  author: { "@type": "Organization", name: siteName, url: siteUrl + "/" },
+  publisher: { "@id": siteUrl + "/#editor" },
+  datePublished: published,
+  citation: {
+    "@type": "CreativeWork",
+    url: source,
+    publisher: { "@type": "Organization", name: agency },
+    datePublished: sourceDate,
+  },
+};
+---
+
+<Layout
+  {title}
+  {description}
+  {image}
+  {imageAlt}
+  {imageSize}
+  {published}
+  {schema}
+  {noindex}
+  type="article"
+>
+  <main class="wrap info-page story-page">
+    <a class="link back" href={sectionLink}>
+      <ArrowLeft size={17} />
+      Volver a {section.toLowerCase()}
+    </a>
+    <slot name="heading" />
+    <h1>{title}</h1>
+    <div class="actions">
+      <Share
+        {title}
+        {url}
+        label={isNews ? "Compartir noticia" : "Compartir guía"}
+      />
+    </div>
+    <slot />
+    <a
+      class="primary official-source"
+      href={source}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Ver fuente oficial <ArrowUpRight size={18} />
+    </a>
+  </main>
+</Layout>
+
+<style>
+  .story-page {
+    padding-top: clamp(30px, 6vw, 68px);
+  }
+  .back {
+    margin-bottom: 28px;
+    width: fit-content;
+  }
+  .story-page h1 {
+    margin: 10px 0 12px;
+    line-height: 1.08;
+  }
+  .actions {
+    margin-bottom: 28px;
+  }
+  .official-source {
+    margin-top: 30px;
+    width: fit-content;
+  }
+</style>

@@ -10,6 +10,7 @@
     "start": "astro preview",
     "build": "astro build",
     "deploy": "cf deploy",
+    "share:images": "node scripts/share-images.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "cf": "^1.1.0"
+    "cf": "^1.1.0",
+    "sharp": "^0.35.6"
   }
 }

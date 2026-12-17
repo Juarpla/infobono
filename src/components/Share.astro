@@ -1,0 +1,103 @@
+---
+import { Link2, Share2 } from "@lucide/astro";
+interface Props {
+  title: string;
+  url: string;
+  label?: string;
+  copyButton?: boolean;
+}
+const { title, url, label = "Compartir", copyButton = true } = Astro.props;
+---
+
+<div class="share" data-share-title={title} data-share-url={url}>
+  <div class="share-buttons">
+    <button class="link native-share" type="button" hidden>
+      <Share2 size={18} /> {label}
+    </button>
+    {copyButton && (
+      <button class="link copy-link" type="button" hidden>
+        <Link2 size={18} /> Copiar enlace
+      </button>
+    )}
+  </div>
+  <p role="status"></p>
+  <label hidden>
+    Copia este enlace
+    <input type="url" value={url} readonly />
+  </label>
+</div>
+
+<script>
+  for (const control of document.querySelectorAll<HTMLElement>(
+    ".share[data-share-url]",
+  )) {
+    const button = control.querySelector<HTMLButtonElement>(".native-share")!;
+    const copy = control.querySelector<HTMLButtonElement>(".copy-link");
+    const status = control.querySelector("p")!;
+    const label = control.querySelector("label")!;
+    const input = control.querySelector("input")!;
+    const url = control.dataset.shareUrl!;
+    const title = control.dataset.shareTitle;
+    async function copyLink() {
+      status.textContent = "";
+      label.hidden = true;
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = "Enlace copiado.";
+      } catch {
+        label.hidden = false;
+        input.focus();
+        input.select();
+      }
+    }
+    if (copy) {
+      copy.onclick = copyLink;
+      copy.hidden = false;
+    }
+    button.hidden = false;
+    button.onclick = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text: title, url });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError")
+            return;
+        }
+      }
+      await copyLink();
+    };
+  }
+</script>
+
+<style>
+  .share {
+    position: relative;
+  }
+  .share-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .share button {
+    padding: 8px 0;
+    text-align: left;
+  }
+  .share p:empty {
+    display: none;
+  }
+  .share p,
+  .share label {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .share label {
+    display: block;
+  }
+  .share input {
+    display: block;
+    margin-top: 4px;
+    max-width: 100%;
+  }
+</style>

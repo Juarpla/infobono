@@ -1,6 +1,6 @@
 import { load } from "cheerio";
 
-const agencies = {
+export const agencies = {
   midis: "Midis",
   juntos: "Juntos",
   vivienda: "Vivienda",
@@ -16,6 +16,7 @@ export type Story = {
   title: string;
   url: string;
   image: string;
+  excerpt?: string;
 };
 const normalize = (s: string) =>
   s

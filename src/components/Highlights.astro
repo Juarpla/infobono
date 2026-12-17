@@ -1,12 +1,13 @@
 ---
 import {
-  ArrowUpRight,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Megaphone,
   Pause,
   Play,
 } from "@lucide/astro";
+import { articleHeadline, articlePath } from "../news-articles";
 import { labelDate, type Story } from "../feed";
 interface Props {
   stories: Story[];
@@ -30,9 +31,7 @@ const { stories } = Astro.props;
           class="story"
           aria-hidden={i !== 0}
           inert={i !== 0}
-          href={story.url}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={articlePath(story)}
         >
           <picture>
             <source
@@ -55,7 +54,7 @@ const { stories } = Astro.props;
               <time datetime={story.date}>{labelDate(story.date)}</time>
             </span>
             <strong>
-              {story.title} <ArrowUpRight size={16} />
+              {articleHeadline(story)} <ArrowRight size={16} />
             </strong>
           </div>
         </a>
@@ -101,8 +100,9 @@ const { stories } = Astro.props;
     slides[index].inert = true;
     slides[index].setAttribute("aria-hidden", "true");
     index = (index + step + slides.length) % slides.length;
-    const source =
-      slides[index].querySelector<HTMLSourceElement>("source[data-srcset]");
+    const source = slides[index].querySelector<HTMLSourceElement>(
+      "source[data-srcset]",
+    );
     if (source?.dataset.srcset) {
       source.srcset = source.dataset.srcset;
       delete source.dataset.srcset;
@@ -171,7 +171,9 @@ const { stories } = Astro.props;
   }
   .highlights h2 {
     color: #ffdc85;
-    font: 700 16px "DM Sans Variable", sans-serif;
+    font:
+      700 16px "DM Sans Variable",
+      sans-serif;
     letter-spacing: -0.01em;
     gap: 9px;
     padding-right: 22px;

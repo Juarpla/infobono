@@ -4,7 +4,20 @@ import guides from "../guides.json";
 import LocationPicker from "./LocationPicker.astro";
 import { getNews } from "../news";
 import { labelDate } from "../feed";
+import GuideIcon from "./GuideIcon.astro";
+import { guidePath } from "../seo";
+import { articleHeadline, articlePath } from "../news-articles";
 import Highlights from "./Highlights.astro";
+const categories = [
+  "Dinero",
+  "Educación",
+  "Vivienda",
+  "Alquiler",
+  "Alimentación",
+  "Energía",
+  "Salud",
+  "Trámites",
+];
 const { featured, latest } = await getNews(Astro.url, Astro.locals.cfContext);
 import {
   Search,
@@ -13,28 +26,10 @@ import {
   ShieldCheck,
   ChevronDown,
   X,
-  Banknote,
-  GraduationCap,
-  House,
-  KeyRound,
-  Utensils,
-  Flame,
-  HeartPulse,
-  ClipboardList,
   CalendarDays,
   UsersRound,
   Pencil,
 } from "@lucide/astro";
-const icons = {
-  Dinero: Banknote,
-  Educación: GraduationCap,
-  Vivienda: House,
-  Alquiler: KeyRound,
-  Alimentación: Utensils,
-  Energía: Flame,
-  Salud: HeartPulse,
-  Trámites: ClipboardList,
-};
 ---
 
 <Layout home>
@@ -144,10 +139,10 @@ const icons = {
           </button>
         </div>
         <div class="categories">
-          {Object.entries(icons).map(([name, Icon]) => (
+          {categories.map((name) => (
             <button data-cat={name} aria-pressed="false">
               <span class="symbol">
-                <Icon size={32} />
+                <GuideIcon category={name} size={32} />
               </span>
               {name}
             </button>
@@ -191,29 +186,27 @@ const icons = {
             <ArrowUpRight size={18} />
           </a>
           <div class="cards">
-            {guides.map((g, i) => {
-              const Icon = icons[g.category as keyof typeof icons];
-              return (
-                <button
-                  class="guide"
-                  data-guide={g.id}
-                  data-catname={g.category}
-                  hidden={i >= 6}
-                >
-                  <span class="symbol" data-cat={g.category}>
-                    <Icon />
-                  </span>
-                  <span class="details">
-                    <small>
-                      {g.category} · {g.agency}
-                    </small>
-                    <strong>{g.name}</strong>
-                    <span>{g.title}</span>
-                  </span>
-                  <ArrowRight size={20} />
-                </button>
-              );
-            })}
+            {guides.map((g, i) => (
+              <a
+                class="guide"
+                href={guidePath(g.id)}
+                data-guide={g.id}
+                data-catname={g.category}
+                hidden={i >= 6}
+              >
+                <span class="symbol" data-cat={g.category}>
+                  <GuideIcon category={g.category} />
+                </span>
+                <span class="details">
+                  <small>
+                    {g.category} · {g.agency}
+                  </small>
+                  <strong>{g.name}</strong>
+                  <span>{g.title}</span>
+                </span>
+                <ArrowRight size={20} />
+              </a>
+            ))}
           </div>
           <button id="more">
             Mostrar todas las guías <ChevronDown size={18} />
@@ -234,7 +227,7 @@ const icons = {
         </div>
         <div class="articles">
           {latest.map((n) => (
-            <a href={n.url} target="_blank" rel="noopener">
+            <a href={articlePath(n)}>
               <img
                 src={n.image}
                 loading="lazy"
@@ -247,7 +240,7 @@ const icons = {
                   {n.agency} · {labelDate(n.date)}
                 </small>
                 <h3>
-                  {n.title} <ArrowUpRight size={18} />
+                  {articleHeadline(n)} <ArrowRight size={18} />
                 </h3>
               </div>
             </a>
@@ -267,12 +260,10 @@ const icons = {
       <h2 id="guide-title"></h2>
       <h3 id="subtitle"></h3>
       <p id="who"></p>
-      <h3>Pasos a seguir</h3>
-      <ol></ol>
     </article>
     <div class="guide-source">
-      <a class="primary" id="source" target="_blank" rel="noopener">
-        Ver fuente oficial <ArrowUpRight size={18} />
+      <a class="primary" id="guide-detail">
+        Ir al detalle <ArrowRight size={18} />
       </a>
     </div>
   </dialog>
