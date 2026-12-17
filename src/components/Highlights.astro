@@ -34,14 +34,21 @@ const { stories } = Astro.props;
           target="_blank"
           rel="noopener noreferrer"
         >
-          <img
-            src={story.image}
-            alt=""
-            width="82"
-            height="58"
-            fetchpriority={i === 0 ? "auto" : "low"}
-            referrerpolicy="no-referrer"
-          />
+          <picture>
+            <source
+              media="(width > 520px)"
+              srcset={i === 0 ? story.image : undefined}
+              data-srcset={i > 0 ? story.image : undefined}
+            />
+            <img
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              alt=""
+              width="82"
+              height="58"
+              decoding="async"
+              referrerpolicy="no-referrer"
+            />
+          </picture>
           <div>
             <span>
               {story.agency} ·{" "}
@@ -94,6 +101,12 @@ const { stories } = Astro.props;
     slides[index].inert = true;
     slides[index].setAttribute("aria-hidden", "true");
     index = (index + step + slides.length) % slides.length;
+    const source =
+      slides[index].querySelector<HTMLSourceElement>("source[data-srcset]");
+    if (source?.dataset.srcset) {
+      source.srcset = source.dataset.srcset;
+      delete source.dataset.srcset;
+    }
     slides[index].inert = false;
     slides[index].setAttribute("aria-hidden", "false");
     ribbon.querySelector(".counter")!.textContent =
@@ -178,12 +191,15 @@ const { stories } = Astro.props;
     grid-area: 1/1;
     gap: 15px;
   }
+  .story picture {
+    flex: none;
+  }
   .story img {
+    display: block;
     width: 82px;
     height: 58px;
     border-radius: 7px;
     object-fit: cover;
-    flex: none;
   }
   .story span {
     display: block;
@@ -277,7 +293,7 @@ const { stories } = Astro.props;
     }
   }
   @media (max-width: 520px) {
-    .story img {
+    .story picture {
       display: none;
     }
     .story span {

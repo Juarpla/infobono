@@ -10,25 +10,26 @@ const path = join(folder, "news.json");
 let snapshot = { ...backup, partial: false };
 let pending: Promise<void> | undefined;
 let retryAfter = 0;
-let initialized = false;
+
+async function restoreSnapshot() {
+  try {
+    const saved = JSON.parse(await readFile(path, "utf8"));
+    if (
+      saved.day >= backup.day &&
+      saved.day <= limaDay() &&
+      Array.isArray(saved.stories) &&
+      selectNews(saved.stories, saved.day).featured.length >= 2
+    )
+      snapshot = saved;
+  } catch {
+    /* The bundled edition covers first startup and unreadable cache files. */
+  }
+}
+const restored = restoreSnapshot();
 
 async function update() {
+  await restored;
   const day = limaDay();
-  if (!initialized) {
-    initialized = true;
-    try {
-      const saved = JSON.parse(await readFile(path, "utf8"));
-      if (
-        saved.day >= backup.day &&
-        saved.day <= day &&
-        Array.isArray(saved.stories) &&
-        selectNews(saved.stories, saved.day).featured.length >= 2
-      )
-        snapshot = saved;
-    } catch {
-      /* The bundled edition covers first startup and unreadable cache files. */
-    }
-  }
   if ((snapshot.day === day && !snapshot.partial) || Date.now() < retryAfter)
     return;
   retryAfter = Date.now() + 3600000;
@@ -57,9 +58,10 @@ timer.unref();
 if (import.meta.hot) import.meta.hot.dispose(() => clearInterval(timer));
 
 export async function getNews() {
-  await check();
-  const edition = selectNews(snapshot.stories, limaDay());
-  return edition.featured.length >= 2
-    ? edition
-    : selectNews(snapshot.stories, snapshot.day);
+  await restored;
+  void check();
+  const day = limaDay();
+  const edition = selectNews(snapshot.stories, day);
+  if (day === snapshot.day || edition.featured.length >= 2) return edition;
+  return selectNews(snapshot.stories, snapshot.day);
 }

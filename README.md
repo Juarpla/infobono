@@ -1,46 +1,42 @@
-# Astro Starter Kit: Basics
+# Infobono Perú
+
+Portal independiente para consultar bonos, becas y programas sociales del Perú. Las entidades responsables confirman el acceso y los plazos de cada beneficio.
+
+## Fuentes
+
+### Noticias
+
+El servidor lee las secciones oficiales de noticias en Gob.pe y selecciona las notas sobre bonos, pagos, becas y convocatorias. Cada tarjeta muestra la entidad, la fecha y un enlace a la publicación original.
+
+- [Midis](https://www.gob.pe/institucion/midis/noticias)
+- [Juntos](https://www.gob.pe/institucion/juntos/noticias)
+- [Vivienda](https://www.gob.pe/institucion/vivienda/noticias)
+- [Pronabec](https://www.gob.pe/institucion/pronabec/noticias)
+- [Pensión 65](https://www.gob.pe/institucion/pension65/noticias)
+- [ONP](https://www.gob.pe/institucion/onp/noticias)
+- [Contigo](https://www.gob.pe/institucion/contigo/noticias)
+- [Minem](https://www.gob.pe/institucion/minem/noticias)
+
+El servidor muestra las noticias disponibles en caché o en la [edición de respaldo](src/news-backup.json) mientras comprueba si corresponde actualizarlas según la fecha de Lima. Si las fuentes fallan, conserva una edición previa. La lógica de lectura y selección está en [src/feed.ts](src/feed.ts).
+
+### Requisitos y trámites
+
+Las [27 guías](src/guides.json) son resúmenes editoriales guardados en el repositorio. Cada guía enlaza a su fuente principal, que puede ser la página de un trámite, una convocatoria, un comunicado o una norma. Por ejemplo, la guía del bono preventivo por El Niño enlaza al [Decreto de Urgencia 021-2026 en El Peruano](https://busquedas.elperuano.pe/dispositivo/NL/2582038-4), la de Beca 18 a [Pronabec](https://www.pronabec.gob.pe/Beca-18/) y la de clasificación socioeconómica al [trámite oficial del Sisfoh](https://www.gob.pe/445).
+
+La actualización automática se aplica a las noticias. Los pasos y requisitos de cada guía se actualizan editando el catálogo. En la web puedes abrir el enlace principal con el botón **Ver fuente oficial**.
+
+## Desarrollo
 
 ```sh
-npm create astro@latest -- --template basics
+npm ci
+npm run dev -- --background
+npm run astro -- dev status
+npm run astro -- dev stop
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Para compilar y ejecutar la versión de producción:
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+```sh
+npm run build
+npm start
 ```
-
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

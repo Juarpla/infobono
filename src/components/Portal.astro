@@ -75,7 +75,16 @@ const magazine = version === "revista";
           </p>
         </div>
         {version === "cercana" && (
-          <img class="art" src="/peru.webp" alt="" fetchpriority="high" />
+          <img
+            class="art"
+            src="/peru.webp"
+            srcset="/peru-480.webp 480w, /peru-960.webp 960w, /peru.webp 1672w"
+            sizes="(max-width: 680px) 100vw, (max-width: 1651px) 57vw, 925px"
+            width="1672"
+            height="941"
+            alt=""
+            fetchpriority="high"
+          />
         )}
       </div>
     </section>
@@ -227,9 +236,15 @@ const magazine = version === "revista";
           </a>
         </div>
         <div class="articles">
-          {latest.map((n) => (
+          {latest.map((n, i) => (
             <a href={n.url} target="_blank" rel="noopener">
-              <img src={n.image} loading={magazine ? "eager" : "lazy"} alt="" />
+              <img
+                src={n.image}
+                loading={magazine && i === 0 ? "eager" : "lazy"}
+                decoding="async"
+                referrerpolicy="no-referrer"
+                alt=""
+              />
               <div>
                 <small>
                   {n.agency} · {labelDate(n.date)}

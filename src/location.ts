@@ -78,8 +78,13 @@ async function createMap(): Promise<MapView> {
       mapArea.replaceChildren();
     }
   }
-  const L = await import("leaflet");
-  await import("leaflet/dist/leaflet.css");
+  const [L, { default: leafletStyles }] = await Promise.all([
+    import("leaflet"),
+    import("leaflet/dist/leaflet.css?inline"),
+  ]);
+  const styles = document.createElement("style");
+  styles.textContent = leafletStyles;
+  document.head.append(styles);
   const map = L.map(mapArea, { attributionControl: true }).setView(peru, 5);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
