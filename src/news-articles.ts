@@ -2,6 +2,7 @@ import { load } from "cheerio";
 import { agencies, type Story } from "./feed";
 import backup from "./news-backup.json";
 import { editorials } from "./news-editorial";
+import editorialContent from "./editorial/news.json";
 
 const duplicates: Record<string, string> = {
   "1488511": "1488476",
@@ -135,6 +136,9 @@ export async function findArticle(agency?: string, slug?: string) {
     };
   }
 
-  const editorial = editorials[parts(primary(story).url).slug.split("-")[0]];
-  return { story, editorial, path: articlePath(story) };
+  const editorialId = parts(primary(story).url).slug.split("-")[0];
+  const editorial = editorials[editorialId];
+  const sections =
+    editorialContent[editorialId as keyof typeof editorialContent] ?? [];
+  return { story, editorial, sections, path: articlePath(story) };
 }

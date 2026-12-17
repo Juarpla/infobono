@@ -1,6 +1,7 @@
 ---
 import { CalendarDays } from "@lucide/astro";
 import StoryLayout from "../../../components/StoryLayout.astro";
+import EditorialSections from "../../../components/EditorialSections.astro";
 import Layout from "../../../layouts/Layout.astro";
 import { labelDate } from "../../../feed";
 import { findArticle } from "../../../news-articles";
@@ -69,6 +70,7 @@ const guide = guides.find((entry) => entry.id === article?.editorial?.guide);
         <p class="info-intro">{article.editorial.intro}</p>
         <h2>Qué tener en cuenta</h2>
         <p>{article.editorial.details}</p>
+        <EditorialSections sections={article.sections} />
         <small>
           Edición de Infobono ·{" "}
           <time datetime={article.editorial.published}>

@@ -27,7 +27,7 @@ Las [27 guías](src/guides.json) son resúmenes editoriales guardados en el repo
 
 La actualización automática se aplica a las noticias. Los pasos y requisitos de cada guía se actualizan editando el catálogo. En la web puedes abrir el enlace principal con el botón **Ver fuente oficial**.
 
-Las guías tienen URL propia en `/guias/`. Tras editar sus títulos o añadir guías, ejecuta `npm run share:images` para regenerar las tarjetas de redes sociales. Las noticias enlazan a fichas internas. Para añadir una noticia redactada, incorpora el ID de la publicación oficial, la redacción y los datos de origen en `src/news-editorial.ts` y `src/news-backup.json`. El mapa del sitio incluye las guías y las notas con redacción de Infobono.
+Las guías tienen URL propia en `/guias/`. Sus secciones ampliadas están en `src/editorial/guides.json`. Tras editar sus títulos o añadir guías, ejecuta `npm run share:images` para regenerar las tarjetas de redes sociales. Para añadir una noticia redactada, registra la publicación en `src/news-backup.json`, el título y el resumen en `src/news-editorial.ts` y las secciones de detalle en `src/editorial/news.json`, usando el mismo ID oficial. El mapa del sitio incluye las guías y las notas con redacción de Infobono.
 
 ## Desarrollo
 

@@ -2,7 +2,10 @@
 import { ClipboardCheck, UsersRound } from "@lucide/astro";
 import StoryLayout from "../../components/StoryLayout.astro";
 import GuideIcon from "../../components/GuideIcon.astro";
+import EditorialSections from "../../components/EditorialSections.astro";
 import guides from "../../guides.json";
+import content from "../../editorial/guides.json";
+import { labelDate } from "../../feed";
 import { guideImage, guidePath, shortDescription } from "../../seo";
 
 export const prerender = true;
@@ -13,6 +16,8 @@ export function getStaticPaths() {
   }));
 }
 const { guide } = Astro.props;
+const sections = content[guide.id as keyof typeof content] ?? [];
+const reviewed = "2026-12-17";
 const description = shortDescription(
   guide.title.replace(/[.?!]$/, "") + ". " + guide.who,
 );
@@ -38,6 +43,12 @@ const description = shortDescription(
     </small>
   </div>
   <p class="info-intro">{guide.title}</p>
+  {sections.length > 0 && (
+    <small>
+      Fuentes revisadas el{" "}
+      <time datetime={reviewed}>{labelDate(reviewed)}</time>
+    </small>
+  )}
 
   <section aria-labelledby="para-quien">
     <h2 id="para-quien">
@@ -55,6 +66,7 @@ const description = shortDescription(
       ))}
     </ol>
   </section>
+  <EditorialSections {sections} />
 </StoryLayout>
 
 <style>

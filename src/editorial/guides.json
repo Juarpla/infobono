@@ -1,0 +1,581 @@
+{
+  "fen-preventivo": [
+    {
+      "heading": "Qué ocurre antes de que se habilite el cobro",
+      "paragraphs": [
+        "El padrón lo prepara el Estado cruzando sus registros. Por eso el dato decisivo es el domicilio que figura en el Registro de Información Social (RIS) al corte que establece el decreto. Vivir cerca de un río o en un distrito declarado en emergencia puede explicar el riesgo, pero la norma exige además una de las condiciones de priorización del artículo 4. Revisa ese artículo y el padrón que publique Pensión 65 antes de hacer un viaje al banco.",
+        "La entidad asigna una modalidad de pago a quienes figuran en la planilla. Si te corresponde depósito, comprueba primero la cuenta indicada por el programa. Si te corresponde ventanilla, confirma el banco y lleva tu documento de identidad. Guarda el aviso oficial de la planilla para ubicar la fecha desde la que se cuenta el plazo máximo de cobro."
+      ]
+    },
+    {
+      "heading": "Si viven varios adultos en la misma casa",
+      "paragraphs": [
+        "El bono preventivo se evalúa por adulto. Si en un hogar viven dos personas mayores de edad, cada una debe consultar su propio resultado. Al mismo tiempo, ciertas exclusiones se aplican por hogar, como pertenecer a uno con un miembro objetivo o apoderado de Juntos. Otras, como ser usuario de Contigo, corresponden a la persona. La consulta del padrón resuelve ese cruce de condiciones."
+      ]
+    },
+    {
+      "heading": "Qué hacer si el domicilio del registro está desactualizado",
+      "paragraphs": [
+        "Acude a la Unidad Local de Empadronamiento de tu municipalidad para consultar cómo corregir la información del hogar. Pide que te expliquen cuál es la fecha de corte usada para este bono. Un trámite de actualización y la verificación de un padrón ya aprobado son gestiones distintas y tienen tiempos diferentes."
+      ]
+    }
+  ],
+  "fen-damnificados": [
+    {
+      "heading": "Qué debe quedar registrado después de la emergencia",
+      "paragraphs": [
+        "Comunica el evento al municipio del lugar donde ocurrió. Indica la fecha, la ubicación de la vivienda y qué parte del inmueble o del sustento del hogar se vio afectada. Pide el número o constancia del reporte si está disponible y guarda las comunicaciones posteriores. Si el terreno sigue inundado o existe riesgo de derrumbe, coordina la inspección con la autoridad local y prioriza un lugar seguro.",
+        "En la evaluación, confirma que el registro identifique al hogar correcto. Si compartían el inmueble varias familias o se mudaron temporalmente después del evento, explica esa situación al empadronador y pregunta cómo podrán recibir los avisos."
+      ]
+    },
+    {
+      "heading": "Cómo distinguir los apoyos por El Niño",
+      "paragraphs": [
+        "El preventivo de S/200 se anunció por adulto elegible antes del impacto. El apoyo de S/500 se anunció por hogar damnificado, con una primera entrega de S/300 y otra de S/200. La evaluación del daño es el punto de partida para este segundo apoyo. El bono de alquiler de emergencia también puede ser de S/500, pero es mensual y tiene su propia convocatoria de vivienda.",
+        "Por ejemplo, una familia puede aparecer en un registro municipal de daños y seguir esperando instrucciones de pago. El registro permite comprobar la afectación. La confirmación de quién cobra, cuándo y por qué vía llega en los avisos del programa y de las autoridades responsables."
+      ]
+    },
+    {
+      "heading": "Qué revisar si te ofrecen cobrar por adelantado",
+      "paragraphs": [
+        "Contrasta cualquier mensaje con el comunicado municipal o de Pensión 65. Pide el nombre de la entidad, el número de padrón o convocatoria y el canal de cobro. Usa esos datos para entrar por tu cuenta al portal oficial. Evita compartir claves o códigos bancarios por mensajes."
+      ]
+    }
+  ],
+  "pension-65": [
+    {
+      "heading": "Antes de presentar la solicitud",
+      "paragraphs": [
+        "Confirma que la clasificación vigente de tu hogar diga pobreza extrema. Si la consulta devuelve pobreza, una fecha vencida o una dirección que ya cambió, acude primero a la Unidad Local de Empadronamiento. Pensión 65 decide la afiliación y la municipalidad te orienta sobre la clasificación. Cumplir años y actualizar el Sisfoh son pasos que pueden ocurrir en momentos distintos.",
+        "Descarga el Formulario 1000 de la ficha oficial y completa tus datos con la información de tu DNI. Verifica que firmaste donde corresponde y conserva una copia con cargo de recepción. Puedes presentar la solicitud en la municipalidad de tu distrito o en la mesa de partes de una oficina del programa."
+      ]
+    },
+    {
+      "heading": "Cuando la solicitud pasa a evaluación",
+      "paragraphs": [
+        "Guarda la fecha en que ingresaste el expediente. Si te piden subsanar un dato, ten a mano esa copia para comparar lo declarado con lo que aparece en el registro. El documento de recepción te servirá para preguntar por la solicitud mientras esperas el resultado de afiliación.",
+        "Si aún recibes una prestación económica del sector público o privado, consúltala con el programa. En particular, la ficha oficial incluye las prestaciones económicas de EsSalud entre las incompatibilidades que deben revisarse. Una antigua afiliación a un seguro de salud y una prestación económica son datos distintos. Lleva a la oficina la información sobre lo que efectivamente recibes."
+      ]
+    },
+    {
+      "heading": "Antes de retirar el dinero",
+      "paragraphs": [
+        "Consulta si ya figuras en la lista de usuarios y revisa la modalidad para ese periodo. El programa realiza pagos bimestrales y puede habilitar puntos especiales para zonas alejadas. Si alguien te ayuda a movilizarte, confirmen juntos el punto de pago, el horario y el documento que debe presentar la persona que cobrará."
+      ]
+    }
+  ],
+  "beca-18": [
+    {
+      "heading": "Cómo comparar la modalidad Ordinaria con las especiales",
+      "paragraphs": [
+        "Empieza por identificar tu año de egreso y cómo acreditará tu colegio el rendimiento. Para la convocatoria 2027, la ficha de Ordinaria describe a estudiantes de quinto de secundaria o egresados entre 2023 y 2026, pide tercio superior y calcula la edad a la fecha de publicación de las bases. Contrasta esas condiciones con las de la edición a la que postulas, porque el corte de edad y las promociones cambian con la convocatoria.",
+        "Pronabec ofrece modalidades con criterios relacionados con el territorio, la situación del postulante o su pertenencia a determinados grupos. Comprueba qué documento acredita tu modalidad antes de elegirla. Hay modalidades sin límite de edad y la ficha también contempla excepciones para postulantes que acrediten discapacidad."
+      ]
+    },
+    {
+      "heading": "Qué preparar entre la preselección y la selección",
+      "paragraphs": [
+        "Organiza en una carpeta las bases, el comprobante de inscripción, las constancias escolares que te pidan y los avisos de tu casilla electrónica. Consulta qué centros y carreras aparecen en el listado elegible. Si piensas solicitar admisión en varias instituciones, anota la fecha de examen, el costo de inscripción y el plazo de entrega de la constancia de ingreso. Después contrasta ese calendario con el de Pronabec.",
+        "Por ejemplo, si ya tienes una constancia de ingreso, mira si coincide con la sede, carrera y periodo aceptados por el concurso. Si sigues esperando el resultado de admisión, mantén a la vista la fecha límite para acreditarlo. La etapa de preselección te permite continuar en el proceso y la resolución final identifica a quienes ganan la beca."
+      ]
+    },
+    {
+      "heading": "Cómo leer la cobertura y concluir la postulación",
+      "paragraphs": [
+        "Revisa en las bases qué gastos académicos y de manutención corresponden a tu modalidad. Ante una observación, abre el módulo de postulación y revisa qué documento cuestionaron y qué formato aceptan para corregirlo. Si resultas seleccionado, sigue el plazo de aceptación y guarda el comprobante."
+      ]
+    }
+  ],
+  "emergencia": [
+    {
+      "heading": "Cómo empezar si tu vivienda quedó inhabitable",
+      "paragraphs": [
+        "Reporta el daño a la municipalidad del lugar donde está la vivienda. Describe lo ocurrido y la ubicación del inmueble, incluso si el hogar se trasladó a casa de un familiar. Mantén disponible un teléfono de contacto. La inspección y el registro ayudan a identificar hogares que podrían ser incluidos en una convocatoria de Bono de Arrendamiento de Vivienda para Emergencias (BAE).",
+        "Busca la resolución y los anexos de tu localidad. Allí se indica quién recibe los documentos, en qué fechas y qué datos deben coincidir con el padrón. Si tu nombre o la dirección aparece con un error, consulta cómo corregir el registro antes del cierre. Guarda el cargo de cada documento que entregues."
+      ]
+    },
+    {
+      "heading": "Qué evaluar de la vivienda temporal",
+      "paragraphs": [
+        "Lee el contrato completo y verifica el domicilio, el monto, la duración y las firmas que pide la convocatoria. Pregunta si los servicios o el depósito se pagan aparte. La familia necesita tener claro qué gastos puede cubrir mientras dure la ayuda. El anuncio de Vivienda sobre emergencias de diciembre de 2026 describe S/500 mensuales por hasta dos años. Para tu expediente, consulta los plazos y condiciones aplicables al distrito y convocatorias vigentes."
+      ]
+    },
+    {
+      "heading": "Cómo separar el alquiler de otras ayudas",
+      "paragraphs": [
+        "Si una familia de Piura figura en la evaluación municipal y se entera del bono FEN de S/500, conviene preguntar por ambos expedientes con nombre completo del programa. El BAE se vincula al alquiler de alojamiento temporal. El otro apoyo se anunció por hogar con daños acreditados y en dos tramos. Tener el nombre completo y el número de resolución ayuda al personal municipal a ubicar el trámite correcto."
+      ]
+    }
+  ],
+  "techo-propio": [
+    {
+      "heading": "Revisa quiénes integran el grupo familiar",
+      "paragraphs": [
+        "Para la compra de vivienda nueva, la jefatura declara a uno o más dependientes. La ficha del Fondo Mivivienda incluye, según el caso, a la pareja, padres o abuelos, hijos, hermanos y nietos dentro de los límites de edad previstos. También contempla a hijos mayores de 25 años con discapacidad. Antes de ir al centro de atención, reúne los nombres tal como están en sus documentos, los números de DNI y las fechas de nacimiento.",
+        "Si la jefatura corresponde a convivientes sin impedimento matrimonial, ambos deben firmar el formulario de inscripción. En el caso de un matrimonio, la ficha permite la firma de cualquiera. Lleva los documentos de la pareja que correspondan y pregunta qué debes presentar si la situación del hogar cambió antes de la evaluación."
+      ]
+    },
+    {
+      "heading": "Compara el precio de la vivienda con lo que puedes cubrir",
+      "paragraphs": [
+        "Pide al centro autorizado que identifique si el proyecto es de adquisición de vivienda nueva y, dentro de esa modalidad, si aplica a vivienda de interés social priorizada. Cada caso puede tener límites de ingreso y condiciones diferentes. Consulta esos valores en la ficha vigente antes de separar una vivienda.",
+        "Por ejemplo, si vas a aportar ahorro y financiar la diferencia, separa los tres números en una hoja. El bono cubre una parte del precio, tu ahorro es el dinero que aportarás directamente y el crédito es el saldo que debes devolver. Pregunta además por los cargos de la operación y la fecha estimada de entrega."
+      ]
+    },
+    {
+      "heading": "Da seguimiento a la solicitud",
+      "paragraphs": [
+        "Conserva el cargo de inscripción y revisa el resultado en el Fondo Mivivienda. Antes de firmar una compraventa, confirma con el programa que el proyecto sigue habilitado y que la vivienda elegida coincide con la postulación. Lee qué señala el contrato sobre pagos, entrega y condiciones de devolución de una separación."
+      ]
+    }
+  ],
+  "juntos": [
+    {
+      "heading": "Antes de completar el formulario",
+      "paragraphs": [
+        "Esta vía digital está dirigida a un hogar en pobreza o pobreza extrema con una gestante en su primer trimestre o un bebé de menos de 30 días. Ten a mano tu documento y su fecha de caducidad, un teléfono o correo que uses y la información de la clasificación de tu hogar. Junta esos datos antes de iniciar para que puedas terminar y guardar el registro de la solicitud.",
+        "Comprueba que la dirección y los integrantes declarados coincidan con la clasificación vigente. Si el nacimiento es reciente y algún dato todavía no aparece, guarda los documentos del registro y consulta al programa cómo regularizarlo. Los datos que ingresas pasan por validaciones con otras entidades antes de entrar a la lista de espera."
+      ]
+    },
+    {
+      "heading": "Después de enviar la solicitud",
+      "paragraphs": [
+        "Vuelve al aplicativo y revisa qué estado aparece. Si el programa indica que hay un dato pendiente, anota exactamente cuál es antes de hacer otra gestión. Por ejemplo, una consulta sobre la clasificación del hogar corresponde a la municipalidad u OFIS, mientras que una consulta sobre el estado de afiliación corresponde al programa Juntos."
+      ]
+    },
+    {
+      "heading": "Si el hogar ya pertenece al programa",
+      "paragraphs": [
+        "Consulta a Juntos cuáles son los compromisos de salud y educación para tu etapa familiar. Una gestante puede necesitar información sobre sus controles, mientras que una familia con niños en edad escolar necesita revisar los registros de matrícula y asistencia. Si llega un anuncio de adelanto de pagos, contrasta el periodo indicado y el canal de cobro con los avisos oficiales del programa. Eso permite distinguir el incentivo regular de un apoyo adicional que dependa de otra modalidad."
+      ]
+    }
+  ],
+  "vale-fise": [
+    {
+      "heading": "Qué revisa la distribuidora",
+      "paragraphs": [
+        "El vale se tramita con la empresa que atiende tu zona. En la ficha de Hidrandina se comprueban aspectos como el acceso a gas natural por red, el uso de una cocina a GLP y las características de la vivienda. Cuando hay electricidad, también se evalúa el consumo mensual promedio. Ten a mano recibos recientes para identificar el número de suministro y consulta qué periodo usa la distribuidora.",
+        "Si en el predio hay varios hogares, explica a la empresa cuál solicita el vale y cómo se identifica la vivienda. Si careces de suministro eléctrico a tu nombre, pregunta qué documento acepta la distribuidora para localizar y evaluar el domicilio. Esas indicaciones dependen del canal que atiende la zona."
+      ]
+    },
+    {
+      "heading": "Cómo usar el código sin perder el descuento",
+      "paragraphs": [
+        "Una vez emitido, revisa el monto, el vencimiento y el nombre de la persona titular. Ubica un agente autorizado y consulta el precio del balón de GLP de 10 kg antes de entregar el código. Así puedes confirmar cuánto pagarás después del descuento y si el establecimiento dispone del tamaño que cubre el vale.",
+        "Por ejemplo, si tienes un vale de un mes anterior y otro reciente, verifica con el distribuidor que los dos sigan vigentes y que permita aplicarlos juntos. Conserva un registro de la fecha de compra para detectar un posible problema si el siguiente vale no aparece."
+      ]
+    },
+    {
+      "heading": "A quién consultar si el código figura como usado",
+      "paragraphs": [
+        "Anota la fecha, el local y el mensaje que ves, y reporta el caso a la distribuidora. Indica el número de suministro u otro identificador que te haya dado al afiliarte. Comparte el código solo por el canal que la empresa confirme o directamente con el establecimiento donde vayas a canjearlo."
+      ]
+    }
+  ],
+  "vaso-de-leche": [
+    {
+      "heading": "Qué cubre el programa y cómo se ordena la atención",
+      "paragraphs": [
+        "El Vaso de Leche es una ración de alimentos que gestiona cada municipalidad. La ficha nacional sitúa primero a niños de hasta seis años, madres gestantes y madres que dan de lactar. Como siguiente prioridad incluye a niños de siete a trece años, adultos mayores y personas con tuberculosis. La municipalidad utiliza ese orden para organizar la cobertura de los hogares en pobreza o pobreza extrema.",
+        "Antes de presentar documentos, ubica el comité del sector donde vives y pregunta cuándo recibe nuevas solicitudes. La ficha de Gob.pe indica que la residencia en el sector debe ser permanente y cumplir un tiempo mínimo previo a la inscripción. Si acabas de mudarte, informa la fecha al comité y consulta cómo verificar el tiempo de residencia."
+      ]
+    },
+    {
+      "heading": "Lleva la documentación del integrante que recibirá la ración",
+      "paragraphs": [
+        "El DNI sirve para identificar a la persona beneficiaria y a quien la representa. Para una gestante, una madre lactante o una persona con tuberculosis, consulta qué constancia sanitaria acepta el municipio y si exige que tenga una fecha reciente. Pide la lista del distrito antes de pagar por copias o certificados.",
+        "Si en un mismo hogar hay un niño pequeño y un adulto mayor, consulta por cada persona y explica quién recogerá la ración. Aunque viva en la misma vivienda, cada integrante puede corresponder a una prioridad distinta."
+      ]
+    },
+    {
+      "heading": "Cómo seguir el trámite sin perder el turno",
+      "paragraphs": [
+        "Anota el nombre del comité, el horario de atención y la fecha en que entregaste los documentos. Pregunta dónde se publica o comunica el padrón y qué debes hacer si la dirección registrada tiene un error. Cuando ingreses al programa, confirma los horarios y el lugar de entrega según tu comité."
+      ]
+    }
+  ],
+  "renta-joven": [
+    {
+      "heading": "Verifica primero si hay una convocatoria para tu ciudad",
+      "paragraphs": [
+        "El documento que abre el proceso indica las ciudades, el número de beneficiarios y las fechas. La ficha del Ministerio de Vivienda menciona una convocatoria de 2019. Úsala para entender el funcionamiento del programa y consulta la resolución más reciente antes de asumir que puedes postular hoy. Evita comprometerte con un alquiler que dependa del bono mientras esperas esa confirmación."
+      ]
+    },
+    {
+      "heading": "Qué diferencias hay entre los grupos que postulan",
+      "paragraphs": [
+        "Un grupo familiar reúne a quienes viven juntos y cumplen los vínculos familiares que admite la convocatoria, o a una pareja casada o conviviente que cumple sus condiciones. El grupo de no dependientes reúne al menos a dos personas sin dependencia económica mutua. En ambos casos conviene definir quién representa al grupo y revisar las restricciones de ingresos, propiedad y apoyos habitacionales de sus integrantes.",
+        "Si dos amigos quieren alquilar juntos, pueden revisar los requisitos del grupo de no dependientes. Si uno es copropietario de un inmueble, pide al programa que revise el impedimento antes de preparar el expediente. Las restricciones pueden aplicar al grupo completo, según la ficha."
+      ]
+    },
+    {
+      "heading": "Cómo calcular cuánto tendría que poner tu hogar",
+      "paragraphs": [
+        "En el esquema descrito por Vivienda, del bono mensual de S/500 se destinaban S/350 a pagar parte del alquiler y S/150 al ahorro para la inicial. Por ejemplo, con un alquiler elegible de S/1.000 y ese esquema, quedarían S/650 mensuales por cubrir de tu bolsillo, aparte de otros gastos del contrato. Comprueba qué condiciones establece la convocatoria vigente y anota quién asume los servicios, la garantía y cualquier cargo adicional."
+      ]
+    }
+  ],
+  "contigo": [
+    {
+      "heading": "Qué significa acreditar discapacidad severa",
+      "paragraphs": [
+        "La afiliación usa un certificado que indique expresamente el grado severo. Si tienes un informe médico o un carné de Conadis, pregunta en la Omaped qué establecimiento puede emitir el certificado exigido. Revisa que los nombres y el número de documento coincidan con el DNI antes de adjuntar la copia al PC 1000.",
+        "La evaluación cruza ese certificado con la clasificación del hogar y los ingresos o pensiones que recibe la persona solicitante. Cuando un integrante acaba de mudarse u ocurrió un cambio en la economía familiar, consulta por separado si corresponde actualizar la clasificación en la Unidad Local de Empadronamiento."
+      ]
+    },
+    {
+      "heading": "Presenta el expediente y guarda el cargo",
+      "paragraphs": [
+        "La Omaped puede recibir la solicitud y remitirla al programa. Antes de retirarte, comprueba que tenga el PC 1000 con los campos completos y una copia legible del certificado. Anota la fecha y el número de expediente. Si la solicitud necesita una corrección, esos datos permiten ubicarla sin iniciar otro trámite."
+      ]
+    },
+    {
+      "heading": "Qué preguntar antes del primer retiro",
+      "paragraphs": [
+        "Consulta si la persona está en el padrón y quién puede cobrar. Una persona menor de edad o alguien que no pueda desplazarse puede requerir que el programa autorice a un tercero. Presentar el formulario de afiliación y solicitar la autorización de cobro son trámites distintos. Pide a Contigo que te confirme el estado de ambos antes de ir al Banco de la Nación.",
+        "Si la persona deja de cumplir alguna condición o cambia de cuidador, informa al programa y pregunta qué documento debe actualizarse. Así puedes conocer si corresponde revisar la afiliación, los datos de contacto o la autorización de retiro."
+      ]
+    }
+  ],
+  "viudez": [
+    {
+      "heading": "Identifica el régimen y el vínculo aplicable",
+      "paragraphs": [
+        "Esta guía se refiere al Decreto Ley 19990 del Sistema Nacional de Pensiones. Antes de tramitar, busca una resolución de jubilación, una constancia de afiliación o documentos de aportes de la persona fallecida. Si pertenecía a otro régimen, usa esa información para identificar el canal que lleva los casos de sobrevivencia.",
+        "Para acreditar un matrimonio, reúne la partida civil. Si vivían en unión de hecho, revisa cómo consta el reconocimiento y si está inscrito en Sunarp. La página de la ONP contempla el reconocimiento judicial cuando falta la inscripción. La fecha de matrimonio o el periodo de convivencia pueden influir en la evaluación y la ficha describe reglas específicas por edad, fechas y situación de la persona solicitante."
+      ]
+    },
+    {
+      "heading": "Casos en que debes adjuntar información adicional",
+      "paragraphs": [
+        "Si hubo hijos en común, un embarazo a la fecha del fallecimiento o un accidente que causó la muerte, revisa con la ONP las excepciones y cómo acreditar cada circunstancia. Según el caso, podría corresponder un acta de nacimiento, un certificado médico o documentación del accidente. Revisa también si la ONP ya puede comprobar el documento mediante su sistema.",
+        "Cuando la persona era afiliada y todavía no cobraba una pensión, ordena los antecedentes de aportes por empleador y fecha. La evaluación puede requerir información que no se pide en el mismo formato para una persona que ya recibía una pensión."
+      ]
+    },
+    {
+      "heading": "Presentación y seguimiento",
+      "paragraphs": [
+        "Si vas a usar la videollamada, ten disponibles los documentos y una conexión que te permita mostrar la información. La ficha reserva ese servicio para el familiar solicitante. Para actuar mediante un apoderado, confirma las indicaciones del canal presencial. Guarda el número de solicitud y responde cualquier pedido de documentos por las vías de la ONP."
+      ]
+    }
+  ],
+  "construir": [
+    {
+      "heading": "Comprueba cómo figura el predio en Registros Públicos",
+      "paragraphs": [
+        "Revisa la partida registral, el nombre de quien aparece como propietario y los datos de ubicación. Construcción en Sitio Propio parte de un terreno o aires independizados inscritos. Si la propiedad está a nombre de otra persona o aparece con una carga, consulta primero al Fondo Mivivienda sobre cómo afecta la postulación. Un contrato de compraventa y una inscripción registral acreditan cosas distintas.",
+        "La convocatoria indica el tope de ingresos, el ahorro mínimo y el número de bonos por región. Comprueba si la zona y el grupo familiar cumplen esos criterios antes de organizar la obra. Si un integrante tiene discapacidad severa y usa silla de ruedas, pregunta por las condiciones de la modalidad de vivienda accesible."
+      ]
+    },
+    {
+      "heading": "Qué preguntar a la entidad técnica",
+      "paragraphs": [
+        "Usa el listado oficial para confirmar que la empresa que te atiende puede operar en tu región. Solicita los datos de la empresa, una descripción del proyecto, el presupuesto y el calendario. Revisa con ella qué documentos presenta el hogar, qué servicios incluye, cómo se aprueban los cambios y a quién acudir si hay un retraso.",
+        "Por ejemplo, si la entidad te ofrece un ambiente extra, pide que el contrato indique el precio y quién lo financia. La parte cubierta por el Bono Familiar Habitacional y cualquier gasto adicional deben quedar claros antes de firmar."
+      ]
+    },
+    {
+      "heading": "Cómo controlar el proceso de construcción",
+      "paragraphs": [
+        "Guarda la constancia de inscripción, el contrato y los comprobantes de ahorro o aportes que te soliciten. Antes de autorizar obras, confirma que el grupo quedó habilitado, que el predio del contrato coincide con el de la solicitud y que la entidad técnica te explicó cuándo se aplicará el bono."
+      ]
+    }
+  ],
+  "buen-pagador": [
+    {
+      "heading": "Cómo se combina el bono con el crédito hipotecario",
+      "paragraphs": [
+        "El Bono del Buen Pagador (BBP) aumenta la cuota inicial de una operación que califica con el Nuevo Crédito Mivivienda. La entidad financiera evalúa tu capacidad de pago y el Fondo aplica las condiciones del producto. Pide una simulación en la que se vean por separado el valor del inmueble, tu aporte inicial, el bono y el saldo que financiarás.",
+        "La ficha considera, entre otros puntos, si tú o las personas incluidas en la evaluación son propietarios de otra vivienda y si hay un crédito pendiente con el Fondo. También indica que solo el primer crédito con recursos del Fondo puede contar con el subsidio correspondiente. Pregunta por el historial que revisa la entidad financiera si antes tuviste un préstamo con el programa."
+      ]
+    },
+    {
+      "heading": "Qué revisar antes de comparar dos propuestas",
+      "paragraphs": [
+        "Pide a cada entidad simulaciones con el mismo precio, aporte y plazo. Compara la tasa de costo efectivo anual, el valor de las cuotas, los seguros y el costo total. Si el plazo es distinto, una cuota menor puede ir acompañada de un monto total mayor. Confirma cuánto cambia tu cuota final con el bono usando los números de la operación concreta."
+      ]
+    },
+    {
+      "heading": "Si piensas prepagar o cancelar el crédito",
+      "paragraphs": [
+        "La ficha indica consecuencias para el bono si cancelas por completo el crédito antes de cinco años y prevé excepciones por determinados seguros. Antes de hacer un prepago, pregunta cómo se aplica esa cláusula a tu contrato y solicita un cálculo escrito. Conserva la simulación y el cronograma definitivo con tus documentos de compraventa."
+      ]
+    }
+  ],
+  "permanencia": [
+    {
+      "heading": "Comprueba si tu universidad y carrera participan",
+      "paragraphs": [
+        "Antes de reunir certificados, revisa los anexos de la convocatoria. Busca el nombre de la universidad pública, la sede y el programa de estudios exactos. El listado puede limitar qué ciclos, semestres o años son elegibles. Si acabas de cambiar de sede o carrera, usa los datos que constan en tu matrícula vigente y pregunta al programa cómo debe acreditarse el cambio."
+      ]
+    },
+    {
+      "heading": "Pide a tu universidad un documento que indique el orden académico",
+      "paragraphs": [
+        "En la edición 2025 que describe la ficha, el mínimo de rendimiento fue el medio superior en el último periodo concluido o mediante el rendimiento acumulado hasta ese periodo. Un récord de notas con un promedio puede ser insuficiente si las bases exigen que aparezca el orden de mérito. Consulta el formato con tu oficina de registros y pide el certificado con tiempo para subsanar posibles errores.",
+        "Por ejemplo, si comenzaste un nuevo ciclo, revisa qué periodo debe figurar en el certificado de matrícula y en cuál se debe calcular tu mérito. Es normal que la matrícula corresponda al ciclo en curso mientras el rendimiento se mide con periodos ya terminados."
+      ]
+    },
+    {
+      "heading": "Qué puede financiar y qué debes hacer si te seleccionan",
+      "paragraphs": [
+        "Consulta en las bases vigentes las asignaciones de alimentación, movilidad local y útiles. Revisa tu clasificación socioeconómica y guarda el comprobante de postulación. Tras la publicación de los resultados, entra al módulo de aceptación dentro del plazo y conserva la constancia y los avisos sobre obligaciones de permanencia."
+      ]
+    }
+  ],
+  "beca-peru": [
+    {
+      "heading": "Cada vacante tiene su propia cobertura",
+      "paragraphs": [
+        "En Beca Perú participan instituciones que ofrecen plazas para determinadas carreras y sedes. Antes de elegir, lee la ficha de la vacante y verifica qué gastos cubre desde el primer ciclo, cuáles podrían quedar a tu cargo y cuánto dura la cobertura. Una plaza puede incluir matrícula y pensiones completas, mientras otra puede cubrir solo una parte de esos conceptos. Examina también el costo de exámenes, materiales, traslado y titulación para calcular cuánto necesitas realmente."
+      ]
+    },
+    {
+      "heading": "Cómo armar tu lista de opciones",
+      "paragraphs": [
+        "Anota el nombre exacto del programa, la sede, los años de estudio y los documentos que pide la institución. Compara las fechas de admisión con las de postulación a la beca. Si la institución requiere que ingreses antes de concursar, pregunta cuándo estará disponible tu constancia y a quién debes pedírsela.",
+        "Por ejemplo, si una vacante te permite estudiar en otra ciudad, calcula primero cuánto costaría trasladarte y vivir allí. Si puedes cubrir la parte académica pero el presupuesto mensual queda corto, compara con una plaza de tu ciudad antes de elegir una sola opción."
+      ]
+    },
+    {
+      "heading": "Qué comprobar al recibir el resultado",
+      "paragraphs": [
+        "Verifica si la vacante adjudicada coincide con el programa y la modalidad que elegiste. Lee las condiciones de aceptación de Pronabec y las de la institución donante. Revisa si necesitas completar una inscripción adicional y guarda ambas constancias si corresponde."
+      ]
+    }
+  ],
+  "comedores": [
+    {
+      "heading": "Qué tipo de atención ofrece un comedor popular",
+      "paragraphs": [
+        "Es un centro de atención de una organización social reconocida por la municipalidad. Recibe apoyo del Programa de Complementación Alimentaria para preparar raciones. El programa también tiene modalidades distintas, como hogares y albergues. Pregunta específicamente por la modalidad de comedores si buscas raciones en tu barrio."
+      ]
+    },
+    {
+      "heading": "A quién preguntar si no sabes dónde hay uno",
+      "paragraphs": [
+        "Busca en tu municipalidad el área encargada del programa alimentario. Indica tu zona y pide los centros activos cercanos con horarios y datos de contacto. Pregunta si el centro incorpora nuevos usuarios, si usa un padrón y si la ración tiene un aporte. Esos detalles se definen localmente y pueden cambiar cuando el centro modifica su capacidad.",
+        "Si tienes movilidad limitada o estás a cargo de varias personas, explica esa situación al municipio o a la organización que administra el servicio. Consulta si otra persona de tu hogar puede recoger la ración y qué documentación corresponde, cuando aplique."
+      ]
+    },
+    {
+      "heading": "Diferencia entre solicitar una ración y organizar un comedor",
+      "paragraphs": [
+        "Si necesitas atención para tu familia, habla con el comedor reconocido más cerca de tu domicilio sobre su forma de incorporación. Si un grupo de vecinos busca crear un centro, consulta al municipio por el reconocimiento de una organización social y los requisitos del programa. El trámite de organización es distinto de la consulta de horarios, cupos y acceso para un hogar."
+      ]
+    }
+  ],
+  "cuna-mas": [
+    {
+      "heading": "Revisa la edad de ingreso y la cobertura de tu zona",
+      "paragraphs": [
+        "La ficha oficial distingue el ingreso al servicio, entre los 6 y los 30 meses, del periodo durante el que una niña o un niño ya admitido puede seguir recibiendo cuidado, hasta los 36 meses. Pregunta al equipo de Cuna Más si tu distrito está focalizado y qué centros tienen atención disponible cerca de tu domicilio.",
+        "Por ejemplo, si tu bebé está próximo a cumplir seis meses, puedes preguntar desde cuándo reciben documentación y tenerla organizada antes de iniciar el proceso. Para un niño que ya pasó los 30 meses, pregunta qué servicios corresponden a su edad en tu localidad."
+      ]
+    },
+    {
+      "heading": "Qué documentos conviene preparar con anticipación",
+      "paragraphs": [
+        "Ten lista la partida, DNI o constancia de trámite del menor y el documento de la madre, padre o tutor que presenta la solicitud. Si algún integrante es extranjero, revisa qué identificaciones contempla la ficha oficial. Prepara también el documento del seguro de salud o la declaración solicitada si la afiliación está en trámite, además del carné infantil legible."
+      ]
+    },
+    {
+      "heading": "Qué acordar con el centro si tu hijo ingresa",
+      "paragraphs": [
+        "Confirma los días y el horario, quiénes podrán recoger al menor y cómo informar de una ausencia o enfermedad. Si hay alergias, tratamientos o indicaciones que deba conocer el personal de cuidado, lleva esa información y pregunta cómo incorporarla al registro. La ficha contempla que las familias suscriban un compromiso para acciones de prevención, diagnóstico y tratamiento de la anemia."
+      ]
+    }
+  ],
+  "orfandad": [
+    {
+      "heading": "Revisa los dos registros del menor",
+      "paragraphs": [
+        "El Inabif comprueba el registro de orfandad del Reniec y la clasificación socioeconómica del hogar, con las excepciones que detalla su ficha. Comprueba que el fallecimiento de la madre o el padre esté inscrito y que los nombres del niño coincidan en los documentos. Si el menor cambió de hogar después del fallecimiento, explica quién lo cuida actualmente y consulta qué información del hogar se evaluará."
+      ]
+    },
+    {
+      "heading": "Cómo acredita su representación la persona que hace el trámite",
+      "paragraphs": [
+        "Si postula el padre o la madre que vive, reúne sus documentos y los del menor. Cuando postula otra persona, la ficha menciona comprobantes como una resolución de acogimiento o documentos que acrediten la administración de la asistencia. Una abuela, un tío o una hermana mayor puede pedir al Inabif orientación para identificar qué acredita el cuidado en cada caso. El formulario incluye una declaración sobre incompatibilidades.",
+        "Si el menor tiene una enfermedad crónica o una discapacidad, revisa qué certificado se puede adjuntar para dejar registrada esa condición. Presenta copias legibles y guarda los originales para cuando te pidan contrastarlas."
+      ]
+    },
+    {
+      "heading": "Qué cubre la asistencia y cómo comprobar el pago",
+      "paragraphs": [
+        "La ficha indica S/200 mensuales por menor, con cobro cada dos meses. El uso se destina a gastos de cuidado y desarrollo, como alimentación, educación o salud. Si eres responsable de más de un menor, revisa el resultado de cada solicitud y confirma con el Inabif qué documentos y modalidad de cobro se han asignado a cada caso."
+      ]
+    }
+  ],
+  "lactancia": [
+    {
+      "heading": "Cuánto cubre y quién debe estar acreditado",
+      "paragraphs": [
+        "El subsidio de lactancia es un pago único de S/820 por cada recién nacido vivo, según la ficha de EsSalud. En un parto múltiple, se reconoce por cada niño. El titular regular o agrario debe estar trabajando y acreditado cuando ocurre el nacimiento. Si el titular es el padre, verifica que la madre y el menor estén correctamente identificados en los registros que pide EsSalud."
+      ]
+    },
+    {
+      "heading": "Comprueba si corresponde hacer el trámite",
+      "paragraphs": [
+        "Consulta el estado del pago y el registro del nacimiento por los canales de EsSalud. Si ya aparece una orden, comprueba a nombre de quién está emitida y qué documento debe presentarse para el retiro. Si el pago no aparece, reúne el formulario 1040, el documento de identidad y los datos del nacimiento. Consulta qué comprobante adicional se necesita para un parto fuera de un establecimiento con registro electrónico o cuando hay un dato sin actualizar.",
+        "Por ejemplo, en un parto de mellizos verifica que estén registrados los dos nacimientos y que cada uno figure en la atención de EsSalud. Si solo aparece uno en la consulta, pregunta por la corrección del registro antes de dar por cerrado el trámite."
+      ]
+    },
+    {
+      "heading": "Cómo contar el plazo",
+      "paragraphs": [
+        "La ficha señala 98 días más seis meses desde el nacimiento, con 30 días adicionales si el parto fue múltiple. Anota la fecha que figura en el registro y consulta a EsSalud por tu fecha límite en vez de contar el plazo desde que conociste el beneficio. Guarda el cargo de presentación y la respuesta si solicitas una revisión."
+      ]
+    }
+  ],
+  "maternidad": [
+    {
+      "heading": "Qué condición laboral y de aportes se evalúa",
+      "paragraphs": [
+        "Para una asegurada regular, EsSalud revisa que exista vínculo laboral en el mes de inicio del embarazo y al inicio y durante el descanso subsidiado. También comprueba tres meses consecutivos o cuatro no consecutivos de aportes dentro de los seis meses calendario anteriores al mes en que empieza el descanso. Si cambiaste de empleador, reúne la información de ambos periodos y pide a EsSalud que confirme cómo aplica los requisitos a tu caso.",
+        "En regímenes especiales puede variar la forma de acreditar el aporte del mes de inicio del embarazo. Consulta con tu empleador o con EsSalud qué régimen aparece en tu acreditación y qué datos necesitas corregir antes del trámite."
+      ]
+    },
+    {
+      "heading": "Certificado del descanso y validación",
+      "paragraphs": [
+        "El CITT de EsSalud acredita el periodo de descanso. La ficha describe 98 días para el descanso ordinario. Si tienes un certificado particular, pregunta a EsSalud por la validación y conserva el cargo. La ficha del servicio explica que presentar la solicitud de validación suspende el cómputo del plazo mientras se emite el CITT.",
+        "Por ejemplo, si tu centro de salud te entregó un certificado particular y tu empleador te solicita el CITT, anota la fecha de emisión del certificado y el periodo exacto de descanso. Así ambos podrán identificar el documento pendiente y revisar si la validación ya está registrada."
+      ]
+    },
+    {
+      "heading": "Cómo revisar quién presenta y quién paga",
+      "paragraphs": [
+        "Con el periodo de descanso confirmado, pide a planillas que explique si el empleador paga y solicita el reembolso o si debes gestionar el pago directo según tu régimen. Conserva las constancias, las comunicaciones y las boletas del periodo. Si se acerca el vencimiento, verifica el cómputo con EsSalud a partir de las fechas de tu propio expediente."
+      ]
+    }
+  ],
+  "sepelio": [
+    {
+      "heading": "A quién corresponde pedir la devolución",
+      "paragraphs": [
+        "La persona que asumió los gastos solicita la prestación por el fallecimiento de un asegurado titular que cumple las condiciones. Revisa la cobertura y el historial de aportes que correspondían en la fecha de fallecimiento. La ficha oficial aclara que se evalúa al titular y describe las condiciones que debe acreditar la persona que presenta el pedido.",
+        "EsSalud informa un tope de S/2.070 para esta prestación. El importe reconocido depende de los conceptos admitidos y de los comprobantes, hasta ese límite. Si el gasto familiar supera el tope, guarda los comprobantes de todas formas y consulta qué servicios pueden incorporarse en la solicitud."
+      ]
+    },
+    {
+      "heading": "Qué información debe figurar en los comprobantes",
+      "paragraphs": [
+        "Pide al proveedor que los emita a nombre de quien pagó y que identifique a la persona fallecida y el servicio. Para gastos asumidos por un tercero o expedientes presentados mediante representante, la ficha incluye documentos adicionales como la declaración de reconocimiento de gasto o un poder simple, según corresponda.",
+        "Si algunos pagos están a nombre de distintos familiares, ordena los comprobantes e identifica qué persona efectuó cada uno. Pregunta a EsSalud cómo acreditar la situación antes de llenar el formulario 1040."
+      ]
+    },
+    {
+      "heading": "Presentación y seguimiento",
+      "paragraphs": [
+        "Lleva el documento de identidad, los comprobantes y los formularios por el canal oficial. Si ocurrió un fallecimiento en el extranjero, revisa el apartado de requisitos especiales de la ficha. Guarda el número de expediente y confirma el plazo aplicable. Si recibes una observación, consulta qué comprobante o requisito falta y cuándo puedes completarlo."
+      ]
+    }
+  ],
+  "sis-gratuito": [
+    {
+      "heading": "Cuándo se aplica este plan",
+      "paragraphs": [
+        "El SIS Gratuito afilia a personas sin otro seguro que figuran en el Sisfoh como pobres o pobres extremas. También incorpora a grupos protegidos por norma expresa, entre ellos las gestantes y los menores de cinco años, en las condiciones aplicables. Si crees pertenecer a un grupo protegido, pregunta al SIS qué datos debe validar en tu caso."
+      ]
+    },
+    {
+      "heading": "Revisa tu seguro anterior antes de intentar una afiliación nueva",
+      "paragraphs": [
+        "Consulta si apareces activo en el SIS o en otra aseguradora. Si antes tenías EsSalud por tu trabajo y el vínculo terminó, verifica hasta cuándo figura activa esa cobertura. El SIS usa los registros vigentes al evaluar tu afiliación. Si ves un dato contradictorio, pide a la entidad que figura allí que te indique cómo revisar su vigencia.",
+        "Prepara el DNI o carné de extranjería y el correo que usarás para validar la solicitud. El trámite digital envía un código al correo. Guarda el mensaje de recepción y vuelve a consultar cuándo apareces afiliado y qué establecimiento quedó asignado. El acuse de la solicitud y la confirmación de la cobertura llegan en etapas diferentes."
+      ]
+    },
+    {
+      "heading": "Qué hacer al mudarte o si cambia tu clasificación",
+      "paragraphs": [
+        "El establecimiento asignado se vincula con el lugar donde resides. Si te mudaste, consulta el procedimiento de cambio de centro. Cuando tu evaluación dependa del Sisfoh y la clasificación ya venció o corresponde a otra dirección, revisa ese dato con la municipalidad. Si solo necesitas un plan por falta de seguro, pregunta por los requisitos de SIS Para Todos."
+      ]
+    }
+  ],
+  "sis-todos": [
+    {
+      "heading": "Cómo identificar si puedes usar SIS Para Todos",
+      "paragraphs": [
+        "Este plan está dirigido a personas que viven en Perú y carecen de un seguro de salud. La ficha oficial indica que la clasificación socioeconómica no condiciona el acceso y que la afiliación es gratuita. Por ejemplo, una persona cuyo hogar figura como no pobre puede consultar la afiliación si no tiene otro seguro activo.",
+        "Si vienes de un empleo que te daba EsSalud o de un plan privado, verifica primero la fecha de baja y lo que devuelve la consulta de cobertura. Ante una discrepancia, identifica qué aseguradora sigue apareciendo antes de abrir otra afiliación. Guarda la respuesta que te den para poder seguir la gestión."
+      ]
+    },
+    {
+      "heading": "Usa el domicilio donde vives ahora",
+      "paragraphs": [
+        "El domicilio permite asignar un establecimiento para la atención. Si haces el trámite digital, ingresa una dirección actual y un correo en el que puedas abrir el código de verificación. Si vas presencialmente, lleva tu documento y explica si te mudaste recientemente para que la asignación corresponda a la zona en la que resides."
+      ]
+    },
+    {
+      "heading": "Qué revisar después de presentar la solicitud",
+      "paragraphs": [
+        "Consulta la respuesta y comprueba el plan, la vigencia y el establecimiento que figura en tu registro. Si aparece una dirección anterior, pregunta cómo solicitar un cambio de establecimiento. Cuando contrates otro seguro, revisa con el SIS cómo afecta tu cobertura actual y a partir de qué fecha se refleja en el sistema."
+      ]
+    }
+  ],
+  "cobro-contigo": [
+    {
+      "heading": "Distingue el padrón de la autorización",
+      "paragraphs": [
+        "El padrón confirma que el beneficiario está afiliado y puede recibir el abono del periodo. La autorización identifica quién puede retirarlo si el usuario no puede acercarse o es menor de edad. La Omaped de tu distrito o provincia puede ayudarte a verificar el padrón y a identificar la gestión que te corresponde.",
+        "Si una persona mayor con discapacidad vive lejos de una agencia, pregunta a la Omaped qué sustento requiere Contigo para evaluar la autorización. Cuando una misma familia cuida a dos beneficiarios, revisa por separado quién está autorizado en cada caso y cuál es la vigencia."
+      ]
+    },
+    {
+      "heading": "Documentos y canal de pago",
+      "paragraphs": [
+        "Antes de salir, verifica que esté publicado el padrón del periodo y que el punto de pago esté habilitado. La ficha señala agencias y agentes del Banco de la Nación y describe una pensión de S/300 cada dos meses. Lleva el DNI del usuario si cobrará personalmente o tu DNI si cuentas con una autorización aprobada. Ten a mano los datos de la resolución para una consulta en caso de discrepancia."
+      ]
+    },
+    {
+      "heading": "Si el documento o el cuidador cambian",
+      "paragraphs": [
+        "Comunica al programa si cambió el cuidador principal, si la autorización ya venció o si hay una diferencia entre el nombre de la resolución y el DNI. Consulta qué trámite corresponde para renovar o actualizar el permiso. Si el pago del periodo no aparece, anota la fecha del intento y el punto de pago para incluirlos cuando consultes a Contigo."
+      ]
+    }
+  ],
+  "consulta-sisfoh": [
+    {
+      "heading": "Prepara los datos antes de entrar a Consulta Mi Hogar",
+      "paragraphs": [
+        "Si consultas con DNI, la ficha del OFIS solicita el ubigeo de nacimiento y la fecha de emisión que aparecen en el documento. El ubigeo de nacimiento identifica el lugar de nacimiento y puede ser distinto del distrito donde vives. Ten el documento a mano y abre Consulta Mi Hogar desde el enlace de Gob.pe.",
+        "La plataforma también acepta los documentos de extranjería que figuran en el servicio. Cuando haya una pregunta sobre la jefatura, usa la información declarada por el hogar. La jefa o el jefe que aparece en el registro puede ser un integrante distinto de quien hace la consulta."
+      ]
+    },
+    {
+      "heading": "Qué leer en la constancia",
+      "paragraphs": [
+        "Mira la categoría, la vigencia y la dirección. Descarga la constancia en PDF si el programa al que postulas la solicita. Antes de adjuntarla, revisa que el domicilio y el hogar que constan sean los que el trámite va a evaluar. Conserva el archivo en un lugar donde puedas encontrarlo si tienes que enviarlo de nuevo."
+      ]
+    },
+    {
+      "heading": "Qué hacer si la consulta no devuelve lo esperado",
+      "paragraphs": [
+        "Repite la consulta revisando los datos de seguridad de tu documento. Si persiste el problema, lleva tu documento a la Unidad Local de Empadronamiento y explica si el hogar nunca solicitó la clasificación, si venció o si se mudó. Son situaciones diferentes y la ULE puede indicar si conviene iniciar el trámite, actualizar un dato o consultar el estado de una solicitud ya presentada.",
+        "Antes de inscribirte a una beca o bono, revisa qué categoría exige y a qué fecha debe estar vigente. La constancia acredita la situación del hogar registrada, mientras que cada programa comprueba sus condiciones de acceso."
+      ]
+    }
+  ],
+  "solicitud-sisfoh": [
+    {
+      "heading": "Quién puede ir a la municipalidad",
+      "paragraphs": [
+        "Un integrante mayor de edad puede representar al hogar ante la Unidad Local de Empadronamiento (ULE) de la municipalidad donde viven. Lleva los documentos de todos los integrantes del hogar y los recibos de agua y luz si la vivienda cuenta con esos servicios, según la ficha oficial. Si el recibo está a nombre de un tercero o tu vivienda comparte el servicio con otro predio, explica la situación y consulta qué información permite identificar la dirección."
+      ]
+    },
+    {
+      "heading": "Qué pasa al completar el formulario S100",
+      "paragraphs": [
+        "Declara el domicilio actual y los integrantes con sus nombres y documentos correctos. Guarda la constancia que te entregue la ULE y comprueba el medio de contacto. Si corresponde una visita, el personal municipal recoge datos con la Ficha Socioeconómica Única y remite la información para la evaluación. Confirma con la oficina si tu caso requiere visita y cómo enterarte de su fecha.",
+        "Por ejemplo, si un recién nacido llegó a un hogar ya clasificado, pregunta si corresponde incorporar a un integrante al registro actual. Si toda la familia cambió de vivienda, indica desde cuándo reside en la nueva dirección para que la ULE identifique el proceso correspondiente."
+      ]
+    },
+    {
+      "heading": "Cómo saber si el trámite terminó",
+      "paragraphs": [
+        "Verifica el resultado en Consulta Mi Hogar y revisa la vigencia de la categoría. Si hay un error, regresa con el cargo y la constancia para explicar qué dato requiere revisión. Si necesitas la clasificación para una beca u otro programa con cronograma, consulta por separado cuándo cierra la postulación. El plazo del programa y el tiempo de evaluación de la CSE se rigen por trámites diferentes."
+      ]
+    }
+  ]
+}
