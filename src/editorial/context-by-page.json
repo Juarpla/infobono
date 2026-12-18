@@ -1,0 +1,231 @@
+{
+  "guides": {
+    "fen-preventivo": [
+      "corte-padron",
+      "registro-hogar",
+      "canal-de-pago"
+    ],
+    "fen-damnificados": [
+      "emergencia-reporte",
+      "ayudas-fen",
+      "emergencia-local"
+    ],
+    "pension-65": [
+      "registro-hogar",
+      "corte-padron",
+      "pago-cuentas"
+    ],
+    "beca-18": [
+      "beca-calendario",
+      "beca-estudios",
+      "beca-documentos"
+    ],
+    "emergencia": [
+      "vivienda-temporal",
+      "emergencia-local",
+      "ayudas-fen"
+    ],
+    "techo-propio": [
+      "vivienda-modalidad",
+      "vivienda-presupuesto",
+      "vivienda-contrato"
+    ],
+    "juntos": [
+      "registro-hogar",
+      "corte-padron",
+      "constancias"
+    ],
+    "vale-fise": [
+      "vale-energia",
+      "constancias",
+      "canal-de-pago"
+    ],
+    "vaso-de-leche": [
+      "apoyos-alimentarios",
+      "registro-hogar",
+      "tramite-municipal"
+    ],
+    "renta-joven": [
+      "vivienda-temporal",
+      "vivienda-presupuesto",
+      "vivienda-contrato"
+    ],
+    "contigo": [
+      "registro-hogar",
+      "hogar-cuidados",
+      "expediente-representacion"
+    ],
+    "viudez": [
+      "pension-regimen",
+      "expediente-representacion",
+      "constancias"
+    ],
+    "construir": [
+      "vivienda-modalidad",
+      "vivienda-presupuesto",
+      "vivienda-contrato"
+    ],
+    "buen-pagador": [
+      "vivienda-modalidad",
+      "vivienda-presupuesto",
+      "vivienda-contrato"
+    ],
+    "permanencia": [
+      "beca-documentos",
+      "beca-estudios",
+      "beca-presupuesto"
+    ],
+    "beca-peru": [
+      "beca-presupuesto",
+      "beca-estudios",
+      "beca-calendario"
+    ],
+    "comedores": [
+      "apoyos-alimentarios",
+      "tramite-municipal",
+      "hogar-cuidados"
+    ],
+    "cuna-mas": [
+      "hogar-cuidados",
+      "salud-afiliacion",
+      "apoyos-alimentarios"
+    ],
+    "orfandad": [
+      "expediente-representacion",
+      "hogar-cuidados",
+      "registro-hogar"
+    ],
+    "lactancia": [
+      "essalud-aportes",
+      "salud-afiliacion",
+      "constancias"
+    ],
+    "maternidad": [
+      "essalud-aportes",
+      "salud-afiliacion",
+      "constancias"
+    ],
+    "sepelio": [
+      "essalud-aportes",
+      "expediente-representacion",
+      "constancias"
+    ],
+    "sis-gratuito": [
+      "salud-afiliacion",
+      "registro-hogar",
+      "proteccion-docs"
+    ],
+    "sis-todos": [
+      "salud-afiliacion",
+      "constancias",
+      "proteccion-docs"
+    ],
+    "cobro-contigo": [
+      "expediente-representacion",
+      "canal-de-pago",
+      "pago-cuentas"
+    ],
+    "consulta-sisfoh": [
+      "registro-hogar",
+      "corte-padron",
+      "proteccion-docs"
+    ],
+    "solicitud-sisfoh": [
+      "registro-hogar",
+      "tramite-municipal",
+      "constancias"
+    ]
+  },
+  "news": {
+    "1474901": [
+      "corte-padron",
+      "pension-regimen",
+      "pago-regular"
+    ],
+    "1482577": [
+      "pago-regular",
+      "canal-de-pago",
+      "pago-cuentas"
+    ],
+    "1483040": [
+      "pension-regimen",
+      "pago-regular",
+      "canal-de-pago"
+    ],
+    "1485066": [
+      "beca-calendario",
+      "beca-estudios",
+      "beca-documentos"
+    ],
+    "1485169": [
+      "corte-padron",
+      "registro-hogar",
+      "canal-de-pago"
+    ],
+    "1485400": [
+      "beca-estudios",
+      "beca-presupuesto",
+      "beca-documentos"
+    ],
+    "1485439": [
+      "ayudas-fen",
+      "emergencia-reporte",
+      "registro-hogar"
+    ],
+    "1485628": [
+      "beca-estudios",
+      "beca-calendario",
+      "beca-documentos"
+    ],
+    "1485647": [
+      "canal-de-pago",
+      "pago-cuentas",
+      "corte-padron"
+    ],
+    "1485833": [
+      "emergencia-local",
+      "emergencia-reporte",
+      "ayudas-fen"
+    ],
+    "1486876": [
+      "cobro-domicilio",
+      "pago-cuentas",
+      "proteccion-docs"
+    ],
+    "1486881": [
+      "cobro-domicilio",
+      "pension-regimen",
+      "pago-regular"
+    ],
+    "1487565": [
+      "emergencia-reporte",
+      "emergencia-local",
+      "vivienda-temporal"
+    ],
+    "1487706": [
+      "beca-calendario",
+      "beca-documentos",
+      "beca-presupuesto"
+    ],
+    "1488109": [
+      "pension-regimen",
+      "pago-regular",
+      "pago-cuentas"
+    ],
+    "1488255": [
+      "pension-regimen",
+      "pago-cuentas",
+      "cobro-domicilio"
+    ],
+    "1488476": [
+      "corte-padron",
+      "canal-de-pago",
+      "pago-cuentas"
+    ],
+    "1488758": [
+      "vivienda-temporal",
+      "vivienda-contrato",
+      "emergencia-local"
+    ]
+  }
+}

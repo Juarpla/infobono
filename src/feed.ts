@@ -16,7 +16,6 @@ export type Story = {
   title: string;
   url: string;
   image: string;
-  excerpt?: string;
 };
 const normalize = (s: string) =>
   s

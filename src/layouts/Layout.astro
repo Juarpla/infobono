@@ -2,7 +2,6 @@
 import "@fontsource-variable/dm-sans/index.css";
 import "../style.css";
 import { Menu, X, CircleHelp } from "@lucide/astro";
-import Share from "../components/Share.astro";
 import {
   defaultDescription,
   publisherEntity,
@@ -155,14 +154,6 @@ const structuredData = JSON.stringify({
           beneficio.
         </p>
         <nav aria-label="Información de Infobono">
-          {home && (
-            <Share
-              title={title}
-              url={canonical}
-              label="Compartir sitio"
-              copyButton={false}
-            />
-          )}
           <a
             href="/nosotros/"
             aria-current={

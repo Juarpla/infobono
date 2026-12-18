@@ -8,24 +8,9 @@ import { findArticle } from "../../../news-articles";
 import guides from "../../../guides.json";
 import { guidePath, shareImage, shortDescription } from "../../../seo";
 
-let unavailable = false;
-const article = await findArticle(
-  Astro.params.entidad,
-  Astro.params.publicacion,
-).catch(() => {
-  unavailable = true;
-  return undefined;
-});
-
-if (!article && !unavailable) Astro.response.status = 404;
-const errorTitle = unavailable
-  ? "Noticia temporalmente no disponible"
-  : "Noticia no encontrada";
-if (unavailable) {
-  Astro.response.status = 503;
-  Astro.response.headers.set("Retry-After", "120");
-  Astro.response.headers.set("Cache-Control", "no-store");
-}
+const article = findArticle(Astro.params.entidad, Astro.params.publicacion);
+if (!article) Astro.response.status = 404;
+const errorTitle = "Noticia no encontrada";
 if (
   article &&
   Astro.url.pathname !== article.path &&
@@ -33,24 +18,21 @@ if (
 ) {
   return Astro.redirect(article.path, 301);
 }
-const guide = guides.find((entry) => entry.id === article?.editorial?.guide);
+const guide = guides.find((entry) => entry.id === article?.editorial.guide);
 ---
 
 {article ? (
   <StoryLayout
     section="Noticias"
-    title={article.editorial?.title ?? article.story.title}
-    description={shortDescription(
-      article.editorial?.intro ?? article.story.excerpt ?? article.story.title,
-    )}
+    title={article.editorial.title}
+    description={shortDescription(article.editorial.intro)}
     path={article.path}
     source={article.story.url}
     agency={article.story.agency}
     image={article.story.image || shareImage}
-    imageAlt={article.editorial?.title ?? article.story.title}
-    published={article.editorial?.published}
+    imageAlt={article.editorial.title}
+    published={article.editorial.published}
     sourceDate={article.story.date}
-    noindex={!article.editorial}
   >
     <small class="date" slot="heading">
       <CalendarDays size={17} /> {article.story.agency} publicó el{" "}
@@ -65,44 +47,26 @@ const guide = guides.find((entry) => entry.id === article?.editorial?.guide);
         decoding="async"
       />
     )}
-    {article.editorial ? (
-      <>
-        <p class="info-intro">{article.editorial.intro}</p>
-        <h2>Qué tener en cuenta</h2>
-        <p>{article.editorial.details}</p>
-        <EditorialSections sections={article.sections} />
-        <small>
-          Edición de Infobono ·{" "}
-          <time datetime={article.editorial.published}>
-            {labelDate(article.editorial.published)}
-          </time>
-        </small>
-        {guide && (
-          <p>
-            <a href={guidePath(guide.id)}>Consultar la guía de {guide.name}</a>
-          </p>
-        )}
-      </>
-    ) : (
-      <>
-        <h2>Comunicado oficial</h2>
-        {article.story.excerpt && (
-          <blockquote cite={article.story.url}>
-            {article.story.excerpt}
-          </blockquote>
-        )}
-        <p>
-          Consulta la publicación de {article.story.agency} para revisar los
-          detalles y las fechas que correspondan.
-        </p>
-      </>
+    <p class="info-intro">{article.editorial.intro}</p>
+    <h2>Qué tener en cuenta</h2>
+    <p>{article.editorial.details}</p>
+    <EditorialSections sections={article.sections} />
+    <small>
+      Edición de Infobono ·{" "}
+      <time datetime={article.editorial.published}>
+        {labelDate(article.editorial.published)}
+      </time>
+    </small>
+    {guide && (
+      <p>
+        <a href={guidePath(guide.id)}>Consultar la guía de {guide.name}</a>
+      </p>
     )}
   </StoryLayout>
 ) : (
   <Layout title={errorTitle} noindex>
     <main class="wrap info-page">
       <h1>{errorTitle}</h1>
-      {unavailable && <p>Intenta abrir la noticia de nuevo en unos minutos.</p>}
       <a class="link" href="/#noticias">
         Volver a noticias
       </a>
@@ -124,10 +88,5 @@ const guide = guides.find((entry) => entry.id === article?.editorial?.guide);
     background: var(--soft);
     border-radius: 14px;
     margin: 0 0 22px;
-  }
-  blockquote {
-    margin: 0 0 18px;
-    padding-left: 16px;
-    border-left: 2px solid var(--line);
   }
 </style>

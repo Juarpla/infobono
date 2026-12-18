@@ -1,5 +1,6 @@
 import backup from "./news-backup.json";
 import { limaDay, refresh, selectNews } from "./feed";
+import { publishedStories } from "./news-articles";
 
 type Snapshot = typeof backup & { partial: boolean; checkedAt: number };
 type RequestContext = { waitUntil(task: Promise<void>): void };
@@ -61,14 +62,22 @@ export async function getNews(url: URL, context: RequestContext) {
       refreshing = true;
       context.waitUntil(
         update(day, key, cache)
-          .catch((error) => console.error("No se pudo actualizar la edición", error))
+          .catch((error) =>
+            console.error("No se pudo actualizar la edición", error),
+          )
           .finally(() => {
             refreshing = false;
           }),
       );
     }
   }
-  const edition = selectNews(snapshot.stories, day);
-  if (day === snapshot.day || edition.featured.length >= 2) return edition;
-  return selectNews(snapshot.stories, snapshot.day);
+  const latestByUrl = new Map(
+    snapshot.stories.map((story) => [story.url, story]),
+  );
+  const stories = publishedStories.map(
+    (story) => latestByUrl.get(story.url) ?? story,
+  );
+  const edition = selectNews(stories, day);
+  if (edition.featured.length >= 2) return edition;
+  return selectNews(publishedStories, backup.day);
 }
