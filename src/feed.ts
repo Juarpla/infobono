@@ -96,6 +96,11 @@ function topic(story: Story) {
     )
   )
     return;
+  if (/\b(cts|gratificaciones?|aguinaldos?|utilidades)\b/.test(t))
+    return "Derechos laborales";
+  if (/\bfonavi\b/.test(t) && /pago|cobr|reintegro|devolucion/.test(t))
+    return "Fonavi";
+  if (/\b(fose|bonogas|fise|tarifa social)\b/.test(t)) return "Energía";
   if (/juntos/.test(t) && /abono|bono|pago|afiliacion|cobr/.test(t))
     return "Juntos";
   if (/techo propio|bono familiar habitacional|mivivienda/.test(t))

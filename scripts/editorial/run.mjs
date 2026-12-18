@@ -28,7 +28,7 @@ const summary = [
 ];
 const endpoint = publicationAudience + "/" + kind;
 
-async function editorialApi(body) {
+async function editorialApi(body, id) {
   const requestUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
   requestUrl.searchParams.set("audience", publicationAudience);
   const identity = await fetch(requestUrl, {
@@ -40,7 +40,9 @@ async function editorialApi(body) {
   });
   if (!identity.ok) throw new Error(`GitHub OIDC HTTP ${identity.status}.`);
   const { value } = await identity.json();
-  const response = await fetch(endpoint, {
+  const route = new URL(endpoint);
+  if (id) route.searchParams.set("id", id);
+  const response = await fetch(route, {
     method: body ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + value,
@@ -114,7 +116,7 @@ function verifiedNumbers(draft, evidence) {
   );
 }
 
-async function writeAndVerify(sources, target) {
+async function writeAndVerify(sources, target, current) {
   const news = kind === "noticias";
   const format = news
     ? '{"headline":"titular de hasta 145 caracteres","intro":"resumen de hasta 700 caracteres","details":"qué se sabe de hasta 1000 caracteres","sections":[{"heading":"título","paragraphs":["párrafo"]}]}'
@@ -125,8 +127,10 @@ async function writeAndVerify(sources, target) {
       format +
       (news
         ? "\nSi el hecho no aporta un beneficio laboral o público concreto ni cambia el acceso a uno, devuelve skip."
-        : ""),
-    { target, sources, today },
+        : current
+          ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
+          : ""),
+    { target, sources, today, current },
     4800,
   );
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
@@ -158,9 +162,11 @@ Devuelve solo el JSON.`,
 
 async function runNews(inventory) {
   const seen = new Set(inventory.map(({ path }) => path));
+  const seenIds = new Set(inventory.map(({ id }) => id));
   const candidates = (await discoverNews(today)).filter(
-    ({ path, title, date }) =>
+    ({ id, path, title, date }) =>
       !seen.has(path) &&
+      !seenIds.has(id) &&
       !inventory.some(
         (item) =>
           item.title &&
@@ -226,14 +232,20 @@ async function runGuides(inventory) {
   );
   const eligible = Object.entries(guideTopics)
     .filter(
-      ([id]) =>
-        !reviewById.has(id) ||
+      ([id, topic]) =>
+        (!reviewById.has(id) && topic.shareCode) ||
         Date.parse(today) - Date.parse(reviewById.get(id)) >= 30 * 86400000,
     )
     .sort(([a], [b]) =>
       (reviewById.get(a) ?? "").localeCompare(reviewById.get(b) ?? ""),
     );
-  for (const [id, topic] of eligible.slice(0, 2)) {
+  const newTopics = eligible.filter(([id]) => !reviewById.has(id));
+  const pool = newTopics.length ? newTopics : eligible;
+  const offset = pool.length
+    ? Math.floor(Date.parse(today) / 86400000) % pool.length
+    : 0;
+  const selection = [...pool.slice(offset), ...pool.slice(0, offset)];
+  for (const [id, topic] of selection.slice(0, 2)) {
     const results = await Promise.allSettled(topic.urls.map(readOfficial));
     const sources = results.flatMap((result) =>
       result.status === "fulfilled" ? [result.value] : [],
@@ -242,12 +254,19 @@ async function runGuides(inventory) {
       summary.push(`- ${topic.name} · su fuente principal no está disponible.`);
       continue;
     }
-    const { draft, reason } = await writeAndVerify(sources, topic.name);
+    const previousReview = reviewById.get(id) ?? null;
+    const current = previousReview
+      ? await editorialApi(undefined, id)
+      : undefined;
+    const { draft, reason } = await writeAndVerify(
+      sources,
+      topic.name,
+      current,
+    );
     if (!draft) {
       summary.push(`- ${topic.name} · ${reason}.`);
       continue;
     }
-    const previousReview = reviewById.get(id) ?? null;
     const output = publish
       ? await editorialApi({ ...draft, id, previousReview })
       : { changed: false, path: "/guias/" + id + "/" };

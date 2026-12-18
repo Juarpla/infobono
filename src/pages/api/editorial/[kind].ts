@@ -50,11 +50,22 @@ function json(body: unknown, status = 200) {
   });
 }
 
-export const GET: APIRoute = async ({ request, params }) => {
+export const GET: APIRoute = async ({ request, params, url }) => {
   const kind = params.kind ?? "";
   if (!(await authorize(request, kind)))
     return json({ error: "No autorizado" }, 401);
   if (kind === "guias") {
+    const id = url.searchParams.get("id");
+    if (id) {
+      if (!guideTopic(id))
+        return json({ error: "Guía fuera del catálogo" }, 422);
+      const row = await env.DB.prepare(
+        "SELECT title, who, steps, sections, reviewed FROM guides WHERE id = ?",
+      )
+        .bind(id)
+        .first();
+      return row ? json(row) : json({ error: "Guía inexistente" }, 404);
+    }
     const { results } = await env.DB.prepare(
       "SELECT id, reviewed FROM guides",
     ).all();
@@ -136,6 +147,8 @@ export const POST: APIRoute = async ({ request, params }) => {
     JSON.stringify(guide.sections),
     today,
   ] as const;
+  if (guide.previousReview === null && !topic.shareCode)
+    return json({ error: "Guía de revisión interna" }, 422);
   const query =
     guide.previousReview === null
       ? env.DB.prepare(

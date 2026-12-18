@@ -22,6 +22,7 @@ const audience = annotate(guide.who);
 const steps = guide.steps.map(annotate);
 const photos = storyPhotos("guides", guide.id);
 const { reviewed, sections } = guide;
+const automaticCover = guide.share_code === guideTopic(guide.id)?.shareCode;
 const description = shortDescription(
   guide.title.replace(/[.?!]$/, "") + ". " + guide.who,
 );
@@ -35,12 +36,8 @@ const description = shortDescription(
   agency={guide.agency}
   path={guidePath(guide.id)}
   sharePath={`/g/${guide.share_code}`}
-  image={
-    guide.share_code === guideTopic(guide.id)?.shareCode
-      ? shareImage
-      : guideImage(guide.id)
-  }
-  imageAlt={guide.name + " · " + guide.title}
+  image={automaticCover ? shareImage : guideImage(guide.id)}
+  imageAlt={automaticCover ? "Infobono Perú" : guide.name + " · " + guide.title}
   imageSize={{ width: 1200, height: 630 }}
 >
   <div class="guide-tag" slot="heading">

@@ -51,6 +51,45 @@ const sources = {
     category: "Dinero",
     urls: ["https://www.gob.pe/623"],
   },
+  lactancia: {
+    name: "Subsidio por lactancia",
+    agency: "EsSalud",
+    category: "Salud",
+    urls: [
+      "https://www.gob.pe/266",
+      "https://www.gob.pe/es/50900-tipos-de-prestaciones-economicas-en-el-seguro-social-de-salud-del-peru-essalud",
+    ],
+  },
+  sepelio: {
+    name: "Prestación por sepelio",
+    agency: "EsSalud",
+    category: "Salud",
+    urls: [
+      "https://www.gob.pe/53199",
+      "https://www.gob.pe/es/50900-tipos-de-prestaciones-economicas-en-el-seguro-social-de-salud-del-peru-essalud",
+    ],
+  },
+  "solicitud-sisfoh": {
+    name: "Empadronamiento del hogar",
+    agency: "OFIS",
+    category: "Trámites",
+    urls: ["https://www.gob.pe/445", "https://www.gob.pe/81970"],
+  },
+  "techo-propio": {
+    name: "Techo Propio",
+    agency: "Fondo MIVIVIENDA",
+    category: "Vivienda",
+    urls: [
+      "https://www.gob.pe/36922",
+      "https://www.gob.pe/institucion/vivienda/noticias/1409416-ministerio-de-vivienda-actualiza-beneficios-para-la-adquisicion-de-viviendas-en-2026",
+    ],
+  },
+  viudez: {
+    name: "Pensión de viudez",
+    agency: "ONP",
+    category: "Dinero",
+    urls: ["https://www.gob.pe/714"],
+  },
 };
 export const guideTopics = Object.freeze(sources);
 export const guideTopic = (id) =>
@@ -108,7 +147,15 @@ export const guideDraft = z.object({
   sections,
 });
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const date = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const utc = Date.parse(value);
+    return (
+      Number.isFinite(utc) && new Date(utc).toISOString().slice(0, 10) === value
+    );
+  });
 export const newsSubmission = newsDraft.extend({
   source: z.string().refine((value) => newsReference(value)?.url === value),
   agency: z
