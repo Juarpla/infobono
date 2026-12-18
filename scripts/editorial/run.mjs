@@ -75,6 +75,7 @@ async function agnes(system, data, maxTokens) {
           { role: "user", content: JSON.stringify(data) },
         ],
         max_tokens: maxTokens,
+      response_format: { type: "json_object" },
         temperature: 0.15,
       }),
       redirect: "error",
@@ -93,7 +94,8 @@ async function agnes(system, data, maxTokens) {
         .replace(/\s*\x60\x60\x60$/, ""),
     );
   } catch {
-    throw new Error("Agnes no devolvió JSON válido.");
+    console.warn("Agnes devolvió JSON incompleto o inválido.");
+    return null;
   }
 }
 
@@ -131,7 +133,7 @@ async function writeAndVerify(sources, target, current) {
           ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
           : ""),
     { target, sources, today, current },
-    4800,
+    12000,
   );
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
   const parsed = (news ? newsDraft : guideDraft).safeParse(raw);
@@ -153,7 +155,7 @@ Si encuentras un problema material o contenido inútil, devuelve {"approved":fal
 Solo si la pieza es publicable y todas las afirmaciones materiales están respaldadas, devuelve {"approved":true}.
 Devuelve solo el JSON.`,
     { target, sources, draft, today },
-    700,
+    6500,
   );
   return audit?.approved === true
     ? { draft }
