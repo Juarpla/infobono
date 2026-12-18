@@ -7,48 +7,49 @@ import Layout from "../../../layouts/Layout.astro";
 import { createGlossary } from "../../../editorial/glossary";
 import { storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
-import { findArticle, newsShareCode } from "../../../news-articles";
-import guides from "../../../guides.json";
+import { getArticle } from "../../../editorial/database";
 import { guidePath, shareImage, shortDescription } from "../../../seo";
 
-const article = findArticle(Astro.params.entidad, Astro.params.publicacion);
+const { entidad = "", publicacion = "" } = Astro.params;
+const requestedPath = `/noticias/${entidad}/${publicacion}/`;
+const article =
+  /^[a-z0-9-]{1,70}$/.test(entidad) &&
+  publicacion.length <= 220 &&
+  /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(publicacion)
+    ? await getArticle(Astro, requestedPath)
+    : null;
 if (!article) Astro.response.status = 404;
 const errorTitle = "Noticia no encontrada";
-if (
-  article &&
-  Astro.url.pathname !== article.path &&
-  Astro.url.pathname + "/" !== article.path
-) {
+if (article && requestedPath !== article.path) {
   return Astro.redirect(article.path, 301);
 }
-const guide = guides.find((entry) => entry.id === article?.editorial.guide);
 const annotate = createGlossary();
-const intro = annotate(article?.editorial.intro ?? "");
-const details = annotate(article?.editorial.details ?? "");
+const intro = annotate(article?.intro ?? "");
+const details = annotate(article?.details ?? "");
 ---
 
 {article ? (
   <StoryLayout
     section="Noticias"
-    title={article.editorial.title}
-    description={shortDescription(article.editorial.intro)}
+    title={article.headline}
+    description={shortDescription(article.intro)}
     path={article.path}
-    sharePath={`/n/${newsShareCode(article.id)}`}
-    source={article.story.url}
-    agency={article.story.agency}
-    image={article.story.image || shareImage}
-    imageAlt={article.editorial.title}
-    published={article.editorial.published}
-    sourceDate={article.story.date}
+    sharePath={`/n/${article.share_code}`}
+    source={article.url}
+    agency={article.agency}
+    image={article.image || shareImage}
+    imageAlt={article.headline}
+    published={article.published}
+    sourceDate={article.date}
   >
     <small class="date" slot="heading">
-      <CalendarDays size={17} /> {article.story.agency} publicó el{" "}
-      <time datetime={article.story.date}>{labelDate(article.story.date)}</time>
+      <CalendarDays size={17} /> {article.agency} publicó el{" "}
+      <time datetime={article.date}>{labelDate(article.date)}</time>
     </small>
-    {article.story.image && (
+    {article.image && (
       <img
         class="news-photo"
-        src={article.story.image}
+        src={article.image}
         alt=""
         referrerpolicy="no-referrer"
         decoding="async"
@@ -64,17 +65,17 @@ const details = annotate(article?.editorial.details ?? "");
     <EditorialSections
       sections={article.sections}
       {annotate}
-      photos={storyPhotos("news", article.id, guide?.id)}
+      photos={storyPhotos("news", article.id, article.guide_id ?? undefined)}
     />
     <small>
       Edición de Infobono ·{" "}
-      <time datetime={article.editorial.published}>
-        {labelDate(article.editorial.published)}
-      </time>
+      <time datetime={article.published}>{labelDate(article.published)}</time>
     </small>
-    {guide && (
+    {article.guide_id && article.guide_name && (
       <p>
-        <a href={guidePath(guide.id)}>Consultar la guía de {guide.name}</a>
+        <a href={guidePath(article.guide_id)}>
+          Consultar la guía de {article.guide_name}
+        </a>
       </p>
     )}
   </StoryLayout>

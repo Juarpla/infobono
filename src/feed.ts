@@ -126,7 +126,7 @@ function topic(story: Story) {
     return "Pensiones";
 }
 
-export function selectNews(stories: Story[], today: string) {
+export function selectNews<T extends Story>(stories: T[], today: string) {
   const groups = new Map<string, Set<string>>();
   const candidates = stories.flatMap((story) => {
     const days = age(story, today);
@@ -175,7 +175,7 @@ export function selectNews(stories: Story[], today: string) {
   const fen = eligible
     .filter((c) => c.key === "Bonos por El Niño")
     .sort((a, b) => a.days - b.days)[0];
-  const featured: Story[] = fen ? [fen.story] : [];
+  const featured: T[] = fen ? [fen.story] : [];
   const topics = new Set(fen ? [fen.key] : []);
   for (const c of eligible) {
     if (topics.has(c.key)) continue;

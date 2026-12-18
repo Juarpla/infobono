@@ -4,33 +4,23 @@ import StoryLayout from "../../components/StoryLayout.astro";
 import GuideIcon from "../../components/GuideIcon.astro";
 import EditorialSections from "../../components/EditorialSections.astro";
 import EditorialText from "../../components/EditorialText.astro";
-import guides from "../../guides.json";
-import { editorialSections } from "../../editorial/content";
+import { getGuide } from "../../editorial/database";
 import { createGlossary } from "../../editorial/glossary";
 import { storyPhotos } from "../../editorial/visuals";
 import { labelDate } from "../../feed";
 import { guideImage, guidePath, shortDescription } from "../../seo";
 
-export const prerender = true;
-export function getStaticPaths() {
-  return guides.map((guide) => ({
-    params: { guia: guide.id },
-    props: {
-      guide,
-      sections: editorialSections("guides", guide.id, [
-        guide.who,
-        ...guide.steps,
-      ]),
-    },
-  }));
+const id = Astro.params.guia ?? "";
+const guide = /^[a-z0-9-]{1,100}$/.test(id) ? await getGuide(Astro, id) : null;
+if (!guide) {
+  return Astro.rewrite("/404");
 }
-const { guide, sections } = Astro.props;
 const annotate = createGlossary();
 const intro = annotate(guide.title);
 const audience = annotate(guide.who);
 const steps = guide.steps.map(annotate);
 const photos = storyPhotos("guides", guide.id);
-const reviewed = "2026-12-17";
+const { reviewed, sections } = guide;
 const description = shortDescription(
   guide.title.replace(/[.?!]$/, "") + ". " + guide.who,
 );
@@ -43,7 +33,7 @@ const description = shortDescription(
   source={guide.url}
   agency={guide.agency}
   path={guidePath(guide.id)}
-  sharePath={`/g/${guide.shareCode}`}
+  sharePath={`/g/${guide.share_code}`}
   image={guideImage(guide.id)}
   imageAlt={guide.name + " · " + guide.title}
   imageSize={{ width: 1200, height: 630 }}

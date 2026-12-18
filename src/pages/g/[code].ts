@@ -1,12 +1,12 @@
 import type { APIRoute } from "astro";
-import guides from "../../guides.json";
-import { guidePath } from "../../seo";
+import { getShareTarget } from "../../editorial/database";
 
-const guideShareTargets = new Map(
-  guides.map(({ id, shareCode }) => [shareCode, guidePath(id)]),
-);
-
-export const GET: APIRoute = ({ params, redirect }) => {
-  const target = guideShareTargets.get(params.code ?? "");
-  return target ? redirect(target, 302) : new Response(null, { status: 404 });
+export const GET: APIRoute = async (context) => {
+  const code = context.params.code ?? "";
+  const target = /^[a-z0-9]{1,12}$/.test(code)
+    ? await getShareTarget(context, "g", code)
+    : null;
+  return target
+    ? context.redirect(target, 302)
+    : new Response(null, { status: 404 });
 };

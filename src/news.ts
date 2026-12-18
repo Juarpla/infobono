@@ -1,6 +1,6 @@
 import backup from "./news-backup.json";
 import { limaDay, refresh, selectNews } from "./feed";
-import { publishedStories } from "./news-articles";
+import type { PublishedStory } from "./editorial/database";
 
 type Snapshot = typeof backup & { partial: boolean; checkedAt: number };
 type RequestContext = { waitUntil(task: Promise<void>): void };
@@ -53,7 +53,11 @@ async function update(day: string, key: string, cache?: Cache) {
   );
 }
 
-export async function getNews(url: URL, context: RequestContext) {
+export async function getNews(
+  url: URL,
+  context: RequestContext,
+  publishedStories: PublishedStory[],
+) {
   const day = limaDay();
   if (needsRefresh(day) && !refreshing) {
     const key = new URL("/_infobono/news-v1", url).href;
@@ -74,10 +78,16 @@ export async function getNews(url: URL, context: RequestContext) {
   const latestByUrl = new Map(
     snapshot.stories.map((story) => [story.url, story]),
   );
-  const stories = publishedStories.map(
-    (story) => latestByUrl.get(story.url) ?? story,
-  );
+  const stories = publishedStories.map((story) => {
+    const latest = latestByUrl.get(story.url);
+    return latest ? { ...story, image: latest.image } : story;
+  });
   const edition = selectNews(stories, day);
   if (edition.featured.length >= 2) return edition;
-  return selectNews(publishedStories, backup.day);
+  const archive = selectNews(stories, stories[0]?.date ?? day);
+  return {
+    featured:
+      archive.featured.length >= 2 ? archive.featured : stories.slice(0, 5),
+    latest: archive.latest.length >= 2 ? archive.latest : stories.slice(0, 6),
+  };
 }

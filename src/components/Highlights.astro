@@ -7,10 +7,10 @@ import {
   Pause,
   Play,
 } from "@lucide/astro";
-import { articleHeadline, articlePath } from "../news-articles";
-import { labelDate, type Story } from "../feed";
+import type { PublishedStory } from "../editorial/database";
+import { labelDate } from "../feed";
 interface Props {
-  stories: Story[];
+  stories: PublishedStory[];
 }
 const { stories } = Astro.props;
 ---
@@ -31,7 +31,8 @@ const { stories } = Astro.props;
           class="story"
           aria-hidden={i !== 0}
           inert={i !== 0}
-          href={articlePath(story)}
+          href={story.path}
+          data-astro-prefetch="hover"
         >
           <picture>
             <source
@@ -54,7 +55,7 @@ const { stories } = Astro.props;
               <time datetime={story.date}>{labelDate(story.date)}</time>
             </span>
             <strong>
-              {articleHeadline(story)} <ArrowRight size={16} />
+              {story.headline} <ArrowRight size={16} />
             </strong>
           </div>
         </a>
@@ -76,82 +77,90 @@ const { stories } = Astro.props;
   </div>
 </section>
 <script>
-  const ribbon = document.querySelector<HTMLElement>(".highlights")!;
-  const slides = ribbon.querySelectorAll<HTMLAnchorElement>(".story");
-  const box = ribbon.querySelector<HTMLElement>(".slides")!;
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const rotation = ribbon.querySelector<HTMLButtonElement>(".rotation")!;
-  let paused = motion.matches;
-  let index = 0;
-  let timer: number | undefined;
-  function schedule() {
-    window.clearInterval(timer);
-    rotation.setAttribute(
-      "aria-label",
-      paused ? "Reanudar noticias" : "Pausar noticias",
-    );
-    rotation.classList.toggle("paused", paused);
-    box.setAttribute("aria-live", paused ? "polite" : "off");
-    if (!paused && !document.hidden && !box.contains(document.activeElement)) {
-      timer = window.setInterval(() => advance(1), 10000);
+  const ribbon = document.querySelector<HTMLElement>(".highlights");
+  if (ribbon) setupHighlights(ribbon);
+
+  function setupHighlights(ribbon: HTMLElement) {
+    const slides = ribbon.querySelectorAll<HTMLAnchorElement>(".story");
+    const box = ribbon.querySelector<HTMLElement>(".slides")!;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const rotation = ribbon.querySelector<HTMLButtonElement>(".rotation")!;
+    let paused = motion.matches;
+    let index = 0;
+    let timer: number | undefined;
+    function schedule() {
+      window.clearInterval(timer);
+      rotation.setAttribute(
+        "aria-label",
+        paused ? "Reanudar noticias" : "Pausar noticias",
+      );
+      rotation.classList.toggle("paused", paused);
+      box.setAttribute("aria-live", paused ? "polite" : "off");
+      if (
+        !paused &&
+        !document.hidden &&
+        !box.contains(document.activeElement)
+      ) {
+        timer = window.setInterval(() => advance(1), 10000);
+      }
     }
-  }
-  function advance(step: number) {
-    slides[index].inert = true;
-    slides[index].setAttribute("aria-hidden", "true");
-    index = (index + step + slides.length) % slides.length;
-    const source = slides[index].querySelector<HTMLSourceElement>(
-      "source[data-srcset]",
-    );
-    if (source?.dataset.srcset) {
-      source.srcset = source.dataset.srcset;
-      delete source.dataset.srcset;
+    function advance(step: number) {
+      slides[index].inert = true;
+      slides[index].setAttribute("aria-hidden", "true");
+      index = (index + step + slides.length) % slides.length;
+      const source = slides[index].querySelector<HTMLSourceElement>(
+        "source[data-srcset]",
+      );
+      if (source?.dataset.srcset) {
+        source.srcset = source.dataset.srcset;
+        delete source.dataset.srcset;
+      }
+      slides[index].inert = false;
+      slides[index].setAttribute("aria-hidden", "false");
+      ribbon.querySelector(".counter")!.textContent =
+        index + 1 + " / " + slides.length;
     }
-    slides[index].inert = false;
-    slides[index].setAttribute("aria-hidden", "false");
-    ribbon.querySelector(".counter")!.textContent =
-      index + 1 + " / " + slides.length;
-  }
-  rotation.onclick = () => {
-    paused = !paused;
-    schedule();
-  };
-  function browse(step: number) {
-    paused = true;
-    advance(step);
-    schedule();
-  }
-  ribbon.querySelector<HTMLButtonElement>(".previous")!.onclick = () =>
-    browse(-1);
-  ribbon.querySelector<HTMLButtonElement>(".next")!.onclick = () => browse(1);
-  ribbon.onkeydown = (event) => {
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      const focused = box.contains(document.activeElement);
-      browse(event.key === "ArrowRight" ? 1 : -1);
-      if (focused) slides[index].focus();
+    rotation.onclick = () => {
+      paused = !paused;
+      schedule();
+    };
+    function browse(step: number) {
+      paused = true;
+      advance(step);
+      schedule();
     }
-  };
-  let start: Touch | undefined;
-  box.ontouchstart = (e) => {
-    start = e.touches[0];
-  };
-  box.ontouchend = (e) => {
-    if (!start) return;
-    const dx = e.changedTouches[0].clientX - start.clientX;
-    const dy = e.changedTouches[0].clientY - start.clientY;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy))
-      browse(dx < 0 ? 1 : -1);
-    start = undefined;
-  };
-  box.addEventListener("focusin", schedule);
-  box.addEventListener("focusout", () => queueMicrotask(schedule));
-  motion.onchange = () => {
-    paused = motion.matches;
+    ribbon.querySelector<HTMLButtonElement>(".previous")!.onclick = () =>
+      browse(-1);
+    ribbon.querySelector<HTMLButtonElement>(".next")!.onclick = () => browse(1);
+    ribbon.onkeydown = (event) => {
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        const focused = box.contains(document.activeElement);
+        browse(event.key === "ArrowRight" ? 1 : -1);
+        if (focused) slides[index].focus();
+      }
+    };
+    let start: Touch | undefined;
+    box.ontouchstart = (e) => {
+      start = e.touches[0];
+    };
+    box.ontouchend = (e) => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.clientX;
+      const dy = e.changedTouches[0].clientY - start.clientY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy))
+        browse(dx < 0 ? 1 : -1);
+      start = undefined;
+    };
+    box.addEventListener("focusin", schedule);
+    box.addEventListener("focusout", () => queueMicrotask(schedule));
+    motion.onchange = () => {
+      paused = motion.matches;
+      schedule();
+    };
+    document.addEventListener("visibilitychange", schedule);
     schedule();
-  };
-  document.addEventListener("visibilitychange", schedule);
-  schedule();
+  }
 </script>
 <style>
   .highlights {

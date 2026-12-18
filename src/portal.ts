@@ -1,4 +1,3 @@
-import guides from "./guides.json";
 import { guidePath } from "./seo";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -6,6 +5,14 @@ const get = <T extends HTMLElement = HTMLElement>(id: string) =>
 const form = get<HTMLFormElement>("profile");
 const query = get<HTMLInputElement>("query");
 const buttons = document.querySelectorAll<HTMLAnchorElement>(".guide");
+const guides = [...buttons].map((button) => ({
+  id: button.dataset.guide!,
+  category: button.dataset.catname!,
+  agency: button.dataset.agency!,
+  name: button.querySelector(".details > strong")!.textContent!.trim(),
+  title: button.querySelector(".details > span")!.textContent!.trim(),
+  who: button.dataset.who!,
+}));
 const categories =
   document.querySelectorAll<HTMLButtonElement>(".categories button");
 const dialog = document.querySelector<HTMLDialogElement>(
@@ -61,12 +68,13 @@ for (const image of document.querySelectorAll<HTMLImageElement>(
 document.querySelectorAll<HTMLElement>("[data-guide]").forEach((control) => {
   control.setAttribute("aria-haspopup", "dialog");
   control.onclick = (event) => {
+    const g = guides.find((item) => item.id === control.dataset.guide);
+    if (!g) return;
     if (control instanceof HTMLAnchorElement) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
         return;
       event.preventDefault();
     }
-    const g = guides.find((item) => item.id === control.dataset.guide)!;
     get("agency").textContent = g.category + " · " + g.agency;
     get("guide-title").textContent = g.name;
     get("subtitle").textContent = g.title;

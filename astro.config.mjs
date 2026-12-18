@@ -9,6 +9,7 @@ export default defineConfig({
     "/revista": { destination: "/", status: 301 },
   },
   devToolbar: { enabled: false },
+  prefetch: true,
   output: "server",
   adapter: cloudflare({ imageService: "passthrough" }),
   session: false,

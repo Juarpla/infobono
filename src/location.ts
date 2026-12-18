@@ -84,7 +84,7 @@ async function createMap(): Promise<MapView> {
   ]);
   const styles = document.createElement("style");
   styles.textContent = leafletStyles;
-  document.head.append(styles);
+  document.head.appendChild(styles);
   const map = L.map(mapArea, { attributionControl: true }).setView(peru, 5);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,

@@ -1,12 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import guides from "../guides.json";
+import { getPortalContent } from "../editorial/database";
 import LocationPicker from "./LocationPicker.astro";
 import { getNews } from "../news";
 import { labelDate } from "../feed";
 import GuideIcon from "./GuideIcon.astro";
 import { guidePath } from "../seo";
-import { articleHeadline, articlePath } from "../news-articles";
 import Highlights from "./Highlights.astro";
 const categories = [
   "Dinero",
@@ -18,7 +17,12 @@ const categories = [
   "Salud",
   "Trámites",
 ];
-const { featured, latest } = await getNews(Astro.url, Astro.locals.cfContext);
+const { guides, news } = await getPortalContent(Astro);
+const { featured, latest } = await getNews(
+  Astro.url,
+  Astro.locals.cfContext,
+  news,
+);
 import {
   Search,
   ArrowUpRight,
@@ -34,7 +38,7 @@ import {
 
 <Layout home>
   <main>
-    <Highlights stories={featured} />
+    {featured.length > 0 && <Highlights stories={featured} />}
     <section class="hero">
       <div class="wrap hero-inner">
         <div class="intro">
@@ -192,6 +196,8 @@ import {
                 href={guidePath(g.id)}
                 data-guide={g.id}
                 data-catname={g.category}
+                data-agency={g.agency}
+                data-who={g.who}
                 hidden={i >= 6}
               >
                 <span class="symbol" data-cat={g.category}>
@@ -227,7 +233,7 @@ import {
         </div>
         <div class="articles">
           {latest.map((n) => (
-            <a href={articlePath(n)}>
+            <a href={n.path} data-astro-prefetch="hover">
               <img
                 src={n.image}
                 loading="lazy"
@@ -240,7 +246,7 @@ import {
                   {n.agency} · {labelDate(n.date)}
                 </small>
                 <h3>
-                  {articleHeadline(n)} <ArrowRight size={18} />
+                  {n.headline} <ArrowRight size={18} />
                 </h3>
               </div>
             </a>
@@ -262,7 +268,7 @@ import {
       <p id="who"></p>
     </article>
     <div class="guide-source">
-      <a class="primary" id="guide-detail">
+      <a class="primary" id="guide-detail" data-astro-prefetch="hover">
         Ir al detalle <ArrowRight size={18} />
       </a>
     </div>

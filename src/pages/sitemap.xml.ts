@@ -1,21 +1,19 @@
 import type { APIRoute } from "astro";
-import guides from "../guides.json";
-import { indexedNewsPaths } from "../news-articles";
-import { guidePath, siteUrl } from "../seo";
+import { getContentPaths } from "../editorial/database";
+import { siteUrl } from "../seo";
 
-export const prerender = true;
-
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async (context) => {
   const paths = [
     "/",
     "/nosotros/",
     "/privacidad/",
-    ...guides.map((guide) => guidePath(guide.id)),
-    ...indexedNewsPaths,
+    ...(await getContentPaths(context)),
   ];
   const urls = paths.map(
     (path) =>
-      "<url><loc>" + new URL(path, site ?? siteUrl).href + "</loc></url>",
+      "<url><loc>" +
+      new URL(path, context.site ?? siteUrl).href +
+      "</loc></url>",
   );
   return new Response(
     '<?xml version="1.0" encoding="UTF-8"?>\n' +

@@ -1,7 +1,7 @@
-import guideSections from "./guides.json";
-import newsSections from "./news.json";
-import contexts from "./contextos.json";
-import contextByPage from "./context-by-page.json";
+import guideSections from "./guides.json" with { type: "json" };
+import newsSections from "./news.json" with { type: "json" };
+import contexts from "./contextos.json" with { type: "json" };
+import contextByPage from "./context-by-page.json" with { type: "json" };
 
 type Section = { heading: string; paragraphs: string[] };
 
