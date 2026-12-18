@@ -1,0 +1,135 @@
+---
+import { BookOpenText } from "@lucide/astro";
+---
+
+<div id="editorial-definition" class="glossary-tooltip" role="tooltip" hidden>
+  <BookOpenText size={18} aria-hidden="true" />
+  <div>
+    <strong class="term"></strong>
+    <div class="definition"></div>
+  </div>
+</div>
+
+<style>
+  .glossary-tooltip {
+    position: fixed;
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: max-content;
+    max-width: min(306px, calc(100vw - 24px));
+    padding: 12px 14px;
+    border: 1px solid #476a62;
+    border-radius: 12px;
+    background: #123b34;
+    color: #fff;
+    box-shadow: 0 8px 22px #112e2a2b;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  svg {
+    margin-top: 2px;
+    color: #a7e6cf;
+  }
+  .term {
+    display: block;
+    margin-bottom: 3px;
+    color: #b8f0db;
+  }
+</style>
+
+<script>
+  const tooltip = document.querySelector<HTMLElement>("#editorial-definition")!;
+  const term = tooltip.querySelector<HTMLElement>(".term")!;
+  const definition = tooltip.querySelector<HTMLElement>(".definition")!;
+  let active: HTMLButtonElement | undefined;
+  let hideTimer: number | undefined;
+
+  function hide() {
+    window.clearTimeout(hideTimer);
+    active?.removeAttribute("aria-describedby");
+    active = undefined;
+    tooltip.hidden = true;
+  }
+
+  function position() {
+    if (!active) return;
+    const bounds = active.getBoundingClientRect();
+    const { width, height } = tooltip.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    if (bounds.bottom < 0 || bounds.top > clientHeight) {
+      hide();
+      return;
+    }
+    const center = (bounds.left + bounds.right) / 2 - width / 2;
+    const left = Math.max(12, Math.min(center, clientWidth - width - 12));
+    const top =
+      bounds.bottom + height + 16 <= clientHeight
+        ? bounds.bottom + 6
+        : Math.max(8, bounds.top - height - 6);
+    tooltip.style.left = left + "px";
+    tooltip.style.top = top + "px";
+  }
+
+  function show(trigger: HTMLButtonElement) {
+    window.clearTimeout(hideTimer);
+    if (active !== trigger) active?.removeAttribute("aria-describedby");
+    active = trigger;
+    term.textContent = trigger.textContent?.trim() ?? "";
+    definition.textContent = trigger.dataset.definition ?? "";
+    tooltip.hidden = false;
+    trigger.setAttribute("aria-describedby", tooltip.id);
+    position();
+  }
+
+  function scheduleHide() {
+    hideTimer = window.setTimeout(() => {
+      if (
+        !active?.matches(":focus-visible, :hover") &&
+        !tooltip.matches(":hover")
+      )
+        hide();
+    }, 180);
+  }
+
+  for (const trigger of document.querySelectorAll<HTMLButtonElement>(
+    ".glossary-term",
+  )) {
+    trigger.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") show(trigger);
+    });
+    trigger.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") scheduleHide();
+    });
+    trigger.addEventListener("focus", () => {
+      if (trigger.matches(":focus-visible")) show(trigger);
+    });
+    trigger.addEventListener("blur", scheduleHide);
+    trigger.addEventListener("click", () => {
+      if (active === trigger && !window.matchMedia("(hover: hover)").matches)
+        hide();
+      else show(trigger);
+    });
+  }
+
+  tooltip.addEventListener("pointerenter", () =>
+    window.clearTimeout(hideTimer),
+  );
+  tooltip.addEventListener("pointerleave", scheduleHide);
+  document.addEventListener("pointerdown", (event) => {
+    if (
+      active &&
+      event.target instanceof Node &&
+      !active.contains(event.target) &&
+      !tooltip.contains(event.target)
+    )
+      hide();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hide();
+  });
+  window.addEventListener("resize", position);
+  window.addEventListener("scroll", position, { passive: true });
+</script>

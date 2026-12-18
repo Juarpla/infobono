@@ -38,7 +38,7 @@ const publishedArticles = new Map(
       editorial.intro,
       editorial.details,
     ]);
-    return [[id, { story, editorial, sections }] as const];
+    return [[id, { id, story, editorial, sections }] as const];
   }),
 );
 

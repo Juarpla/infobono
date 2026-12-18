@@ -1,15 +1,67 @@
 ---
+import EditorialIllustration from "./EditorialIllustration.astro";
+import EditorialPhoto from "./EditorialPhoto.astro";
+import EditorialText from "./EditorialText.astro";
+import type { TextSegment } from "../editorial/glossary";
+import type { StoryPhoto } from "../editorial/visuals";
+
 interface Props {
   sections: { heading: string; paragraphs: string[] }[];
+  annotate: (paragraph: string) => TextSegment[];
+  photos: StoryPhoto[];
 }
-const { sections } = Astro.props;
+
+const { sections, annotate, photos } = Astro.props;
+const illustratedSections = sections.map(
+  ({ heading, paragraphs }, sectionIndex) => ({
+    heading,
+    pairs: Array.from(
+      { length: Math.ceil(paragraphs.length / 2) },
+      (_, pairIndex) => {
+        const pair = paragraphs.slice(pairIndex * 2, pairIndex * 2 + 2);
+        return { pair, segments: pair.map(annotate) };
+      },
+    ),
+    photo:
+      sectionIndex === 1
+        ? photos[0]
+        : sectionIndex === sections.length - 2
+          ? photos[1]
+          : undefined,
+  }),
+);
 ---
 
-{sections.map(({ heading, paragraphs }) => (
-  <section>
-    <h2>{heading}</h2>
-    {paragraphs.map((paragraph) => (
-      <p>{paragraph}</p>
-    ))}
-  </section>
+{illustratedSections.map(({ heading, pairs, photo }, sectionIndex) => (
+  <>
+    <section>
+      <h2>{heading}</h2>
+      {pairs.map(({ pair, segments }, pairIndex) => (
+        <div class="paragraph-pair">
+          {pair.length === 2 && (
+            <EditorialIllustration
+              heading={heading}
+              paragraph={pair[0]}
+              side={(sectionIndex + pairIndex) % 2 ? "start" : "end"}
+            />
+          )}
+          {segments.map((line) => (
+            <p>
+              <EditorialText segments={line} />
+            </p>
+          ))}
+        </div>
+      ))}
+    </section>
+    {photo && <EditorialPhoto {photo} />}
+  </>
 ))}
+
+<style>
+  .paragraph-pair {
+    display: flow-root;
+  }
+  .paragraph-pair + .paragraph-pair {
+    margin-top: 16px;
+  }
+</style>

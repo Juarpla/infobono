@@ -2,6 +2,7 @@
 import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
 import Layout from "../layouts/Layout.astro";
 import Share from "./Share.astro";
+import GlossaryTooltip from "./GlossaryTooltip.astro";
 import { siteName, siteUrl } from "../seo";
 
 interface Props {
@@ -89,6 +90,7 @@ const schema = {
       Ver fuente oficial <ArrowUpRight size={18} />
     </a>
   </main>
+  <GlossaryTooltip />
 </Layout>
 
 <style>

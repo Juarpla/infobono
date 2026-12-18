@@ -2,7 +2,10 @@
 import { CalendarDays } from "@lucide/astro";
 import StoryLayout from "../../../components/StoryLayout.astro";
 import EditorialSections from "../../../components/EditorialSections.astro";
+import EditorialText from "../../../components/EditorialText.astro";
 import Layout from "../../../layouts/Layout.astro";
+import { createGlossary } from "../../../editorial/glossary";
+import { storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
 import { findArticle } from "../../../news-articles";
 import guides from "../../../guides.json";
@@ -19,6 +22,9 @@ if (
   return Astro.redirect(article.path, 301);
 }
 const guide = guides.find((entry) => entry.id === article?.editorial.guide);
+const annotate = createGlossary();
+const intro = annotate(article?.editorial.intro ?? "");
+const details = annotate(article?.editorial.details ?? "");
 ---
 
 {article ? (
@@ -47,10 +53,18 @@ const guide = guides.find((entry) => entry.id === article?.editorial.guide);
         decoding="async"
       />
     )}
-    <p class="info-intro">{article.editorial.intro}</p>
+    <p class="info-intro">
+      <EditorialText segments={intro} />
+    </p>
     <h2>Qué tener en cuenta</h2>
-    <p>{article.editorial.details}</p>
-    <EditorialSections sections={article.sections} />
+    <p>
+      <EditorialText segments={details} />
+    </p>
+    <EditorialSections
+      sections={article.sections}
+      {annotate}
+      photos={storyPhotos("news", article.id, guide?.id)}
+    />
     <small>
       Edición de Infobono ·{" "}
       <time datetime={article.editorial.published}>

@@ -1,0 +1,43 @@
+---
+import type { TextSegment } from "../editorial/glossary";
+
+interface Props {
+  segments: TextSegment[];
+}
+const { segments } = Astro.props;
+---
+
+{segments.map(({ text, definition }) =>
+  definition ? (
+    <strong>
+      <button
+        type="button"
+        class="glossary-term"
+        data-definition={definition}
+        aria-description={definition}
+      >
+        {text}
+      </button>
+    </strong>
+  ) : (
+    text
+  ),
+)}
+
+<style>
+  .glossary-term {
+    display: inline;
+    padding: 0;
+    font-weight: 750;
+    color: #075b4b;
+    text-decoration: underline dotted #4d8276;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+  .glossary-term:hover,
+  .glossary-term[aria-describedby] {
+    background: #e1f3ea;
+    text-decoration-color: currentColor;
+    border-radius: 3px;
+  }
+</style>

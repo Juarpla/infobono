@@ -1,0 +1,41 @@
+---
+import type { StoryPhoto } from "../editorial/visuals";
+
+interface Props {
+  photo: StoryPhoto;
+}
+const { photo } = Astro.props;
+const base = "/editorial/" + photo.name;
+---
+
+<figure>
+  <img
+    src={base + "-900.webp"}
+    srcset={base + "-480.webp 480w, " + base + "-900.webp 900w"}
+    sizes="(max-width: 800px) 90vw, 720px"
+    alt={photo.alt}
+    width="900"
+    height="506"
+    loading="lazy"
+    decoding="async"
+  />
+  <figcaption>Imagen ilustrativa generada con IA.</figcaption>
+</figure>
+
+<style>
+  figure {
+    margin: clamp(24px, 5vw, 42px) 0;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    background: #edf1ef;
+  }
+  figcaption {
+    margin-top: 7px;
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+</style>
