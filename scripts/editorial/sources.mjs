@@ -111,7 +111,9 @@ function relevance(title) {
     ) ||
       /\b(pago|cobro|abono|cronograma|devolucion|beneficio)\b.*\b(pension\w*|aport\w*|asegurad\w*|familias|beneficiari\w*)\b/.test(
         t,
-      )) &&
+      ) ||
+      (/\bbecas?\b/.test(t) &&
+        /\b(convocatoria|inscri\w*|postul\w*|ganador\w*|resultado\w*|plazo|vacantes)\b/.test(t))) &&
     !/\b(www|sorteo|estafa|estafas|bonos? soberanos?)\b/.test(t)
   );
 }
