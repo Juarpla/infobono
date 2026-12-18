@@ -110,10 +110,10 @@ son insuficientes o contradictorias, devuelve {"skip":true}. No copies pasajes d
 Usa cifras solo si son necesarias y aparecen expresamente en la fuente. Conserva su
 notación original. Evita numerar apartados, crear ejemplos con números nuevos o añadir
 el año actual si no está citado.
-El cuerpo tendrá entre 1100 y 1350 palabras. Genera de 6 a 9 objetos en sections.
-Cada objeto tiene únicamente heading y paragraphs. Escribe 2 a 4 párrafos en paragraphs,
-una cadena por párrafo. Usa hasta 1150 caracteres por párrafo y de 12 a 130 caracteres
-por heading. Evita relleno, repetición, URLs, tablas y Markdown.`;
+Genera siete objetos en sections. Cada objeto tiene únicamente heading y paragraphs.
+Escribe tres párrafos de 50 a 60 palabras en cada sección, una cadena por párrafo. El
+cuerpo con el resumen o los pasos debe sumar entre 1150 y 1500 palabras. Usa de 12 a
+130 caracteres por heading. Evita relleno, repetición, URLs, tablas y Markdown.`;
 
 function numericClaims(text) {
   const numbers = text.match(/\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*/g) ?? [];
@@ -169,19 +169,19 @@ async function writeAndVerify(sources, target, current) {
         ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
         : "");
   const evidence = { target, sources, today, current };
-  const raw = await agnes(
-    prompt,
-    evidence,
-    12000,
-  );
+  const raw = await agnes(prompt, evidence, 14000);
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
   let parsed = schema.safeParse(raw);
   const feedback = draftFeedback(parsed, sources);
   if (feedback) {
     const revised = await agnes(
       prompt + "\nLa respuesta anterior tuvo errores de validación. Genera una respuesta completa que corrija los problemas indicados.",
-      { ...evidence, feedback },
-      12000,
+      {
+        ...evidence,
+        feedback,
+        previousDraft: parsed.success ? parsed.data : undefined,
+      },
+      14000,
     );
     if (revised?.skip === true)
       return { reason: "la fuente no justifica publicar" };
