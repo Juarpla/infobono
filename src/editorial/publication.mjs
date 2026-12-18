@@ -30,7 +30,7 @@ const sources = {
     agency: "MTPE",
     category: "Trámites",
     urls: [
-      "https://www.gob.pe/1044",
+      "https://www.gob.pe/institucion/mtpe/noticias/1379135-trabajas-tiempo-parcial-tambien-te-corresponde-pago-de-utilidades",
       "https://www.gob.pe/institucion/sunafil/noticias/1366244-empresas-podrian-recibir-hasta-143-660-soles-de-multa-por-no-pagar-utilidades",
     ],
   },
