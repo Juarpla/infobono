@@ -60,6 +60,19 @@ export function articleHeadline(story: Story) {
 
 export const indexedNewsPaths = publishedStories.map(articlePath);
 
+export const newsShareCode = (id: string) => Number(id).toString(36);
+
+const newsShareTargets = new Map(
+  [...publishedArticles.values()].map(({ id, story }) => [
+    newsShareCode(id),
+    articlePath(story),
+  ]),
+);
+
+export function findNewsShareTarget(code: string) {
+  return newsShareTargets.get(code);
+}
+
 export function findArticle(agency?: string, slug?: string) {
   if (!agency || !slug || slug.length > 220) return;
   const id = slug.match(articleSlug)?.[1];

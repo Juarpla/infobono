@@ -9,6 +9,7 @@ interface Props {
   title: string;
   description: string;
   path: string;
+  sharePath: string;
   section: "Guías" | "Noticias";
   source: string;
   agency: string;
@@ -23,6 +24,7 @@ const {
   title,
   description,
   path,
+  sharePath,
   section,
   source,
   agency,
@@ -76,7 +78,7 @@ const schema = {
     <div class="actions">
       <Share
         {title}
-        {url}
+        url={new URL(sharePath, Astro.site ?? siteUrl).href}
         label={isNews ? "Compartir noticia" : "Compartir guía"}
       />
     </div>

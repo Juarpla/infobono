@@ -7,7 +7,7 @@ import Layout from "../../../layouts/Layout.astro";
 import { createGlossary } from "../../../editorial/glossary";
 import { storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
-import { findArticle } from "../../../news-articles";
+import { findArticle, newsShareCode } from "../../../news-articles";
 import guides from "../../../guides.json";
 import { guidePath, shareImage, shortDescription } from "../../../seo";
 
@@ -33,6 +33,7 @@ const details = annotate(article?.editorial.details ?? "");
     title={article.editorial.title}
     description={shortDescription(article.editorial.intro)}
     path={article.path}
+    sharePath={`/n/${newsShareCode(article.id)}`}
     source={article.story.url}
     agency={article.story.agency}
     image={article.story.image || shareImage}

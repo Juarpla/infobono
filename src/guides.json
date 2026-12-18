@@ -1,6 +1,7 @@
 [
   {
     "id": "fen-preventivo",
+    "shareCode": "1",
     "name": "Bono preventivo El Niño",
     "category": "Dinero",
     "agency": "Midis",
@@ -15,6 +16,7 @@
   },
   {
     "id": "fen-damnificados",
+    "shareCode": "2",
     "name": "Bono FEN para damnificados",
     "category": "Dinero",
     "agency": "Midis",
@@ -29,6 +31,7 @@
   },
   {
     "id": "pension-65",
+    "shareCode": "3",
     "name": "Pensión 65",
     "category": "Dinero",
     "agency": "Midis",
@@ -43,6 +46,7 @@
   },
   {
     "id": "beca-18",
+    "shareCode": "4",
     "name": "Beca 18",
     "category": "Educación",
     "agency": "Pronabec",
@@ -57,6 +61,7 @@
   },
   {
     "id": "emergencia",
+    "shareCode": "5",
     "name": "Alquiler por emergencia",
     "category": "Alquiler",
     "agency": "Vivienda",
@@ -71,6 +76,7 @@
   },
   {
     "id": "techo-propio",
+    "shareCode": "6",
     "name": "Techo Propio",
     "category": "Vivienda",
     "agency": "Fondo MIVIVIENDA",
@@ -85,6 +91,7 @@
   },
   {
     "id": "juntos",
+    "shareCode": "7",
     "name": "Juntos",
     "category": "Dinero",
     "agency": "Midis",
@@ -99,6 +106,7 @@
   },
   {
     "id": "vale-fise",
+    "shareCode": "8",
     "name": "Vale FISE",
     "category": "Energía",
     "agency": "FISE",
@@ -113,6 +121,7 @@
   },
   {
     "id": "vaso-de-leche",
+    "shareCode": "9",
     "name": "Vaso de Leche",
     "category": "Alimentación",
     "agency": "Municipalidades",
@@ -127,6 +136,7 @@
   },
   {
     "id": "renta-joven",
+    "shareCode": "a",
     "name": "Bono Renta Joven",
     "category": "Alquiler",
     "agency": "Vivienda",
@@ -141,6 +151,7 @@
   },
   {
     "id": "contigo",
+    "shareCode": "b",
     "name": "Programa Contigo",
     "category": "Dinero",
     "agency": "Midis",
@@ -155,6 +166,7 @@
   },
   {
     "id": "viudez",
+    "shareCode": "c",
     "name": "Pensión de viudez",
     "category": "Dinero",
     "agency": "ONP",
@@ -169,6 +181,7 @@
   },
   {
     "id": "construir",
+    "shareCode": "d",
     "name": "Techo Propio en terreno propio",
     "category": "Vivienda",
     "agency": "Vivienda",
@@ -183,6 +196,7 @@
   },
   {
     "id": "buen-pagador",
+    "shareCode": "e",
     "name": "Bono del Buen Pagador",
     "category": "Vivienda",
     "agency": "Fondo MIVIVIENDA",
@@ -197,6 +211,7 @@
   },
   {
     "id": "permanencia",
+    "shareCode": "f",
     "name": "Beca Permanencia",
     "category": "Educación",
     "agency": "Pronabec",
@@ -211,6 +226,7 @@
   },
   {
     "id": "beca-peru",
+    "shareCode": "g",
     "name": "Beca Perú",
     "category": "Educación",
     "agency": "Pronabec",
@@ -225,6 +241,7 @@
   },
   {
     "id": "comedores",
+    "shareCode": "h",
     "name": "Comedores populares",
     "category": "Alimentación",
     "agency": "Midis",
@@ -239,6 +256,7 @@
   },
   {
     "id": "cuna-mas",
+    "shareCode": "i",
     "name": "Cuna Más",
     "category": "Alimentación",
     "agency": "Midis",
@@ -253,6 +271,7 @@
   },
   {
     "id": "orfandad",
+    "shareCode": "j",
     "name": "Asistencia por orfandad",
     "category": "Dinero",
     "agency": "Inabif",
@@ -267,6 +286,7 @@
   },
   {
     "id": "lactancia",
+    "shareCode": "k",
     "name": "Subsidio por lactancia",
     "category": "Salud",
     "agency": "EsSalud",
@@ -281,6 +301,7 @@
   },
   {
     "id": "maternidad",
+    "shareCode": "l",
     "name": "Subsidio por maternidad",
     "category": "Salud",
     "agency": "EsSalud",
@@ -295,6 +316,7 @@
   },
   {
     "id": "sepelio",
+    "shareCode": "m",
     "name": "Prestación por sepelio",
     "category": "Salud",
     "agency": "EsSalud",
@@ -309,6 +331,7 @@
   },
   {
     "id": "sis-gratuito",
+    "shareCode": "n",
     "name": "SIS Gratuito",
     "category": "Salud",
     "agency": "SIS",
@@ -323,6 +346,7 @@
   },
   {
     "id": "sis-todos",
+    "shareCode": "o",
     "name": "SIS Para Todos",
     "category": "Salud",
     "agency": "SIS",
@@ -337,6 +361,7 @@
   },
   {
     "id": "cobro-contigo",
+    "shareCode": "p",
     "name": "Cobro de Contigo",
     "category": "Dinero",
     "agency": "Midis",
@@ -351,6 +376,7 @@
   },
   {
     "id": "consulta-sisfoh",
+    "shareCode": "q",
     "name": "Consulta del Sisfoh",
     "category": "Trámites",
     "agency": "OFIS",
@@ -365,6 +391,7 @@
   },
   {
     "id": "solicitud-sisfoh",
+    "shareCode": "r",
     "name": "Empadronamiento del hogar",
     "category": "Trámites",
     "agency": "OFIS",
