@@ -107,16 +107,49 @@ ni trámites. Distingue anuncio, evaluación, convocatoria abierta y pago confir
 Los ejemplos hipotéticos deben estar explícitamente marcados y explicar solo lo sustentado.
 No sugieras que el lector puede cobrar solo por pertenecer a un distrito. Si las fuentes
 son insuficientes o contradictorias, devuelve {"skip":true}. No copies pasajes del original.
+Usa cifras solo si son necesarias y aparecen expresamente en la fuente. Conserva su
+notación original. Evita numerar apartados, crear ejemplos con números nuevos o añadir
+el año actual si no está citado.
 El cuerpo tendrá entre 1100 y 1350 palabras. Genera de 6 a 9 objetos en sections.
 Cada objeto tiene únicamente heading y paragraphs. Escribe 2 a 4 párrafos en paragraphs,
 una cadena por párrafo. Usa hasta 1150 caracteres por párrafo y de 12 a 130 caracteres
 por heading. Evita relleno, repetición, URLs, tablas y Markdown.`;
 
-function verifiedNumbers(draft, evidence) {
-  const supported = new Set(evidence.match(/\d+/g) ?? []);
-  return (bodyParagraphs(draft).join(" ").match(/\d+/g) ?? []).every((number) =>
-    supported.has(number),
+function numericClaims(text) {
+  const numbers = text.match(/\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*/g) ?? [];
+  return numbers.map((number) =>
+    number
+      .replace(/[ \u00a0\u202f]/g, "")
+      .replace(/(?<=\d)[.,](?=\d{3}(?:\D|$))/g, "")
+      .replace(",", "."),
   );
+}
+
+function unsupportedNumbers(draft, sources) {
+  const supported = new Set(
+    sources.flatMap(({ title, body, date }) =>
+      numericClaims([title, body, date].join("\n")),
+    ),
+  );
+  const claims = [
+    draft.headline ?? draft.title,
+    ...draft.sections.map(({ heading }) => heading),
+    ...bodyParagraphs(draft),
+  ].flatMap(numericClaims);
+  return [...new Set(claims.filter((number) => !supported.has(number)))];
+}
+
+function draftFeedback(parsed, sources) {
+  if (!parsed.success)
+    return parsed.error.issues
+      .map(({ path, code }) => `${path.join(".") || "raíz"} (${code})`)
+      .join(", ");
+  if (!meetsEditorialLength(parsed.data))
+    return `El primer texto tuvo ${wordCount(parsed.data)} palabras y quedó fuera del rango exigido.`;
+  const missing = unsupportedNumbers(parsed.data, sources);
+  return missing.length
+    ? `Estas cifras no aparecen literalmente en las fuentes: ${missing.join(", ")}. Retíralas o usa únicamente cifras con respaldo explícito.`
+    : "";
 }
 
 async function writeAndVerify(sources, target, current) {
@@ -143,12 +176,8 @@ async function writeAndVerify(sources, target, current) {
   );
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
   let parsed = schema.safeParse(raw);
-  if (!parsed.success || !meetsEditorialLength(parsed.data)) {
-    const feedback = parsed.success
-      ? `El primer texto tuvo ${wordCount(parsed.data)} palabras y quedó fuera del rango exigido.`
-      : parsed.error.issues
-          .map(({ path, code }) => `${path.join(".") || "raíz"} (${code})`)
-          .join(", ");
+  const feedback = draftFeedback(parsed, sources);
+  if (feedback) {
     const revised = await agnes(
       prompt + "\nLa respuesta anterior tuvo errores de validación. Genera una respuesta completa que corrija los problemas indicados.",
       { ...evidence, feedback },
@@ -167,7 +196,7 @@ async function writeAndVerify(sources, target, current) {
     return {
       reason: `extensión insuficiente o excesiva (${wordCount(draft)} palabras)`,
     };
-  if (!verifiedNumbers(draft, JSON.stringify({ sources, target })))
+  if (unsupportedNumbers(draft, sources).length)
     return { reason: "cifras ausentes de las fuentes" };
 
   const audit = await agnes(
