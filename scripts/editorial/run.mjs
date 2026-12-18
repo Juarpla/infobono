@@ -75,7 +75,7 @@ async function agnes(system, data, maxTokens) {
           { role: "user", content: JSON.stringify(data) },
         ],
         max_tokens: maxTokens,
-      response_format: { type: "json_object" },
+        response_format: { type: "json_object" },
         temperature: 0.15,
       }),
       redirect: "error",
@@ -107,9 +107,10 @@ ni trámites. Distingue anuncio, evaluación, convocatoria abierta y pago confir
 Los ejemplos hipotéticos deben estar explícitamente marcados y explicar solo lo sustentado.
 No sugieras que el lector puede cobrar solo por pertenecer a un distrito. Si las fuentes
 son insuficientes o contradictorias, devuelve {"skip":true}. No copies pasajes del original.
-El cuerpo tendrá entre 1100 y 1350 palabras, distribuidas en 6 a 9 secciones,
-cada una con 2 a 4 párrafos de hasta 1150 caracteres y un heading claro de hasta 130
-caracteres. Evita relleno, repetición, URLs, tablas y Markdown.`;
+El cuerpo tendrá entre 1100 y 1350 palabras. Genera de 6 a 9 objetos en sections.
+Cada objeto tiene únicamente heading y paragraphs. Escribe 2 a 4 párrafos en paragraphs,
+una cadena por párrafo. Usa hasta 1150 caracteres por párrafo y de 12 a 130 caracteres
+por heading. Evita relleno, repetición, URLs, tablas y Markdown.`;
 
 function verifiedNumbers(draft, evidence) {
   const supported = new Set(evidence.match(/\d+/g) ?? []);
@@ -121,23 +122,46 @@ function verifiedNumbers(draft, evidence) {
 async function writeAndVerify(sources, target, current) {
   const news = kind === "noticias";
   const format = news
-    ? '{"headline":"titular de hasta 145 caracteres","intro":"resumen de hasta 700 caracteres","details":"qué se sabe de hasta 1000 caracteres","sections":[{"heading":"título","paragraphs":["párrafo"]}]}'
-    : '{"title":"subtítulo de hasta 145 caracteres","who":"a quién aplica de hasta 1000 caracteres","steps":["tres a seis pasos de hasta 650 caracteres cada uno"],"sections":[{"heading":"título","paragraphs":["párrafo"]}]}';
-  const raw = await agnes(
+    ? 'Las claves de la raíz son headline (titular de hasta 145 caracteres), intro (resumen de hasta 700), details (hechos confirmados, hasta 1000) y sections.'
+    : 'Las claves de la raíz son title (subtítulo de hasta 145 caracteres), who (a quién aplica, hasta 1000), steps (de 3 a 6 cadenas de hasta 650 caracteres) y sections.';
+  const schema = news ? newsDraft : guideDraft;
+  const prompt =
     editorialRules +
-      "\nFormato exacto: " +
-      format +
-      (news
-        ? "\nSi el hecho no aporta un beneficio laboral o público concreto ni cambia el acceso a uno, devuelve skip."
-        : current
-          ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
-          : ""),
-    { target, sources, today, current },
+    "\nEstructura: " +
+    format +
+    '\nRepite en sections el patrón {"heading":"título descriptivo","paragraphs":["primer párrafo","segundo párrafo"]} para cada sección. Nunca pongas cadenas directamente en sections.' +
+    (news
+      ? "\nSi el hecho no aporta un beneficio laboral o público concreto ni cambia el acceso a uno, devuelve skip."
+      : current
+        ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
+        : "");
+  const evidence = { target, sources, today, current };
+  const raw = await agnes(
+    prompt,
+    evidence,
     12000,
   );
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
-  const parsed = (news ? newsDraft : guideDraft).safeParse(raw);
-  if (!parsed.success) return { reason: "formato editorial inválido" };
+  let parsed = schema.safeParse(raw);
+  if (!parsed.success || !meetsEditorialLength(parsed.data)) {
+    const feedback = parsed.success
+      ? `El primer texto tuvo ${wordCount(parsed.data)} palabras y quedó fuera del rango exigido.`
+      : parsed.error.issues
+          .map(({ path, code }) => `${path.join(".") || "raíz"} (${code})`)
+          .join(", ");
+    const revised = await agnes(
+      prompt + "\nLa respuesta anterior tuvo errores de validación. Genera una respuesta completa que corrija los problemas indicados.",
+      { ...evidence, feedback },
+      12000,
+    );
+    if (revised?.skip === true)
+      return { reason: "la fuente no justifica publicar" };
+    parsed = schema.safeParse(revised);
+  }
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map(({ path }) => path[0] ?? "raíz"))];
+    return { reason: `formato editorial inválido en ${fields.join(", ")}` };
+  }
   const draft = parsed.data;
   if (!meetsEditorialLength(draft))
     return {
