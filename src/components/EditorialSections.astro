@@ -1,4 +1,5 @@
 ---
+import AdPlacement from "./AdPlacement.astro";
 import EditorialIllustration from "./EditorialIllustration.astro";
 import EditorialPhoto from "./EditorialPhoto.astro";
 import EditorialText from "./EditorialText.astro";
@@ -54,6 +55,10 @@ const illustratedSections = sections.map(
       ))}
     </section>
     {photo && <EditorialPhoto {photo} />}
+    {sections.length >= 4 &&
+      sectionIndex === Math.floor(sections.length / 2) - 1 && (
+        <AdPlacement placement="lectura" />
+      )}
   </>
 ))}
 

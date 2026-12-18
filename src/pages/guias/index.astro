@@ -1,0 +1,159 @@
+---
+import {
+  ArrowUpRight,
+  ChevronDown,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+} from "@lucide/astro";
+import Layout from "../../layouts/Layout.astro";
+import GuideFiltersForm from "../../components/GuideFilters.astro";
+import GuideCard from "../../components/GuideCard.astro";
+import GuidePreview from "../../components/GuidePreview.astro";
+import Pagination from "../../components/Pagination.astro";
+import AdPlacement from "../../components/AdPlacement.astro";
+import { getGuideCatalog } from "../../editorial/database";
+import {
+  districtName,
+  filterGuides,
+  guideListUrl,
+  readGuideFilters,
+} from "../../guide-filters";
+import { pageCount, requestedPage } from "../../pagination";
+import "../../catalog.css";
+
+const pageSize = 8;
+const filters = readGuideFilters(Astro.url.searchParams);
+const { age, civil, district, category, query } = filters;
+const profile = age !== undefined || Boolean(civil || district);
+const filtered = profile || Boolean(category || query);
+const all = await getGuideCatalog(Astro);
+const matches = filterGuides(all, filters);
+const pages = pageCount(matches.length, pageSize);
+const page = Math.min(requestedPage(Astro.url.searchParams), pages);
+const hrefFor = (number: number) => guideListUrl(filters, number);
+if (Astro.url.search !== new URL(hrefFor(page), Astro.url).search) {
+  return Astro.redirect(hrefFor(page), 302);
+}
+if (profile) {
+  Astro.response.headers.set("Referrer-Policy", "no-referrer");
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+}
+const start = (page - 1) * pageSize;
+const entries = matches.slice(start, start + pageSize);
+const location = districtName(district);
+const chips = [
+  category,
+  query && `«${query}»`,
+  age !== undefined && `${age} ${age === 1 ? "año" : "años"}`,
+  civil,
+  location && location.split(",")[0],
+].filter(Boolean);
+---
+
+<Layout
+  section="guias"
+  title={
+    page > 1
+      ? `Guías de bonos en Perú · Página ${page}`
+      : "Guías de bonos y beneficios en Perú"
+  }
+  description="Encuentra guías sobre bonos, vivienda, becas y programas sociales en Perú. Filtra por categoría, edad, estado civil o distrito."
+  {page}
+  noindex={filtered}
+>
+  <main class="catalog">
+    <div class="catalog-intro">
+      <div class="wrap">
+        <h1>Guías de bonos y beneficios</h1>
+        <p>Consulta a quién va dirigido cada apoyo y cómo solicitarlo.</p>
+      </div>
+    </div>
+    <div class="wrap guide-catalog">
+      <details class="filter-panel" open>
+        <summary class="filter-head">
+          <SlidersHorizontal size={19} /> Filtros{" "}
+          <ChevronDown size={18} class="filter-chevron" />
+        </summary>
+        <GuideFiltersForm {filters} />
+      </details>
+      <script is:inline>
+        if (matchMedia("(max-width: 760px)").matches) {
+          document.currentScript.previousElementSibling.open = false;
+        }
+      </script>
+      <section
+        id="resultados"
+        class="guide-results"
+        aria-labelledby="result-title"
+      >
+        <div class="result-head">
+          <div>
+            <h2 id="result-title">
+              {profile ? "Guías para revisar" : category || "Todas las guías"}
+            </h2>
+            <p>
+              {matches.length === 1 ? "1 guía" : `${matches.length} guías`}
+              {pages > 1 && ` · ${start + 1}–${start + entries.length}`}
+            </p>
+          </div>
+          {filtered && (
+            <a class="link clear-filters" href="/guias/">
+              Limpiar filtros
+            </a>
+          )}
+        </div>
+        {chips.length > 0 && (
+          <ul class="filter-chips" aria-label="Filtros aplicados">
+            {chips.map((chip) => (
+              <li>{chip}</li>
+            ))}
+          </ul>
+        )}
+        {profile && (
+          <p class="result-note">
+            Tu perfil orienta la búsqueda. Cada programa confirma sus requisitos
+            y quién puede acceder.
+          </p>
+        )}
+        {location && matches.length > 0 && (
+          <a
+            class="link municipality"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Municipalidad de " + location)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MapPin size={17} /> Buscar la municipalidad de{" "}
+            {location.split(",")[0]} <ArrowUpRight size={14} />
+          </a>
+        )}
+        {entries.length > 0 ? (
+          <>
+            <div class="cards catalog-cards">
+              {entries.map((guide) => (
+                <GuideCard {guide} />
+              ))}
+            </div>
+            <Pagination {page} {pages} {hrefFor} />
+            {!profile && entries.length >= 4 && (
+              <AdPlacement placement="catalogo-guias" />
+            )}
+          </>
+        ) : (
+          <div class="catalog-empty">
+            <Search size={29} />
+            <h3>No encontramos guías con estos filtros</h3>
+            <p>
+              Prueba otro término o amplía la búsqueda cambiando la categoría o
+              los datos del perfil.
+            </p>
+            <a class="link" href="/guias/">
+              Ver todas las guías
+            </a>
+          </div>
+        )}
+      </section>
+    </div>
+    <GuidePreview />
+  </main>
+</Layout>

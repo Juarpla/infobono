@@ -1,0 +1,29 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import type { GuideSummary } from "../editorial/database";
+import { guidePath } from "../seo";
+import GuideIcon from "./GuideIcon.astro";
+interface Props {
+  guide: GuideSummary;
+}
+const { guide } = Astro.props;
+---
+
+<a
+  class="guide"
+  href={guidePath(guide.id)}
+  data-guide-preview
+  data-who={guide.who}
+>
+  <span class="symbol" data-cat={guide.category}>
+    <GuideIcon category={guide.category} />
+  </span>
+  <span class="details">
+    <small>
+      {guide.category} · {guide.agency}
+    </small>
+    <strong>{guide.name}</strong>
+    <span>{guide.title}</span>
+  </span>
+  <ArrowRight size={20} />
+</a>

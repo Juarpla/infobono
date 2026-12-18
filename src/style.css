@@ -348,10 +348,6 @@ select {
 .primary:hover {
   filter: brightness(0.88);
 }
-#municipality {
-  width: fit-content;
-  margin: 0 0 18px;
-}
 .privacy {
   justify-content: center;
   gap: 7px;
@@ -389,7 +385,10 @@ h2 {
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 12px;
 }
-.categories button {
+.categories a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-direction: column;
   border: 2px solid transparent;
   background: color-mix(in srgb, var(--tint) 78%, white);
@@ -452,14 +451,9 @@ h2 {
   --tint: #e8eaf6;
   --icon: #465892;
 }
-.categories button:hover {
+.categories a:hover {
   background: var(--tint);
   border-color: color-mix(in srgb, var(--icon) 40%, var(--tint));
-}
-.categories button[aria-pressed="true"] {
-  border-color: var(--icon);
-  background: var(--tint);
-  color: var(--ink);
 }
 @media (hover: hover) {
   .guide:hover {
@@ -468,9 +462,6 @@ h2 {
 }
 .guide:active {
   background: color-mix(in srgb, var(--accent) 8%, white);
-}
-#results:focus {
-  outline: none;
 }
 #results {
   margin-top: 44px;
@@ -538,6 +529,9 @@ small {
 }
 #more {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
   margin: 24px auto 0;
   font-weight: 700;
   color: var(--accent);
@@ -547,25 +541,6 @@ small {
 }
 #more:hover {
   border-color: var(--accent);
-}
-.filter-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px 20px;
-  flex-wrap: wrap;
-}
-.filter-actions button {
-  min-height: 40px;
-}
-#clear {
-  margin-left: auto;
-}
-#message {
-  max-width: 78ch;
-  margin: 8px 0 16px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: pretty;
 }
 .articles img {
   width: 100%;
@@ -839,7 +814,7 @@ li::marker {
     margin-bottom: 18px;
   }
   .categories,
-  .categories button {
+  .categories a {
     flex-direction: row;
     padding: 10px;
     justify-content: flex-start;
@@ -876,21 +851,12 @@ li::marker {
   dialog[open]:has(article) {
     --gutter: 22px;
   }
-  .filter-actions {
-    column-gap: 10px;
-  }
-  .filter-actions button {
-    font-size: 14px;
-  }
-  #filter-category:not([hidden]):has(+ #edit-profile:not([hidden])) {
-    flex-basis: 100%;
-  }
   footer {
     margin-top: 42px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .categories button,
+  .categories a,
   .guide {
     transition:
       background 0.2s,
@@ -926,7 +892,7 @@ li::marker {
   .field select {
     padding-left: 10px;
   }
-  .categories button {
+  .categories a {
     padding: 9px 4px;
     font-size: 13px;
     gap: 4px;

@@ -1,0 +1,54 @@
+---
+import { ArrowRight, X } from "@lucide/astro";
+---
+
+<dialog aria-labelledby="guide-title">
+  <form method="dialog">
+    <small id="agency"></small>
+    <button aria-label="Cerrar guía">
+      <X />
+    </button>
+  </form>
+  <article tabindex="0" aria-labelledby="guide-title">
+    <h2 id="guide-title"></h2>
+    <h3 id="subtitle"></h3>
+    <p id="who"></p>
+  </article>
+  <div class="guide-source">
+    <a class="primary" id="guide-detail" data-astro-prefetch="hover">
+      Ir al detalle <ArrowRight size={18} />
+    </a>
+  </div>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>(
+    'dialog[aria-labelledby="guide-title"]',
+  )!;
+  const details = dialog.querySelector("article")!;
+  const more = dialog.querySelector<HTMLAnchorElement>("#guide-detail")!;
+  for (const card of document.querySelectorAll<HTMLAnchorElement>(
+    "[data-guide-preview]",
+  )) {
+    card.setAttribute("aria-haspopup", "dialog");
+    card.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+        return;
+      event.preventDefault();
+      const copy = (target: string, source: string) => {
+        dialog.querySelector(target)!.textContent = card
+          .querySelector(source)!
+          .textContent!.trim();
+      };
+      copy("#agency", ".details small");
+      copy("#guide-title", ".details strong");
+      copy("#subtitle", ".details > span");
+      dialog.querySelector("#who")!.textContent = card.dataset.who!;
+      more.href = card.getAttribute("href")!;
+      dialog.showModal();
+      details.scrollTop = 0;
+    });
+  }
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+</script>

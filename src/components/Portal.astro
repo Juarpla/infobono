@@ -1,39 +1,27 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { getPortalContent } from "../editorial/database";
-import LocationPicker from "./LocationPicker.astro";
+import GuideFilters from "./GuideFilters.astro";
+import GuideCard from "./GuideCard.astro";
+import GuidePreview from "./GuidePreview.astro";
+import NewsCard from "./NewsCard.astro";
+import AdPlacement from "./AdPlacement.astro";
+import { categories, guideListUrl } from "../guide-filters";
 import { getNews } from "../news";
-import { labelDate } from "../feed";
 import GuideIcon from "./GuideIcon.astro";
-import { guidePath } from "../seo";
 import Highlights from "./Highlights.astro";
-const categories = [
-  "Dinero",
-  "Educación",
-  "Vivienda",
-  "Alquiler",
-  "Alimentación",
-  "Energía",
-  "Salud",
-  "Trámites",
-];
+import { Search, ArrowRight, ShieldCheck } from "@lucide/astro";
 const { guides, news } = await getPortalContent(Astro);
 const { featured, latest } = await getNews(
   Astro.url,
   Astro.locals.cfContext,
   news,
 );
-import {
-  Search,
-  ArrowUpRight,
-  ArrowRight,
-  ShieldCheck,
-  ChevronDown,
-  X,
-  CalendarDays,
-  UsersRound,
-  Pencil,
-} from "@lucide/astro";
+const shown = new Set(latest.map((story) => story.path));
+const homepageNews = [
+  ...latest,
+  ...news.filter((story) => !shown.has(story.path)),
+].slice(0, 6);
 ---
 
 <Layout home>
@@ -80,56 +68,7 @@ import {
     </section>
     <div class="wrap content">
       <section id="buscador">
-        <form id="profile" aria-label="Buscar bonos según tu perfil">
-          <label>
-            Edad
-            <span class="field age">
-              <CalendarDays size={19} />
-              <input
-                type="number"
-                aria-label="Edad"
-                name="age"
-                placeholder="Ej. 35"
-                min="0"
-                max="120"
-                required
-                inputmode="numeric"
-              />
-            </span>
-          </label>
-          <label>
-            Estado civil
-            <span class="field">
-              <UsersRound size={19} />
-              <select name="civil" required>
-                <option value="" disabled selected>
-                  Selecciona
-                </option>
-                {[
-                  "Soltero/a",
-                  "Casado/a",
-                  "Conviviente",
-                  "Divorciado/a",
-                  "Viudo/a",
-                  "Separado/a",
-                ].map((v) => (
-                  <option>{v}</option>
-                ))}
-              </select>
-              <ChevronDown size={18} />
-            </span>
-          </label>
-          <LocationPicker />
-          <button class="primary" type="submit" disabled>
-            <Search size={21} />
-            Buscar bonos
-          </button>
-        </form>
-        <noscript>
-          <p class="privacy">
-            Activa JavaScript para usar el buscador de bonos.
-          </p>
-        </noscript>
+        <GuideFilters home />
         <div class="privacy">
           <ShieldCheck size={17} />
           No necesitas DNI. Solo usamos tu distrito para la búsqueda.
@@ -138,140 +77,59 @@ import {
       <section id="guias">
         <div class="section-top">
           <h2>Explora por categoría</h2>
-          <button class="link" id="all">
+          <a class="link" href="/guias/">
             Ver las {guides.length} guías <ArrowRight size={18} />
-          </button>
+          </a>
         </div>
         <div class="categories">
           {categories.map((name) => (
-            <button data-cat={name} aria-pressed="false">
+            <a data-cat={name} href={guideListUrl({ category: name })}>
               <span class="symbol">
                 <GuideIcon category={name} size={32} />
               </span>
               {name}
-            </button>
+            </a>
           ))}
         </div>
-        <div id="results" tabindex="-1" aria-labelledby="heading" role="region">
+        <section id="results" aria-labelledby="heading">
           <div class="section-top">
-            <h2 id="heading" aria-live="polite">
-              Guías destacadas
-            </h2>
-            <label class="keyword">
+            <h2 id="heading">Guías destacadas</h2>
+            <form action="/guias/" method="get" role="search" class="keyword">
               <Search size={18} />
               <input
-                id="query"
+                name="q"
                 type="search"
-                aria-label="Buscar en guías"
+                aria-label="Buscar en las guías"
                 placeholder="Buscar en las guías"
+                maxlength="100"
               />
-            </label>
+            </form>
           </div>
-          <div id="feedback" hidden>
-            <div class="filter-actions">
-              <strong id="filter-category" hidden></strong>
-              <button class="link" id="edit-profile" hidden>
-                <Pencil size={16} /> Cambiar datos
-              </button>
-              <button class="link" id="clear">
-                <X size={17} /> Limpiar filtros
-              </button>
-            </div>
-            <p id="message"></p>
-          </div>
-          <a
-            id="municipality"
-            hidden
-            class="link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span id="municipality-label"></span>
-            <ArrowUpRight size={18} />
-          </a>
           <div class="cards">
-            {guides.map((g, i) => (
-              <a
-                class="guide"
-                href={guidePath(g.id)}
-                data-guide={g.id}
-                data-catname={g.category}
-                data-agency={g.agency}
-                data-who={g.who}
-                hidden={i >= 6}
-              >
-                <span class="symbol" data-cat={g.category}>
-                  <GuideIcon category={g.category} />
-                </span>
-                <span class="details">
-                  <small>
-                    {g.category} · {g.agency}
-                  </small>
-                  <strong>{g.name}</strong>
-                  <span>{g.title}</span>
-                </span>
-                <ArrowRight size={20} />
-              </a>
+            {guides.slice(0, 6).map((guide) => (
+              <GuideCard {guide} />
             ))}
           </div>
-          <button id="more">
-            Mostrar todas las guías <ChevronDown size={18} />
-          </button>
-        </div>
+          <a id="more" href="/guias/">
+            Mostrar todas las guías <ArrowRight size={17} />
+          </a>
+        </section>
       </section>
+      <AdPlacement placement="portada" />
       <section id="noticias">
         <div class="section-top">
-          <h2>Noticias de beneficios</h2>
-          <a
-            class="link"
-            href="https://www.gob.pe/institucion/midis/noticias"
-            target="_blank"
-            rel="noopener"
-          >
-            Noticias del Midis <ArrowUpRight size={18} />
+          <h2>Noticias destacadas</h2>
+          <a class="link" href="/noticias/">
+            Ver todas las noticias <ArrowRight size={18} />
           </a>
         </div>
         <div class="articles">
-          {latest.map((n) => (
-            <a href={n.path} data-astro-prefetch="hover">
-              <img
-                src={n.image}
-                loading="lazy"
-                decoding="async"
-                referrerpolicy="no-referrer"
-                alt=""
-              />
-              <div>
-                <small>
-                  {n.agency} · {labelDate(n.date)}
-                </small>
-                <h3>
-                  {n.headline} <ArrowRight size={18} />
-                </h3>
-              </div>
-            </a>
+          {homepageNews.map((story) => (
+            <NewsCard {story} />
           ))}
         </div>
       </section>
     </div>
   </main>
-  <dialog aria-labelledby="guide-title">
-    <form method="dialog">
-      <small id="agency"></small>
-      <button aria-label="Cerrar guía">
-        <X />
-      </button>
-    </form>
-    <article tabindex="0" aria-labelledby="guide-title">
-      <h2 id="guide-title"></h2>
-      <h3 id="subtitle"></h3>
-      <p id="who"></p>
-    </article>
-    <div class="guide-source">
-      <a class="primary" id="guide-detail" data-astro-prefetch="hover">
-        Ir al detalle <ArrowRight size={18} />
-      </a>
-    </div>
-  </dialog>
-  <script src="../portal.ts"></script>
+  <GuidePreview />
 </Layout>

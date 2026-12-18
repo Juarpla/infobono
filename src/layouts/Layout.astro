@@ -13,6 +13,8 @@ import {
 } from "../seo";
 interface Props {
   home?: boolean;
+  section?: "guias" | "noticias";
+  page?: number;
   title?: string;
   description?: string;
   image?: string;
@@ -25,6 +27,8 @@ interface Props {
 }
 const {
   home = false,
+  section,
+  page = 1,
   title = "Bonos y beneficios en Perú",
   description = defaultDescription,
   image = shareImage,
@@ -37,7 +41,8 @@ const {
 } = Astro.props;
 const site = Astro.site ?? new URL(siteUrl);
 const pathname = Astro.url.pathname.replace(/\/?$/, "/");
-const canonical = new URL(pathname, site).href;
+const canonical = new URL(pathname + (page > 1 ? "?pagina=" + page : ""), site)
+  .href;
 const socialImage = new URL(image, site).href;
 const socialTitle = title + " | " + siteName;
 const structuredData = JSON.stringify({
@@ -112,26 +117,27 @@ const structuredData = JSON.stringify({
             <i></i>Perú
           </span>
         </a>
-        {home ? (
-          <>
-            <nav id="links" aria-label="Principal">
-              <a href="#inicio" aria-current="location">
-                Inicio
-              </a>
-              <a href="#buscador">Buscar bonos</a>
-              <a href="#guias">Guías</a>
-              <a href="#noticias">Noticias</a>
-            </nav>
-            <button class="help" data-guide="consulta-sisfoh">
-              <CircleHelp size={18} />
-              ¿Qué es el Sisfoh?
-            </button>
-          </>
-        ) : (
-          <a class="link" href="/">
-            Volver al inicio
+        <nav id="links" aria-label="Principal">
+          <a href="/" aria-current={home ? "page" : undefined}>
+            Inicio
           </a>
-        )}
+          <a href={home ? "#buscador" : "/#buscador"}>Buscar bonos</a>
+          <a
+            href="/guias/"
+            aria-current={section === "guias" ? "page" : undefined}
+          >
+            Guías
+          </a>
+          <a
+            href="/noticias/"
+            aria-current={section === "noticias" ? "page" : undefined}
+          >
+            Noticias
+          </a>
+        </nav>
+        <a class="help" href="/guias/consulta-sisfoh/">
+          <CircleHelp size={18} /> ¿Qué es el Sisfoh?
+        </a>
         <button
           class="menu"
           aria-label="Menú"
@@ -175,3 +181,35 @@ const structuredData = JSON.stringify({
     </footer>
   </body>
 </html>
+
+<script>
+  const menu = document.querySelector<HTMLButtonElement>(".menu")!;
+  const links = document.getElementById("links")!;
+  function toggleMenu(open: boolean) {
+    menu.setAttribute("aria-expanded", String(open));
+    links.classList.toggle("open", open);
+  }
+  menu.addEventListener("click", () => {
+    const open = !links.classList.contains("open");
+    toggleMenu(open);
+    if (open) links.querySelector("a")?.focus({ preventScroll: true });
+  });
+  links.addEventListener("click", () => toggleMenu(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && links.classList.contains("open")) {
+      toggleMenu(false);
+      menu.focus();
+    }
+  });
+  function dismissMenu(event: Event) {
+    if (
+      event.target instanceof Node &&
+      !links.contains(event.target) &&
+      !menu.contains(event.target)
+    ) {
+      toggleMenu(false);
+    }
+  }
+  document.addEventListener("click", dismissMenu);
+  document.addEventListener("focusin", dismissMenu);
+</script>

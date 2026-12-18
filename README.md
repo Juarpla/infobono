@@ -68,3 +68,11 @@ En **Settings → Builds** del Worker `infobono` se usan estos comandos:
 | Deploy command | `npx cf deploy --prebuilt` |
 
 La compilación genera `.cloudflare/output/v1/`. Para validar el despliegue localmente sin publicar, ejecuta `npx cf deploy --prebuilt --dry-run` después del build.
+
+## Espacios para AdSense
+
+Los espacios están definidos en `src/components/AdPlacement.astro` y se usan en la portada, los índices y la lectura de artículos. Para revisar sus dimensiones en desarrollo, inicia Astro con `PUBLIC_AD_PREVIEW=true`. En producción los espacios quedan inactivos hasta que se configuren los bloques de la cuenta de AdSense.
+
+La ubicación deja espacio entre anuncios y filtros, pestañas, enlaces, paginación y botones de fuentes o de compartir. Los espacios empotrados reservan altura en escritorio y móvil. La búsqueda por perfil, los resultados sin contenido y las páginas utilitarias quedan fuera de estos espacios. Las páginas con perfil usan una política de referencia que evita compartir la URL filtrada al seguir enlaces.
+
+Al habilitar anuncios, conserva la separación y usa bloques manuales identificados como «Publicidad». Aplica el código de editor, las comprobaciones del dominio y la configuración de privacidad y consentimiento que correspondan antes de activar la carga. [Políticas de ubicación de Google AdSense](https://support.google.com/adsense/answer/1346295)

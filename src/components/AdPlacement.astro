@@ -1,0 +1,43 @@
+---
+interface Props {
+  placement: "portada" | "catalogo-guias" | "archivo-noticias" | "lectura";
+}
+const { placement } = Astro.props;
+const preview =
+  import.meta.env.DEV && import.meta.env.PUBLIC_AD_PREVIEW === "true";
+---
+
+<aside
+  class="ad-placement"
+  data-ad-placement={placement}
+  aria-label="Publicidad"
+  hidden={!preview}
+>
+  <span>Publicidad</span>
+  <div class="reserved"></div>
+</aside>
+<style>
+  .ad-placement {
+    display: grid;
+    color: var(--muted);
+    gap: 8px;
+    justify-items: center;
+    margin-block: 48px;
+    text-align: center;
+    font-size: 0.8125rem;
+  }
+  .reserved {
+    width: min(100%, 970px);
+    min-height: 90px;
+    border: 1px solid var(--line);
+    background: #f4f8f6;
+  }
+  [data-ad-placement="lectura"] .reserved {
+    min-height: 180px;
+  }
+  @media (max-width: 680px) {
+    .reserved {
+      min-height: 180px;
+    }
+  }
+</style>

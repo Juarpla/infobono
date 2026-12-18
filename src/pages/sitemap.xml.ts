@@ -5,6 +5,8 @@ import { siteUrl } from "../seo";
 export const GET: APIRoute = async (context) => {
   const paths = [
     "/",
+    "/guias/",
+    "/noticias/",
     "/nosotros/",
     "/privacidad/",
     ...(await getContentPaths(context)),

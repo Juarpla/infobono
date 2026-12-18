@@ -156,3 +156,34 @@ export function getContentPaths(context: Context) {
     return results.map(({ path }) => path);
   });
 }
+
+export function getGuideCatalog(context: Context) {
+  return readCached(context, "catalogo-guias", async () => {
+    const { results } = await env.DB.prepare(
+      `SELECT ${guideColumns} FROM guides ORDER BY position, id`,
+    ).all<GuideSummary>();
+    return results;
+  });
+}
+
+export function getNewsArchive(
+  context: Context,
+  page: number,
+  pageSize: number,
+) {
+  return readCached(
+    context,
+    `archivo-noticias/${pageSize}/${page}`,
+    async () => {
+      const [count, news] = await env.DB.batch([
+        env.DB.prepare("SELECT COUNT(*) AS total FROM news_articles"),
+        env.DB.prepare(
+          `SELECT ${newsColumns} FROM news_articles ORDER BY date DESC, id DESC LIMIT ? OFFSET ?`,
+        ).bind(pageSize, (page - 1) * pageSize),
+      ]);
+      const stories = news.results as PublishedStory[];
+      if (page > 1 && stories.length === 0) return null;
+      return { stories, total: (count.results[0] as { total: number }).total };
+    },
+  );
+}

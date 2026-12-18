@@ -1,0 +1,123 @@
+---
+import { ChevronLeft, ChevronRight } from "@lucide/astro";
+interface Props {
+  page: number;
+  pages: number;
+  hrefFor: (page: number) => string;
+}
+const { page, pages, hrefFor } = Astro.props;
+const visible = Array.from({ length: pages }, (_, index) => index + 1).filter(
+  (number) => number === 1 || number === pages || Math.abs(page - number) <= 1,
+);
+---
+
+{pages > 1 && (
+  <nav class="pagination" aria-label="Paginación">
+    {page > 1 ? (
+      <a href={hrefFor(page - 1)} rel="prev" class="step">
+        <ChevronLeft size={18} />
+        <span>Anterior</span>
+      </a>
+    ) : (
+      <span class="step unavailable" aria-hidden="true">
+        <ChevronLeft size={18} />
+        <span>Anterior</span>
+      </span>
+    )}
+    <ol>
+      {visible.map((number, i) => (
+        <>
+          {i > 0 && number > visible[i - 1] + 1 && (
+            <li aria-hidden="true">…</li>
+          )}
+          <li>
+            <a
+              class="number"
+              href={hrefFor(number)}
+              aria-label={`Página ${number}`}
+              aria-current={number === page ? "page" : undefined}
+            >
+              {number}
+            </a>
+          </li>
+        </>
+      ))}
+    </ol>
+    {page < pages ? (
+      <a href={hrefFor(page + 1)} rel="next" class="step">
+        <span>Siguiente</span>
+        <ChevronRight size={18} />
+      </a>
+    ) : (
+      <span class="step unavailable" aria-hidden="true">
+        <span>Siguiente</span>
+        <ChevronRight size={18} />
+      </span>
+    )}
+  </nav>
+)}
+<style>
+  .pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 28px;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  ol {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .step,
+  .number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 9px;
+    border-radius: 8px;
+    color: var(--accent);
+  }
+  .number {
+    min-width: 44px;
+    border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  a:hover {
+    background: #e9f4ee;
+  }
+  [aria-current="page"],
+  [aria-current="page"]:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .unavailable {
+    visibility: hidden;
+  }
+  @media (max-width: 540px) {
+    .step {
+      padding-inline: 5px;
+      min-width: 38px;
+    }
+    .step span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .number {
+      min-width: 40px;
+    }
+  }
+</style>

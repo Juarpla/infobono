@@ -1,10 +1,23 @@
 ---
-import { MapPin, LocateFixed, X, ArrowUpRight, ChevronDown } from "@lucide/astro";
+import {
+  MapPin,
+  LocateFixed,
+  X,
+  ArrowUpRight,
+  ChevronDown,
+} from "@lucide/astro";
+import { districtName } from "../guide-filters";
+interface Props {
+  district?: string;
+}
+const { district = "" } = Astro.props;
 ---
 
 <div class="location-field">
-  <span id="district-label">Distrito de residencia <span class="optional">(opcional)</span></span>
-  <input type="hidden" name="district" id="district" />
+  <span id="district-label">
+    Distrito de residencia <span class="optional">(opcional)</span>
+  </span>
+  <input type="hidden" name="district" id="district" value={district} />
   <button
     id="open-map"
     type="button"
@@ -12,7 +25,9 @@ import { MapPin, LocateFixed, X, ArrowUpRight, ChevronDown } from "@lucide/astro
     aria-labelledby="district-label district-name"
   >
     <MapPin size={19} />
-    <span id="district-name">Elegir distrito</span>
+    <span id="district-name">
+      {districtName(district) || "Elegir distrito"}
+    </span>
     <ChevronDown size={18} />
   </button>
   <dialog id="location" aria-labelledby="map-title">

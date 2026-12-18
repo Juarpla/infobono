@@ -1,0 +1,81 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import type { PublishedStory } from "../editorial/database";
+import { labelDate } from "../feed";
+interface Props {
+  story: PublishedStory;
+  lead?: boolean;
+}
+const { story, lead = false } = Astro.props;
+---
+
+<a
+  class:list={["news-card", lead && "lead"]}
+  href={story.path}
+  data-astro-prefetch="hover"
+>
+  {story.image && (
+    <img
+      src={story.image}
+      loading={lead ? "eager" : "lazy"}
+      fetchpriority={lead ? "high" : undefined}
+      decoding="async"
+      referrerpolicy="no-referrer"
+      alt=""
+    />
+  )}
+  <div>
+    <small>
+      {story.agency} ·{" "}
+      <time datetime={story.date}>{labelDate(story.date)}</time>
+    </small>
+    <h3>
+      {story.headline} <ArrowRight size={18} />
+    </h3>
+  </div>
+</a>
+<style>
+  .news-card h3 svg {
+    display: inline;
+    vertical-align: -0.125em;
+  }
+  .lead {
+    display: grid;
+    grid-template-columns: 1.24fr 1fr;
+    align-items: stretch;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f0f7f3;
+  }
+  .lead img {
+    width: 100%;
+    height: 100%;
+    min-height: 295px;
+    aspect-ratio: 1.65;
+    object-fit: cover;
+    background: #e4f0e9;
+  }
+  .lead > div {
+    align-self: center;
+    padding: clamp(22px, 3.6vw, 48px);
+  }
+  .lead h3 {
+    font-size: clamp(1.65rem, 3vw, 2.45rem);
+    line-height: 1.12;
+  }
+  .lead:hover h3 {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.12em;
+  }
+  @media (max-width: 640px) {
+    .lead {
+      grid-template-columns: 1fr;
+    }
+    .lead img {
+      min-height: auto;
+      height: auto;
+    }
+  }
+</style>

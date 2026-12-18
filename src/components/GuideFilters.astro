@@ -1,0 +1,131 @@
+---
+import { CalendarDays, ChevronDown, Search, UsersRound } from "@lucide/astro";
+import { categories, civilStatuses, type GuideFilters } from "../guide-filters";
+import LocationPicker from "./LocationPicker.astro";
+
+interface Props {
+  home?: boolean;
+  filters?: GuideFilters;
+}
+const { home = false, filters } = Astro.props;
+---
+
+<form
+  id={home ? "profile" : "catalog-filters"}
+  action="/guias/"
+  method="get"
+  aria-label="Filtrar guías de beneficios"
+>
+  {!home && (
+    <>
+      <label class="full">
+        Buscar en las guías
+        <span class="field">
+          <Search size={19} />
+          <input
+            type="search"
+            name="q"
+            placeholder="Ej. alquiler"
+            value={filters?.query}
+            maxlength="100"
+          />
+        </span>
+      </label>
+      <label class="full">
+        Categoría
+        <span class="field category-field">
+          <select name="categoria">
+            <option value="">Todas las categorías</option>
+            {categories.map((category) => (
+              <option
+                value={category}
+                selected={category === filters?.category}
+              >
+                {category}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={18} />
+        </span>
+      </label>
+    </>
+  )}
+  <label>
+    Edad
+    <span class="field age">
+      <CalendarDays size={19} />
+      <input
+        type="number"
+        name="age"
+        inputmode="numeric"
+        placeholder="Ej. 35"
+        value={filters?.age}
+        min="0"
+        max="120"
+        required={home}
+      />
+    </span>
+  </label>
+  <label>
+    Estado civil
+    <span class="field">
+      <UsersRound size={19} />
+      <select name="civil" required={home}>
+        <option value="" disabled={home} selected={!filters?.civil}>
+          {home ? "Selecciona" : "Cualquiera"}
+        </option>
+        {civilStatuses.map((status) => (
+          <option value={status} selected={status === filters?.civil}>
+            {status}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={18} />
+    </span>
+  </label>
+  <div class:list={[!home && "full"]}>
+    <LocationPicker district={filters?.district} />
+  </div>
+  <button class:list={["primary", !home && "full"]} type="submit">
+    <Search size={20} /> {home ? "Buscar bonos" : "Aplicar filtros"}
+  </button>
+</form>
+<style>
+  #catalog-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #catalog-filters input,
+  #catalog-filters select,
+  #catalog-filters :global(#open-map) {
+    height: 46px;
+  }
+  #catalog-filters .field {
+    margin-top: 7px;
+  }
+  #catalog-filters .category-field select {
+    padding-left: 14px;
+  }
+  #catalog-filters .category-field svg {
+    left: auto;
+    color: var(--muted);
+  }
+  #catalog-filters label,
+  #catalog-filters .full {
+    min-width: 0;
+  }
+  @media (max-width: 760px) {
+    #catalog-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .full {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 680px) {
+    #profile > div {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

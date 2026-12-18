@@ -37,7 +37,7 @@ const {
 } = Astro.props;
 const url = new URL(path, Astro.site ?? siteUrl).href;
 const isNews = section === "Noticias";
-const sectionLink = isNews ? "/#noticias" : "/#guias";
+const sectionLink = isNews ? "/noticias/" : "/guias/";
 const schema = {
   "@type": isNews ? "NewsArticle" : "Article",
   headline: title,
@@ -59,6 +59,7 @@ const schema = {
 
 <Layout
   {title}
+  section={isNews ? "noticias" : "guias"}
   {description}
   {image}
   {imageAlt}

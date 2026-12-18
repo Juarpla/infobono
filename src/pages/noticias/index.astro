@@ -1,0 +1,71 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import Pagination from "../../components/Pagination.astro";
+import AdPlacement from "../../components/AdPlacement.astro";
+import { getNewsArchive } from "../../editorial/database";
+import { newsListUrl, pageCount, requestedPage } from "../../pagination";
+import "../../catalog.css";
+
+const pageSize = 10;
+const page = requestedPage(Astro.url.searchParams);
+if (Astro.url.search !== new URL(newsListUrl(page), Astro.url).search) {
+  return Astro.redirect(newsListUrl(page), 302);
+}
+const archive = await getNewsArchive(Astro, page, pageSize);
+if (!archive) return Astro.redirect(newsListUrl(), 302);
+const { stories, total } = archive;
+const pages = pageCount(total, pageSize);
+const lead = page === 1 ? stories[0] : undefined;
+const list = lead ? stories.slice(1) : stories;
+---
+
+<Layout
+  section="noticias"
+  title={
+    page > 1
+      ? `Noticias de bonos en Perú · Página ${page}`
+      : "Noticias de bonos y beneficios en Perú"
+  }
+  description="Lee las noticias de Infobono sobre pagos, convocatorias y programas sociales en Perú, con enlaces a los comunicados oficiales."
+  {page}
+>
+  <main class="catalog">
+    <div class="catalog-intro news-intro">
+      <div class="wrap">
+        <h1>Noticias de beneficios</h1>
+        <p>
+          Pagos, convocatorias y novedades sobre los apoyos del Estado peruano.
+        </p>
+      </div>
+    </div>
+    <div class="wrap news-archive">
+      {lead && <NewsCard story={lead} lead />}
+      <section aria-labelledby="archive-title">
+        <div class="result-head">
+          <div>
+            <h2 id="archive-title">
+              {page === 1 ? "Últimas noticias" : "Archivo de noticias"}
+            </h2>
+            <p>
+              {total === 1 ? "1 noticia" : `${total} noticias`}
+              {pages > 1 && ` · Página ${page} de ${pages}`}
+            </p>
+          </div>
+        </div>
+        {list.length > 0 && (
+          <div class="articles archive-grid">
+            {list.map((story) => (
+              <NewsCard {story} />
+            ))}
+          </div>
+        )}
+        {total === 0 && (
+          <p class="result-note">Las noticias publicadas aparecerán aquí.</p>
+        )}
+        <Pagination {page} {pages} hrefFor={newsListUrl} />
+        {stories.length >= 4 && <AdPlacement placement="archivo-noticias" />}
+      </section>
+    </div>
+  </main>
+</Layout>
