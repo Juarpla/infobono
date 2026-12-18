@@ -229,8 +229,12 @@ const entries: [terms: string[], definition: string][] = [
     "Porción de alimentos que corresponde a una persona en una atención o entrega del programa.",
   ],
   [
-    ["Vale FISE", "FISE"],
+    ["Vale FISE"],
     "Vale de descuento para la compra de un balón de GLP en establecimientos autorizados.",
+  ],
+  [
+    ["Fondo de Inclusión Social Energético", "FISE"],
+    "Fondo que ayuda a hogares de menores recursos a acceder a la energía. Financia, entre otras medidas, el vale de descuento para el balón de gas.",
   ],
   [
     ["GLP"],
