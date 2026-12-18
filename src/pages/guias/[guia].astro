@@ -5,10 +5,11 @@ import GuideIcon from "../../components/GuideIcon.astro";
 import EditorialSections from "../../components/EditorialSections.astro";
 import EditorialText from "../../components/EditorialText.astro";
 import { getGuide } from "../../editorial/database";
+import { guideTopic } from "../../editorial/publication.mjs";
 import { createGlossary } from "../../editorial/glossary";
 import { storyPhotos } from "../../editorial/visuals";
 import { labelDate } from "../../feed";
-import { guideImage, guidePath, shortDescription } from "../../seo";
+import { guideImage, guidePath, shareImage, shortDescription } from "../../seo";
 
 const id = Astro.params.guia ?? "";
 const guide = /^[a-z0-9-]{1,100}$/.test(id) ? await getGuide(Astro, id) : null;
@@ -34,7 +35,11 @@ const description = shortDescription(
   agency={guide.agency}
   path={guidePath(guide.id)}
   sharePath={`/g/${guide.share_code}`}
-  image={guideImage(guide.id)}
+  image={
+    guide.share_code === guideTopic(guide.id)?.shareCode
+      ? shareImage
+      : guideImage(guide.id)
+  }
   imageAlt={guide.name + " · " + guide.title}
   imageSize={{ width: 1200, height: 630 }}
 >

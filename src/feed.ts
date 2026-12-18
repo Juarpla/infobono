@@ -34,7 +34,7 @@ export const labelDate = (day: string) =>
     timeZone: "America/Lima",
   });
 
-async function readAgency(org: keyof typeof agencies) {
+export async function readAgency(org: string, agency: string) {
   const response = await fetch(
     "https://www.gob.pe/institucion/" + org + "/noticias",
     { signal: AbortSignal.timeout(8000) },
@@ -57,7 +57,7 @@ async function readAgency(org: keyof typeof agencies) {
     )
       return;
     stories.set(path, {
-      agency: agencies[org],
+      agency,
       date,
       title,
       url: "https://www.gob.pe" + path,
@@ -70,7 +70,9 @@ async function readAgency(org: keyof typeof agencies) {
 
 export async function refresh(previous: Story[], today: string) {
   const sources = Object.keys(agencies) as (keyof typeof agencies)[];
-  const results = await Promise.allSettled(sources.map(readAgency));
+  const results = await Promise.allSettled(
+    sources.map((id) => readAgency(id, agencies[id])),
+  );
   const failed = sources.filter((_, i) => results[i].status === "rejected");
   const pool = new Map(previous.map((s) => [s.url, s]));
   for (const result of results) {

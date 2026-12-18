@@ -76,3 +76,12 @@ Los espacios están definidos en `src/components/AdPlacement.astro` y se usan en
 La ubicación deja espacio entre anuncios y filtros, pestañas, enlaces, paginación y botones de fuentes o de compartir. Los espacios empotrados reservan altura en escritorio y móvil. La búsqueda por perfil, los resultados sin contenido y las páginas utilitarias quedan fuera de estos espacios. Las páginas con perfil usan una política de referencia que evita compartir la URL filtrada al seguir enlaces.
 
 Al habilitar anuncios, conserva la separación y usa bloques manuales identificados como «Publicidad». Aplica el código de editor, las comprobaciones del dominio y la configuración de privacidad y consentimiento que correspondan antes de activar la carga. [Políticas de ubicación de Google AdSense](https://support.google.com/adsense/answer/1346295)
+
+## Automatización editorial
+
+- **Noticias diarias** consulta Gob.pe a las 7:19 a. m., hora de Lima. Apify ayuda a detectar publicaciones oficiales y se detiene si la ejecución alcanza su límite de USD 0,05. Se aplica una ventana de diez días y se excluyen notas duplicadas por su enlace o por similitud con títulos recientes.
+- **Revisión de guías** se ejecuta los lunes y jueves a las 8:37 a. m., hora de Lima. Prioriza guías faltantes y revisa las del catálogo editorial que tengan al menos 30 días desde su última revisión. Los temas y sus fuentes autorizadas están en `src/editorial/publication.mjs`.
+
+Cada ejecución puede publicar hasta una pieza tras verificar el comunicado original, la extensión y las cifras, y pasar una segunda revisión con Agnes. Las publicaciones pasan a D1. Los resultados descartados y el motivo se pueden consultar en el resumen de GitHub Actions. La ejecución manual usa modo de simulación por defecto y permite habilitar la publicación.
+
+GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las dos tareas mediante OpenID Connect, vinculado al ID del repositorio, el archivo del workflow y la rama `main`. Los tokens de servicios externos se mantienen fuera del sitio público. En repositorios públicos, GitHub puede desactivar las programaciones tras 60 días sin actividad. [Documentación de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
