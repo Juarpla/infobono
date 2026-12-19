@@ -1,0 +1,250 @@
+---
+import { ArrowLeft, Download, ImageDown, Share2 } from "@lucide/astro";
+import Layout from "../layouts/Layout.astro";
+import { flyerHeight, flyerWidth } from "../editorial/draw-flyer";
+import { closingFlyer, type Flyer } from "../editorial/media";
+
+const { flyer } = Astro.props as { flyer: Flyer };
+const isNews = flyer.type === "Noticia";
+const contentLabel = isNews ? "la noticia" : "la guía";
+---
+
+<Layout title={`Flyer · ${flyer.title}`} description={flyer.summary} noindex>
+  <main class="wrap flyer-page">
+    <a class="link return" href={flyer.path}>
+      <ArrowLeft size={18} /> Volver a {contentLabel}
+    </a>
+    <div class="flyer-layout" data-flyer={JSON.stringify(flyer)}>
+      <section class="flyer-controls" aria-labelledby="flyer-title">
+        <h1 id="flyer-title">Flyer para TikTok</h1>
+        <p class="story-title">{flyer.title}</p>
+        <p class="format">Imagen vertical PNG · {flyerWidth} × {flyerHeight} px</p>
+        <div class="flyer-actions">
+          <a class="primary download-flyer" hidden>
+            <Download size={20} /> Descargar PNG
+          </a>
+          <button class="link share-flyer" type="button" hidden>
+            <Share2 size={19} /> Compartir imagen
+          </button>
+        </div>
+        <p role="status" class="flyer-status"></p>
+      </section>
+      <div class="flyer-preview" aria-busy="true">
+        <div class="loading-preview" aria-hidden="true">
+          <ImageDown size={28} />
+          <span>Preparando el flyer…</span>
+        </div>
+        <canvas
+          width={flyerWidth}
+          height={flyerHeight}
+          role="img"
+          aria-label={`${flyer.title}. ${flyer.summary} ${flyer.detail} Fuente ${flyer.source}. ${flyer.link}`}
+          hidden
+        ></canvas>
+        <noscript>
+          <style is:inline>.flyer-preview .loading-preview { display: none; }</style>
+          <p class="no-script">Activa JavaScript para ver y descargar el flyer.</p>
+        </noscript>
+      </div>
+      <aside class="closing">
+        <img src={closingFlyer} alt="" width="1080" height="1920" decoding="async" />
+        <div>
+          <h2>Flyer de cierre</h2>
+          <p>Añádelo como última imagen para invitar a visitar Infobono.</p>
+          <a class="link" href={closingFlyer} download="infobono-cierre.png">
+            <Download size={18} /> Descargar cierre
+          </a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { drawFlyer } from "../editorial/draw-flyer";
+  import type { Flyer } from "../editorial/media";
+
+  const page = document.querySelector<HTMLElement>("[data-flyer]");
+  if (page) {
+    const flyer: Flyer = JSON.parse(page.dataset.flyer!);
+    const preview = page.querySelector<HTMLElement>(".flyer-preview")!;
+    const loading = page.querySelector<HTMLElement>(".loading-preview")!;
+    const canvas = page.querySelector("canvas")!;
+    const download = page.querySelector<HTMLAnchorElement>(".download-flyer")!;
+    const share = page.querySelector<HTMLButtonElement>(".share-flyer")!;
+    const status = page.querySelector<HTMLElement>(".flyer-status")!;
+
+    async function prepare() {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas no disponible");
+      const image = new Image();
+      image.src = flyer.image;
+      await Promise.all([
+        image.decode(),
+        document.fonts.load('800 90px "DM Sans Variable"', flyer.title).catch(() => []),
+      ]);
+      drawFlyer(ctx, flyer, image);
+      canvas.hidden = false;
+      loading.hidden = true;
+      preview.setAttribute("aria-busy", "false");
+
+      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+      if (!png) throw new Error("PNG no disponible");
+      const filename = `infobono-${flyer.sharePath.slice(1).replace("/", "-")}.png`;
+      const file = new File([png], filename, { type: "image/png" });
+      download.href = URL.createObjectURL(png);
+      download.download = filename;
+      download.hidden = false;
+
+      const payload = { files: [file], title: flyer.title };
+      if (navigator.canShare?.(payload) && navigator.share) {
+        share.hidden = false;
+        share.onclick = async () => {
+          try {
+            await navigator.share(payload);
+          } catch (error) {
+            if (error instanceof DOMException && error.name === "AbortError") return;
+            status.textContent = "Usa Descargar PNG para guardar la imagen.";
+          }
+        };
+      }
+    }
+
+    prepare().catch(() => {
+      preview.setAttribute("aria-busy", "false");
+      loading.hidden = true;
+      status.textContent = "No pudimos preparar el PNG. Recarga la página para volver a intentarlo.";
+    });
+  }
+</script>
+
+<style>
+  .flyer-page {
+    max-width: 950px;
+    padding-block: 44px 70px;
+  }
+  .return {
+    margin-bottom: 24px;
+  }
+  .flyer-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 400px) minmax(240px, 1fr);
+    grid-template-rows: min-content 1fr;
+    column-gap: clamp(28px, 6vw, 78px);
+    align-items: start;
+  }
+  .flyer-controls {
+    grid-column: 2;
+    grid-row: 1;
+    padding-block: 20px 28px;
+  }
+  .flyer-controls h1 {
+    display: block;
+    margin: 0 0 12px;
+    font-size: clamp(2.1rem, 5vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: -.035em;
+  }
+  .story-title {
+    margin: 0;
+    max-width: 36ch;
+    font-size: 1.2rem;
+    line-height: 1.45;
+    font-weight: 650;
+  }
+  .format {
+    margin: 15px 0 21px;
+    color: var(--muted);
+  }
+  .flyer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 17px;
+  }
+  .flyer-actions [hidden],
+  .flyer-preview [hidden] {
+    display: none;
+  }
+  .share-flyer {
+    min-height: 44px;
+  }
+  .flyer-status:empty {
+    display: none;
+  }
+  .flyer-preview {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 9 / 16;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #fff4df;
+    outline: 1px solid #e7d8b7;
+  }
+  .flyer-preview canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .loading-preview {
+    display: grid;
+    place-items: center;
+    gap: 10px;
+    color: #34544a;
+  }
+  .no-script {
+    padding: 0 20px;
+  }
+  .closing {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: 66px 1fr;
+    gap: 17px;
+    align-self: start;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .closing img {
+    width: 66px;
+    height: auto;
+    border-radius: 7px;
+  }
+  .closing h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  .closing p {
+    margin: 6px 0 8px;
+    color: var(--muted);
+  }
+  .closing a {
+    min-height: 44px;
+  }
+  @media (max-width: 670px) {
+    .flyer-page {
+      padding-block: 24px 44px;
+    }
+    .flyer-layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      gap: 22px;
+    }
+    .flyer-controls,
+    .flyer-preview,
+    .closing {
+      grid-row: auto;
+      grid-column: auto;
+    }
+    .flyer-controls {
+      padding: 0;
+    }
+    .flyer-preview {
+      width: min(100%, 410px);
+      justify-self: center;
+    }
+  }
+</style>

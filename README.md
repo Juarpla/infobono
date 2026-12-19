@@ -85,3 +85,9 @@ Al habilitar anuncios, conserva la separación y usa bloques manuales identifica
 Cada ejecución puede publicar hasta una pieza tras verificar el comunicado original, la extensión y las cifras, y pasar una segunda revisión con Agnes. Las publicaciones pasan a D1. Los resultados descartados y el motivo se pueden consultar en el resumen de GitHub Actions. La ejecución manual usa modo de simulación por defecto y permite habilitar la publicación.
 
 GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las dos tareas mediante OpenID Connect, vinculado al ID del repositorio, el archivo del workflow y la rama `main`. Los tokens de servicios externos se mantienen fuera del sitio público. En repositorios públicos, GitHub puede desactivar las programaciones tras 60 días sin actividad. [Documentación de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+## Flyers para TikTok
+
+Cada noticia y guía tiene un enlace «Flyer para TikTok». También se puede agregar `/media` al enlace corto, como `/n/vxoq/media` o `/g/e3/media`. La página genera un PNG vertical de 1080 × 1920 a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
+
+El archivo `public/media/infobono-cierre.png` sirve como última diapositiva. Se puede descargar desde cualquier página de flyer.

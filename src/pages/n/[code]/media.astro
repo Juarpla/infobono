@@ -1,0 +1,17 @@
+---
+import FlyerPage from "../../../components/FlyerPage.astro";
+import Layout from "../../../layouts/Layout.astro";
+import { getFlyer } from "../../../editorial/media";
+
+const flyer = await getFlyer(Astro, "n", Astro.params.code ?? "");
+if (!flyer) Astro.response.status = 404;
+---
+
+{flyer ? <FlyerPage {flyer} /> : (
+  <Layout title="Flyer no encontrado" noindex>
+    <main class="wrap info-page">
+      <h1>Flyer no encontrado</h1>
+      <a class="link" href="/noticias/">Volver a noticias</a>
+    </main>
+  </Layout>
+)}

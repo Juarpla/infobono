@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
+import { ArrowLeft, ArrowUpRight, ImageDown } from "@lucide/astro";
 import Layout from "../layouts/Layout.astro";
 import Share from "./Share.astro";
 import GlossaryTooltip from "./GlossaryTooltip.astro";
@@ -82,6 +82,9 @@ const schema = {
         url={new URL(sharePath, Astro.site ?? siteUrl).href}
         label={isNews ? "Compartir noticia" : "Compartir guía"}
       />
+      <a class="link flyer-link" href={sharePath + "/media"}>
+        <ImageDown size={18} /> Flyer para TikTok
+      </a>
     </div>
     <slot />
     <a
@@ -109,7 +112,15 @@ const schema = {
     line-height: 1.08;
   }
   .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 16px;
     margin-bottom: 28px;
+  }
+  .flyer-link {
+    min-height: 37px;
+    padding-block: 8px;
   }
   .official-source {
     margin-top: 30px;
