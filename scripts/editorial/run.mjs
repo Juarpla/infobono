@@ -110,8 +110,9 @@ Redacta en español peruano, con lenguaje original y útil. Usa solo hechos resp
 las fuentes adjuntas. No inventes montos, fechas, población, requisitos, enlaces, oficinas
 ni trámites. Distingue anuncio, evaluación, convocatoria abierta y pago confirmado.
 Los ejemplos hipotéticos deben estar explícitamente marcados y explicar solo lo sustentado.
-No sugieras que el lector puede cobrar solo por pertenecer a un distrito. Si las fuentes
-son insuficientes o contradictorias, devuelve {"skip":true}. No copies pasajes del original.
+No sugieras que el lector puede cobrar solo por pertenecer a un distrito. Devuelve
+{"skip":true} cuando la evidencia no permite aclarar el hecho central para el lector.
+Si un detalle secundario es incierto, omítelo. No copies pasajes del original.
 Usa cifras solo si son necesarias y aparecen expresamente en la fuente. Conserva su
 notación original. Evita numerar apartados, crear ejemplos con números nuevos o añadir
 el año actual si no está citado.
@@ -165,7 +166,7 @@ async function writeAndVerify(sources, target, current) {
   const news = kind === "noticias";
   const model = news ? "agnes-3.0-flash" : "agnes-2.5-flash";
   const format = news
-    ? 'Las claves de la raíz son headline (titular de hasta 130 caracteres), intro (resumen de hasta 500), details (hechos confirmados, hasta 750) y sections. La primera fuente contiene la novedad. Las demás son antecedentes: atribuye los datos a cada comunicado y usa el más reciente para el estado del beneficio.'
+    ? 'Las claves de la raíz son headline (titular de hasta 130 caracteres), intro (resumen de hasta 500), details (hechos confirmados, hasta 750) y sections. La primera fuente contiene la novedad. Las demás son antecedentes: atribuye los datos a cada comunicado y usa el más reciente para el estado del beneficio. Si los cortes de fechas distintas tienen totales diferentes, usa el más reciente sin conjeturar por qué cambió.'
     : 'Las claves de la raíz son title (subtítulo de hasta 145 caracteres), who (a quién aplica, hasta 1000), steps (de 3 a 6 cadenas de hasta 650 caracteres) y sections.';
   const schema = news ? newsDraft : guideDraft;
   const prompt =
@@ -174,7 +175,7 @@ async function writeAndVerify(sources, target, current) {
     format +
     '\nRepite en sections el patrón {"heading":"título descriptivo","paragraphs":["primer párrafo","segundo párrafo"]} para cada sección. Nunca pongas cadenas directamente en sections.' +
     (news
-      ? "\nSi el hecho no aporta un beneficio laboral o público concreto ni cambia el acceso a uno, devuelve skip."
+      ? "\nUn reporte sobre un pago en curso merece cobertura si las fuentes permiten explicar a quién va dirigido, cómo verificar el acceso o qué fecha tener en cuenta. Prioriza esa información práctica y distingue lo que anunció la entidad de lo que ya confirmó."
       : current
         ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
         : "");
