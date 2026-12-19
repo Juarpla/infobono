@@ -131,6 +131,17 @@ export function getArticle(context: Context, path: string) {
   });
 }
 
+export function getArticleBySlug(context: Context, agency: string, slug: string) {
+  if (
+    !/^[a-z0-9-]{1,70}$/.test(agency) ||
+    slug.length > 220 ||
+    !/^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  ) {
+    return null;
+  }
+  return getArticle(context, `/noticias/${agency}/${slug}/`);
+}
+
 export function getShareTarget(
   context: Context,
   kind: "g" | "n",

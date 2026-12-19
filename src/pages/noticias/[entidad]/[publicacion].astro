@@ -7,17 +7,12 @@ import Layout from "../../../layouts/Layout.astro";
 import { createGlossary } from "../../../editorial/glossary";
 import { storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
-import { getArticle } from "../../../editorial/database";
+import { getArticleBySlug } from "../../../editorial/database";
 import { guidePath, shareImage, shortDescription } from "../../../seo";
 
 const { entidad = "", publicacion = "" } = Astro.params;
 const requestedPath = `/noticias/${entidad}/${publicacion}/`;
-const article =
-  /^[a-z0-9-]{1,70}$/.test(entidad) &&
-  publicacion.length <= 220 &&
-  /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(publicacion)
-    ? await getArticle(Astro, requestedPath)
-    : null;
+const article = await getArticleBySlug(Astro, entidad, publicacion);
 if (!article) Astro.response.status = 404;
 const errorTitle = "Noticia no encontrada";
 if (article && requestedPath !== article.path) {

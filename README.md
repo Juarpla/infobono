@@ -88,6 +88,6 @@ GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las
 
 ## Flyers para TikTok
 
-Cada noticia y guía tiene un enlace «Flyer para TikTok». También se puede agregar `/media` al enlace corto, como `/n/vxoq/media` o `/g/e3/media`. La página genera un PNG vertical de 1080 × 1920 a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
+Cada noticia y guía tiene un enlace «Flyer para TikTok». También se puede agregar `/media` al enlace corto, como `/n/vxoq/media` o `/g/e3/media`. Agregar `/media` a la URL larga de una noticia lleva al mismo flyer. La página genera un PNG vertical de 1080 × 1920 a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
 
 El archivo `public/media/infobono-cierre.png` sirve como última diapositiva. Se puede descargar desde cualquier página de flyer.
