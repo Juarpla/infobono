@@ -7,6 +7,7 @@ type Section = { heading: string; paragraphs: string[] };
 
 export type GuideSummary = {
   id: string;
+  share_code: string;
   name: string;
   category: string;
   agency: string;
@@ -15,29 +16,32 @@ export type GuideSummary = {
 };
 
 type GuideRow = GuideSummary & {
-  share_code: string;
   url: string;
   steps: string;
   sections: string;
   reviewed: string;
 };
 
-export type PublishedStory = Story & { path: string; headline: string };
+export type PublishedStory = Story & {
+  path: string;
+  headline: string;
+  share_code: string;
+};
 
 type ArticleRow = PublishedStory & {
   id: string;
-  share_code: string;
   published: string;
   intro: string;
   details: string;
   sections: string;
   guide_id: string | null;
+  guide_share_code: string | null;
   guide_name: string | null;
 };
 
-const guideColumns = "id, name, category, agency, title, who";
+const guideColumns = "id, share_code, name, category, agency, title, who";
 const newsColumns =
-  "path, source_title AS title, headline, agency, date, url, image";
+  "path, share_code, source_title AS title, headline, agency, date, url, image";
 const freshnessMs = 5 * 60 * 1000;
 
 async function readCached<T>(
@@ -47,7 +51,7 @@ async function readCached<T>(
 ): Promise<T> {
   if (import.meta.env.DEV) return load();
 
-  const key = new Request(new URL("/_infobono/editorial-v1/" + path, url));
+  const key = new Request(new URL("/_infobono/editorial-v2/" + path, url));
   const cache = await caches.open("infobono-editorial").catch(() => null);
   if (!cache) return load();
 
@@ -103,7 +107,7 @@ export function getPortalContent(context: Context) {
 export function getGuide(context: Context, id: string) {
   return readCached(context, "guia/" + id, async () => {
     const row = await env.DB.prepare(
-      `SELECT ${guideColumns}, share_code, url, steps, sections, reviewed FROM guides WHERE id = ?`,
+      `SELECT ${guideColumns}, url, steps, sections, reviewed FROM guides WHERE id = ?`,
     )
       .bind(id)
       .first<GuideRow>();
@@ -120,7 +124,7 @@ export function getGuide(context: Context, id: string) {
 export function getArticle(context: Context, path: string) {
   return readCached(context, "noticia" + path, async () => {
     const row = await env.DB.prepare(
-      `SELECT news_articles.*, source_title AS title, guides.name AS guide_name
+      `SELECT news_articles.*, source_title AS title, guides.name AS guide_name, guides.share_code AS guide_share_code
        FROM news_articles LEFT JOIN guides ON guides.id = news_articles.guide_id
        WHERE path = ?1 OR news_articles.id = (SELECT article_id FROM news_aliases WHERE path = ?1)
        ORDER BY path = ?1 DESC LIMIT 1`,

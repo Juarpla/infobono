@@ -40,7 +40,7 @@ export async function getFlyer(context: Context, kind: MediaKind, code: string) 
 
   const sharePath = `/${kind}/${code}`;
   const link = new URL(sharePath, siteUrl);
-  const common = { path, sharePath, link: link.host + link.pathname };
+  const common = { sharePath, link: link.host + link.pathname };
   if (kind === "n") {
     const news = await getArticle(context, path);
     if (!news) return null;

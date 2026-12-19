@@ -81,10 +81,11 @@ const schema = {
         {title}
         url={new URL(sharePath, Astro.site ?? siteUrl).href}
         label={isNews ? "Compartir noticia" : "Compartir guía"}
-      />
-      <a class="link flyer-link" href={sharePath + "/media"}>
-        <ImageDown size={18} /> Flyer para TikTok
-      </a>
+      >
+        <a class="link flyer-link" href={sharePath + "/media"}>
+          <ImageDown size={18} /> Flyer para TikTok
+        </a>
+      </Share>
     </div>
     <slot />
     <a
@@ -108,19 +109,12 @@ const schema = {
     width: fit-content;
   }
   .story-page h1 {
-    margin: 10px 0 12px;
+    margin: 10px 0 18px;
     line-height: 1.08;
+    text-wrap: balance;
   }
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0 16px;
     margin-bottom: 28px;
-  }
-  .flyer-link {
-    min-height: 37px;
-    padding-block: 8px;
   }
   .official-source {
     margin-top: 30px;

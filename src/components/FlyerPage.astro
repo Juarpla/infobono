@@ -11,7 +11,7 @@ const contentLabel = isNews ? "la noticia" : "la guía";
 
 <Layout title={`Flyer · ${flyer.title}`} description={flyer.summary} noindex>
   <main class="wrap flyer-page">
-    <a class="link return" href={flyer.path}>
+    <a class="link return" href={flyer.sharePath}>
       <ArrowLeft size={18} /> Volver a {contentLabel}
     </a>
     <div class="flyer-layout" data-flyer={JSON.stringify(flyer)}>

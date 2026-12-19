@@ -31,7 +31,7 @@ const { stories } = Astro.props;
           class="story"
           aria-hidden={i !== 0}
           inert={i !== 0}
-          href={story.path}
+          href={`/n/${story.share_code}`}
           data-astro-prefetch="hover"
         >
           <picture>

@@ -10,7 +10,7 @@ const { title, url, label = "Compartir", copyButton = true } = Astro.props;
 ---
 
 <div class="share" data-share-title={title} data-share-url={url}>
-  <div class="share-buttons">
+  <div class="share-buttons" role="group" aria-label="Acciones de la publicación">
     <button class="link native-share" type="button" hidden>
       <Share2 size={18} /> {label}
     </button>
@@ -19,6 +19,7 @@ const { title, url, label = "Compartir", copyButton = true } = Astro.props;
         <Link2 size={18} /> Copiar enlace
       </button>
     )}
+    <slot />
   </div>
   <p role="status"></p>
   <label hidden>
@@ -58,7 +59,7 @@ const { title, url, label = "Compartir", copyButton = true } = Astro.props;
     button.onclick = async () => {
       if (navigator.share) {
         try {
-          await navigator.share({ title, text: title, url });
+          await navigator.share({ title, url });
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError")
@@ -77,11 +78,26 @@ const { title, url, label = "Compartir", copyButton = true } = Astro.props;
   .share-buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 16px;
+    gap: 8px;
   }
-  .share button {
-    padding: 8px 0;
-    text-align: left;
+  .share-buttons button,
+  .share-buttons > :global(.flyer-link) {
+    min-height: 44px;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    line-height: 1.25;
+  }
+  .share-buttons .native-share {
+    border-color: #bfdbd1;
+    background: #edf7f2;
+  }
+  .share-buttons button:hover,
+  .share-buttons > :global(.flyer-link:hover) {
+    background: #e6f2ed;
+    text-decoration: none;
   }
   .share p:empty {
     display: none;

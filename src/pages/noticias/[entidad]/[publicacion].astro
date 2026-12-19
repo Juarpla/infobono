@@ -8,7 +8,7 @@ import { createGlossary } from "../../../editorial/glossary";
 import { storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
 import { getArticleBySlug } from "../../../editorial/database";
-import { guidePath, shareImage, shortDescription } from "../../../seo";
+import { shareImage, shortDescription } from "../../../seo";
 
 const { entidad = "", publicacion = "" } = Astro.params;
 const requestedPath = `/noticias/${entidad}/${publicacion}/`;
@@ -66,9 +66,9 @@ const details = annotate(article?.details ?? "");
       Edición de Infobono ·{" "}
       <time datetime={article.published}>{labelDate(article.published)}</time>
     </small>
-    {article.guide_id && article.guide_name && (
+    {article.guide_share_code && article.guide_name && (
       <p>
-        <a href={guidePath(article.guide_id)}>
+        <a href={`/g/${article.guide_share_code}`}>
           Consultar la guía de {article.guide_name}
         </a>
       </p>

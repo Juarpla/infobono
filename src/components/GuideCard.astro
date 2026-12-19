@@ -1,7 +1,6 @@
 ---
 import { ArrowRight } from "@lucide/astro";
 import type { GuideSummary } from "../editorial/database";
-import { guidePath } from "../seo";
 import GuideIcon from "./GuideIcon.astro";
 interface Props {
   guide: GuideSummary;
@@ -11,7 +10,7 @@ const { guide } = Astro.props;
 
 <a
   class="guide"
-  href={guidePath(guide.id)}
+  href={`/g/${guide.share_code}`}
   data-guide-preview
   data-who={guide.who}
 >

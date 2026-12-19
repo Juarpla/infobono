@@ -7,6 +7,6 @@ export const GET: APIRoute = async (context) => {
     ? await getShareTarget(context, "g", code)
     : null;
   return target
-    ? context.redirect(target, 302)
+    ? context.rewrite(target)
     : new Response(null, { status: 404 });
 };

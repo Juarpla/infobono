@@ -745,7 +745,7 @@ li::marker {
     font-size: 16px;
     line-height: 1.45;
   }
-  h1,
+  .hero .intro h1,
   .country {
     display: none;
   }
