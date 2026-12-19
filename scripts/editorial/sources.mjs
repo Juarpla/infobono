@@ -137,12 +137,33 @@ const topicTokens = (title) =>
           ].includes(word),
       ) ?? [],
   );
-export function nearDuplicate(first, second) {
-  const a = topicTokens(first),
-    b = topicTokens(second);
+function sharedTopicWords(a, b) {
   let overlap = 0;
   for (const word of a) if (b.has(word)) overlap++;
+  return overlap;
+}
+
+export function nearDuplicate(first, second) {
+  const a = topicTokens(first);
+  const b = topicTokens(second);
+  const overlap = sharedTopicWords(a, b);
   return overlap >= 6 && overlap / (a.size + b.size - overlap) >= 0.72;
+}
+
+function backgroundNotes(article, candidates) {
+  const topic = topicTokens(article.title);
+  return candidates
+    .filter((candidate) => candidate.agencyId === article.agencyId &&
+      candidate.date < article.date &&
+      Date.parse(article.date) - Date.parse(candidate.date) <= 30 * 86400000)
+    .map((candidate) => ({
+      candidate,
+      overlap: sharedTopicWords(topic, topicTokens(candidate.title)),
+    }))
+    .filter(({ overlap }) => overlap >= 3)
+    .sort((first, second) => second.overlap - first.overlap)
+    .slice(0, 2)
+    .map(({ candidate }) => candidate);
 }
 
 async function apifyDiscover(since) {
@@ -247,18 +268,21 @@ export async function discoverNews(today) {
   }
   if (successful === 0) throw new Error("Ninguna fuente oficial respondió.");
   console.log(`Listados oficiales leídos: ${successful}/${entries.length}.`);
-  const candidates = official.flatMap((story) => {
+  const relevant = official.flatMap((story) => {
     const ref = newsReference(story.url);
     return ref &&
-      story.date >= since &&
       story.date <= today &&
       relevance(story.title)
       ? [{ ...ref, date: story.date, title: story.title, discovery: "gob.pe" }]
       : [];
   });
+  const candidates = relevant.filter(({ date }) => date >= since);
   candidates.sort((a, b) => b.date.localeCompare(a.date));
   const merged = new Map(
     [...(await external), ...candidates].map((item) => [item.id, item]),
   );
-  return [...merged.values()];
+  return [...merged.values()].map((article) => ({
+    ...article,
+    background: article.date ? backgroundNotes(article, relevant) : [],
+  }));
 }

@@ -165,7 +165,7 @@ async function writeAndVerify(sources, target, current) {
   const news = kind === "noticias";
   const model = news ? "agnes-3.0-flash" : "agnes-2.5-flash";
   const format = news
-    ? 'Las claves de la raíz son headline (titular de hasta 145 caracteres), intro (resumen de hasta 700), details (hechos confirmados, hasta 1000) y sections.'
+    ? 'Las claves de la raíz son headline (titular de hasta 130 caracteres), intro (resumen de hasta 500), details (hechos confirmados, hasta 750) y sections. La primera fuente contiene la novedad. Las demás son antecedentes: atribuye los datos a cada comunicado y usa el más reciente para el estado del beneficio.'
     : 'Las claves de la raíz son title (subtítulo de hasta 145 caracteres), who (a quién aplica, hasta 1000), steps (de 3 a 6 cadenas de hasta 650 caracteres) y sections.';
   const schema = news ? newsDraft : guideDraft;
   const prompt =
@@ -305,8 +305,12 @@ async function runNews(inventory) {
       )
     )
       continue;
+    const outcomes = await Promise.allSettled(entry.background.map(readNews));
+    const background = outcomes.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    );
     const { draft, reason } = await writeAndVerify(
-      [official],
+      [official, ...background],
       "Noticia de beneficio en Perú",
     );
     if (!draft) {
