@@ -2,6 +2,7 @@ import type { APIContext } from "astro";
 import { labelDate } from "../feed";
 import { siteUrl } from "../seo";
 import { getArticle, getGuide, getShareTarget } from "./database";
+import { newsSlides } from "./infographics";
 
 type Context = Pick<APIContext, "url" | "locals">;
 export type MediaKind = "n" | "g";
@@ -53,6 +54,7 @@ export async function getFlyer(context: Context, kind: MediaKind, code: string) 
       detail: summaryOf(news.details, 156),
       source: news.agency,
       image: illustration(news.agency + " " + news.headline),
+      slides: newsSlides(news),
     };
   }
 
@@ -67,6 +69,7 @@ export async function getFlyer(context: Context, kind: MediaKind, code: string) 
     detail: summaryOf(guide.who, 156),
     source: guide.agency,
     image: illustration(guide.category + " " + guide.agency + " " + guide.name),
+    slides: [],
   };
 }
 

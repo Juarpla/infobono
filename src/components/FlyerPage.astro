@@ -7,18 +7,28 @@ import { closingFlyer, type Flyer } from "../editorial/media";
 const { flyer } = Astro.props as { flyer: Flyer };
 const isNews = flyer.type === "Noticia";
 const contentLabel = isNews ? "la noticia" : "la guía";
+const heading = isNews ? "Infografías para TikTok" : "Flyer para TikTok";
 ---
 
-<Layout title={`Flyer · ${flyer.title}`} description={flyer.summary} noindex>
+<Layout title={`${isNews ? "Infografías" : "Flyer"} · ${flyer.title}`} description={flyer.summary} noindex>
   <main class="wrap flyer-page">
     <a class="link return" href={flyer.sharePath}>
       <ArrowLeft size={18} /> Volver a {contentLabel}
     </a>
     <div class="flyer-layout" data-flyer={JSON.stringify(flyer)}>
       <section class="flyer-controls" aria-labelledby="flyer-title">
-        <h1 id="flyer-title">Flyer para TikTok</h1>
+        <h1 id="flyer-title">{heading}</h1>
         <p class="story-title">{flyer.title}</p>
-        <p class="format">Imagen vertical PNG · {flyerWidth} × {flyerHeight} px</p>
+        <p class="format">PNG vertical · {flyerWidth} × {flyerHeight} px</p>
+        {flyer.slides.length > 0 && (
+          <div class="slide-picker" role="group" aria-label="Infografía para descargar">
+            {flyer.slides.map((slide, index) => (
+              <button type="button" data-slide={index} aria-pressed={index === 0} disabled>
+                <span>{index + 1}</span> {slide.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div class="flyer-actions">
           <a class="primary download-flyer" hidden>
             <Download size={20} /> Descargar PNG
@@ -32,7 +42,7 @@ const contentLabel = isNews ? "la noticia" : "la guía";
       <div class="flyer-preview" aria-busy="true">
         <div class="loading-preview" aria-hidden="true">
           <ImageDown size={28} />
-          <span>Preparando el flyer…</span>
+          <span>Preparando la imagen…</span>
         </div>
         <canvas
           width={flyerWidth}
@@ -43,7 +53,7 @@ const contentLabel = isNews ? "la noticia" : "la guía";
         ></canvas>
         <noscript>
           <style is:inline>.flyer-preview .loading-preview { display: none; }</style>
-          <p class="no-script">Activa JavaScript para ver y descargar el flyer.</p>
+          <p class="no-script">Activa JavaScript para ver y descargar la imagen.</p>
         </noscript>
       </div>
       <aside class="closing">
@@ -61,7 +71,8 @@ const contentLabel = isNews ? "la noticia" : "la guía";
 </Layout>
 
 <script>
-  import { drawFlyer } from "../editorial/draw-flyer";
+  import { drawFlyer, drawNewsSlide } from "../editorial/draw-flyer";
+  import type { NewsSlide } from "../editorial/infographics";
   import type { Flyer } from "../editorial/media";
 
   const page = document.querySelector<HTMLElement>("[data-flyer]");
@@ -73,30 +84,54 @@ const contentLabel = isNews ? "la noticia" : "la guía";
     const download = page.querySelector<HTMLAnchorElement>(".download-flyer")!;
     const share = page.querySelector<HTMLButtonElement>(".share-flyer")!;
     const status = page.querySelector<HTMLElement>(".flyer-status")!;
+    const choices = Array.from(page.querySelectorAll<HTMLButtonElement>("[data-slide]"));
+    const filenamePrefix = `infobono-${flyer.sharePath.slice(1).replace("/", "-")}`;
+    const image = new Image();
+    let objectUrl = "";
+    let version = 0;
 
-    async function prepare() {
+    function description(slide: NewsSlide) {
+      if (slide.kind === "schedule")
+        return [...slide.payments.map((item) => `${item.label}. ${item.amount}. ${item.date}`), slide.deadline].join(". ");
+      if (slide.kind === "results")
+        return [
+          `Cobros diarios: ${slide.daily.join(", ")}. Padrón: ${slide.total} personas`,
+          ...slide.regions.map(({ name, value }) => `${name}: ${value}`),
+        ].join(". ");
+      return slide.facts.map(({ label, text }) => `${label}. ${text}`).join(" ");
+    }
+
+    async function select(index: number) {
+      const request = ++version;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas no disponible");
-      const image = new Image();
-      image.src = flyer.image;
-      await Promise.all([
-        image.decode(),
-        document.fonts.load('800 90px "DM Sans Variable"', flyer.title).catch(() => []),
-      ]);
-      drawFlyer(ctx, flyer, image);
+      const slide = flyer.slides[index];
+      choices.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      status.textContent = "";
+      download.hidden = true;
+      share.hidden = true;
+      if (slide) {
+        drawNewsSlide(ctx, flyer, image, slide);
+        canvas.setAttribute("aria-label", `${slide.title}. ${description(slide)} Fuente ${flyer.source}. ${flyer.link}`);
+      } else {
+        drawFlyer(ctx, flyer, image);
+      }
       canvas.hidden = false;
       loading.hidden = true;
       preview.setAttribute("aria-busy", "false");
 
       const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+      if (request !== version) return;
       if (!png) throw new Error("PNG no disponible");
-      const filename = `infobono-${flyer.sharePath.slice(1).replace("/", "-")}.png`;
+      const filename = `${filenamePrefix}${slide ? "-" + (index + 1) : ""}.png`;
       const file = new File([png], filename, { type: "image/png" });
-      download.href = URL.createObjectURL(png);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(png);
+      download.href = objectUrl;
       download.download = filename;
       download.hidden = false;
 
-      const payload = { files: [file], title: flyer.title };
+      const payload = { files: [file], title: slide?.title ?? flyer.title };
       if (navigator.canShare?.(payload) && navigator.share) {
         share.hidden = false;
         share.onclick = async () => {
@@ -110,11 +145,23 @@ const contentLabel = isNews ? "la noticia" : "la guía";
       }
     }
 
-    prepare().catch(() => {
+    function failed() {
       preview.setAttribute("aria-busy", "false");
       loading.hidden = true;
       status.textContent = "No pudimos preparar el PNG. Recarga la página para volver a intentarlo.";
-    });
+    }
+
+    image.src = flyer.image;
+    Promise.all([
+      image.decode(),
+      document.fonts.load('800 90px "DM Sans Variable"', flyer.title).catch(() => []),
+    ]).then(() => {
+      choices.forEach((button, index) => {
+        button.disabled = false;
+        button.onclick = () => void select(index).catch(failed);
+      });
+      return select(0);
+    }).catch(failed);
   }
 </script>
 
@@ -155,6 +202,38 @@ const contentLabel = isNews ? "la noticia" : "la guía";
   .format {
     margin: 15px 0 21px;
     color: var(--muted);
+  }
+  .slide-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 20px;
+  }
+  .slide-picker button {
+    min-height: 48px;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: .87rem;
+    font-weight: 680;
+    line-height: 1.2;
+    text-align: left;
+  }
+  .slide-picker span {
+    display: grid;
+    flex: 0 0 22px;
+    place-items: center;
+    height: 22px;
+    background: #e8f2ed;
+    color: #064b3d;
+    border-radius: 5px;
+  }
+  .slide-picker button[aria-pressed="true"] {
+    border-color: #00725a;
+    background: #eef7f2;
+    color: #064b3d;
   }
   .flyer-actions {
     display: flex;
