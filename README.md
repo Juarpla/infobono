@@ -90,6 +90,6 @@ GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las
 
 Las noticias y guías se abren y se comparten con enlaces cortos como `/n/vxoq` y `/g/e3`. Los botones «Infografías para TikTok» y «Flyer para TikTok» añaden `/media` al enlace de la publicación. Las URLs largas también siguen disponibles y su sufijo `/media` redirige al destino correspondiente. Cada PNG vertical de 1080 × 1920 se genera a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
 
-Cada noticia ofrece cuatro infografías descargables de forma independiente. La portada acompaña el resumen con una ilustración. Las demás láminas presentan contexto, pasos o datos adicionales según el contenido de la noticia. Cuando hay series verificadas, como en el bono para pescadores de Produce, se muestran con gráficos. Las guías tienen un flyer individual.
+Cada noticia ofrece cuatro infografías descargables de forma independiente. El formato responde al contenido de cada lámina. Un cambio de fecha puede mostrarse como antes y después, un cronograma como línea de tiempo y una cifra destacada junto a su contexto. Las fechas o montos identificados en la noticia conservan la frase original. Los gráficos requieren cifras comparables. Las guías tienen un flyer individual.
 
 El archivo `public/media/infobono-cierre.png` sirve como última diapositiva. Se puede descargar desde cualquier página de flyer.

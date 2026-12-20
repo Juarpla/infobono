@@ -92,7 +92,10 @@ const heading = isNews ? "Infografías para TikTok" : "Flyer para TikTok";
 
     function description(slide: NewsSlide) {
       if (slide.kind === "schedule")
-        return [...slide.payments.map((item) => `${item.label}. ${item.amount}. ${item.date}`), slide.deadline].join(". ");
+        return [slide.caption, ...slide.events.map(({ label, value, text }) => `${label}. ${value}. ${text}`), slide.deadline?.value].filter(Boolean).join(". ");
+      if (slide.kind === "highlight") return `${slide.value}. ${slide.context}`;
+      if (slide.kind === "comparison")
+        return slide.items.map(({ label, value, text }) => `${label}. ${value}. ${text}`).join(". ");
       if (slide.kind === "results")
         return [
           `Cobros diarios: ${slide.daily.join(", ")}. Padrón: ${slide.total} personas`,

@@ -1,27 +1,35 @@
-export type Icon = "news" | "calendar" | "check" | "id" | "bank" | "info";
+export type Icon = "news" | "calendar" | "check" | "id" | "bank" | "info" | "phone" | "web";
 type Fact = { label: string; text: string; icon: Icon };
+type Heading = { label: string; title: string };
 type Standard = {
-  label: string;
-  title: string;
-  kind: "cover" | "context" | "steps" | "details";
+  kind: "cover" | "context" | "steps" | "eligibility" | "details";
   facts: Fact[];
-};
-type Schedule = {
-  label: string;
-  title: string;
+} & Heading;
+type Milestone = { label: string; value: string; text: string; icon?: Icon };
+type Schedule = Heading & {
   kind: "schedule";
-  payments: { label: string; amount: string; date: string }[];
-  deadline: string;
+  caption: string;
+  events: [Milestone, Milestone];
+  deadline?: { label: string; value: string };
 };
-type Results = {
-  label: string;
-  title: string;
+type Highlight = Heading & {
+  kind: "highlight";
+  value: string;
+  context: string;
+  icon: Icon;
+};
+type Comparison = Heading & {
+  kind: "comparison";
+  items: [Milestone, Milestone];
+  sequence?: true;
+};
+type Results = Heading & {
   kind: "results";
   total: number;
   daily: number[];
   regions: { name: string; value: number }[];
 };
-export type NewsSlide = Standard | Schedule | Results;
+export type NewsSlide = Standard | Schedule | Highlight | Comparison | Results;
 
 const sentences = new Intl.Segmenter("es", { granularity: "sentence" });
 
@@ -50,11 +58,12 @@ const fishermen: NewsSlide[] = [
     kind: "schedule",
     label: "Pagos y fechas",
     title: "Cuándo cobrar el bono",
-    payments: [
-      { label: "Primer pago", amount: "S/ 750", date: "Desde el 15 dic. 2026" },
-      { label: "Segundo pago", amount: "S/ 750", date: "Desde el 15 feb. 2027" },
+    caption: "Bono para pescadores artesanales",
+    events: [
+      { label: "Primer pago", value: "S/ 750", text: "Desde el 15 dic. 2026" },
+      { label: "Segundo pago", value: "S/ 750", text: "Desde el 15 feb. 2027" },
     ],
-    deadline: "Hasta el 31 mar. 2027",
+    deadline: { label: "Fecha límite para ambos pagos", value: "Hasta el 31 mar. 2027" },
   },
   {
     kind: "steps",
@@ -90,10 +99,114 @@ type Article = {
   sections: { heading: string; paragraphs: string[] }[];
 };
 
+// These data points are tied to the specific published notices, including their qualifiers.
+const editorialLeads: Record<string, Schedule | Comparison | Highlight> = {
+  "1488109": {
+    kind: "comparison", label: "Cambio de fecha", title: "Así cambió el pago de la ONP", sequence: true,
+    items: [
+      { label: "Fecha anterior", value: "15 dic. 2026", text: "Día que figuraba en el cronograma inicial." },
+      { label: "Nueva fecha", value: "18 dic. 2026", text: "Pago para pensionistas del Decreto Ley 18846." },
+    ],
+  },
+  "1485439": {
+    kind: "comparison", label: "Dos apoyos", title: "Bonos distintos ante El Niño",
+    items: [
+      { label: "Bono preventivo", value: "S/ 200", text: "Por adulto elegible, según las condiciones anunciadas por el Midis." },
+      { label: "Apoyo por daños", value: "S/ 500", text: "Por hogar con daños acreditados. El Midis anunció dos tramos." },
+    ],
+  },
+  "1482577": {
+    kind: "comparison", label: "Cómo se compone el pago", title: "Dos abonos en el operativo de Pensión 65",
+    items: [
+      { label: "Subvención regular", value: "S/ 350", text: "Pago bimestral del programa." },
+      { label: "Bono extraordinario", value: "S/ 350", text: "Pago único anunciado para ese operativo." },
+    ],
+  },
+  "1486876": {
+    kind: "schedule", label: "Fechas de visita", title: "Pago de pensiones a domicilio",
+    caption: "Operativo anunciado para Lima · diciembre de 2026",
+    events: [
+      { label: "Primera visita", value: "16 al 23 dic.", text: "Las fechas dependen del sector de Lima." },
+      { label: "Segunda visita", value: "24 al 29 dic.", text: "Para pensionistas que no fueron ubicados." },
+    ],
+  },
+  "1487706": {
+    kind: "schedule", label: "Fechas de la beca", title: "Resultados y aceptación de la beca",
+    caption: "Generación del Bicentenario · convocatoria extraordinaria 2026",
+    events: [
+      { label: "Resultados programados", value: "15 dic.", text: "Publicación de la lista de resultados." },
+      { label: "Aceptación", value: "16 al 21 dic.", text: "Los seleccionados deben aceptar en el Sibec." },
+    ],
+  },
+  "1485066": {
+    kind: "highlight", label: "Fecha anunciada", title: "Preselección de Beca 18",
+    value: "23 dic. 2026",
+    context: "Pronabec anunció ese día para publicar la lista de preseleccionados de la convocatoria 2027.",
+    icon: "calendar",
+  },
+  "1488758": {
+    kind: "highlight", label: "Monto mensual", title: "Qué cubre el bono de alquiler",
+    value: "S/ 500 al mes",
+    context: "El bono de arrendamiento por emergencias se otorga por un máximo de dos años. El acceso depende de la convocatoria.",
+    icon: "bank",
+  },
+  "1488255": {
+    kind: "comparison", label: "Canales de atención", title: "Cómo consultar con la ONP",
+    items: [
+      { label: "Canal telefónico", value: "Por teléfono", text: "La ONP mantiene atención telefónica para consultas durante una contingencia.", icon: "phone" },
+      { label: "Canal virtual", value: "Por internet", text: "Revisa las opciones virtuales de la ONP antes de ir al centro de Chiclayo.", icon: "web" },
+    ],
+  },
+  "1485169": {
+    kind: "highlight", label: "Pago autorizado", title: "Bono preventivo por El Niño",
+    value: "S/ 200",
+    context: "Pago único para adultos en pobreza o pobreza extrema que cumplan las condiciones de residencia y padrón.",
+    icon: "bank",
+  },
+};
+
+const months = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre";
+const dates = new RegExp(`\\b(?:entre el \\d{1,2} y el \\d{1,2}|(?:del )?\\d{1,2}(?: al \\d{1,2})?) de (?:${months})(?: de 20\\d{2})?\\b`, "gi");
+const dateChange = new RegExp(`\\b(?:pasó|movió|trasladó|postergó|reprogramó) del (\\d{1,2}) al (\\d{1,2}) de (${months})(?: de (20\\d{2}))?\\b`, "i");
+const amounts = /(?:(?:hasta|más de|menos de|cerca de)\s+)?S\/\s*\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*(?:\s+(?:millones|mil|mensuales))?/gi;
+
+function findLead(article: Article): Highlight | Comparison | undefined {
+  for (const sentence of excerpts(article.intro + " " + article.details)) {
+    // Keep the complete sentence alongside any big number, including its scope and conditions.
+    if (sentence.length > 155) continue;
+    const moved = sentence.match(dateChange);
+    if (moved) {
+      const [, previous, next, month, year] = moved;
+      const stamp = `${month.slice(0, 3)}.${year ? " " + year : ""}`;
+      return {
+        kind: "comparison",
+        label: "Cambio de fecha",
+        title: "Antes y después del cambio de fecha",
+        sequence: true,
+        items: [
+          { label: "Fecha anterior", value: `${previous} ${stamp}`, text: "Fecha indicada antes del cambio." },
+          { label: "Nueva fecha", value: `${next} ${stamp}`, text: sentence },
+        ],
+      };
+    }
+    const dateMatches = [...sentence.matchAll(dates)];
+    const moneyMatches = [...sentence.matchAll(amounts)];
+    if (dateMatches.length === 1 && /\b(?:desde|hasta|entre|empez|inici|public|cierr|program|termin)\w*/i.test(sentence)) {
+      const value = dateMatches[0][0].trim();
+      const period = /\b(?:al|entre)\b/i.test(value);
+      return { kind: "highlight", label: period ? "Periodo anunciado" : "Fecha clave", title: period ? "Periodo anunciado" : "La fecha clave", value, context: sentence, icon: "calendar" };
+    }
+    if (moneyMatches.length === 1 && /\b(?:pago|bono|subsidio|monto|subvenci|financi)\w*/i.test(sentence)) {
+      return { kind: "highlight", label: "Monto citado", title: "El monto en contexto", value: moneyMatches[0][0].trim(), context: sentence, icon: "bank" };
+    }
+  }
+}
+
 export function newsSlides(article: Article): NewsSlide[] {
   // The amounts, dates and series come from this specific December report.
   if (article.id === "1489994") return fishermen;
 
+  const lead = editorialLeads[article.id] ?? findLead(article);
   const take = (text: string) => compact(excerpts(text)[0] ?? text);
   const context: Fact = { label: "Qué debes saber", text: take(article.details), icon: "info" };
   const actions = excerpts([article.details, ...article.sections.flatMap(({ paragraphs }) => paragraphs)].join(" "))
@@ -105,6 +218,7 @@ export function newsSlides(article: Article): NewsSlide[] {
     icon: "check",
   }));
   const used = new Set([take(article.intro), take(article.details), ...actionFacts.map(({ text }) => compact(text))]);
+  if (lead?.kind === "highlight") used.add(compact(lead.context));
   const sectionFacts = article.sections.flatMap(({ heading, paragraphs }) => {
     const sentence = excerpts(paragraphs[0] ?? "").find((line) => !used.has(compact(line)));
     if (!sentence) return [];
@@ -112,33 +226,44 @@ export function newsSlides(article: Article): NewsSlide[] {
     used.add(text);
     return [{ label: compact(heading, 65), text, icon: "info" as const }];
   });
-  const considerations = sectionFacts.slice(1, 3);
-  const additional = sectionFacts.slice(3, 5);
+  const cover: Standard = {
+    kind: "cover",
+    label: "Resumen",
+    title: article.headline,
+    facts: [{ label: "Qué pasó", text: take(article.intro), icon: "news" }],
+  };
+  const contextFacts = lead ? [] : sectionFacts.slice(0, 1);
+  const second: NewsSlide = lead ?? {
+    kind: "context",
+    label: "Contexto",
+    title: contextFacts[0]?.label ?? "Lo esencial de la noticia",
+    facts: [context, ...contextFacts],
+  };
 
-  return [
-    {
-      kind: "cover",
-      label: "Resumen",
-      title: article.headline,
-      facts: [{ label: "Qué pasó", text: take(article.intro), icon: "news" }],
-    },
-    {
-      kind: "context",
-      label: "Lo esencial",
-      title: "Lo esencial de la noticia",
-      facts: [context, ...sectionFacts.slice(0, 1)],
-    },
-    {
-      kind: "steps",
-      label: actionFacts.length ? "Qué hacer" : "Qué tener en cuenta",
-      title: actionFacts.length ? "Qué puedes hacer" : "Qué tener en cuenta",
-      facts: actionFacts.length ? actionFacts : considerations.length ? considerations : [context],
-    },
-    {
-      kind: "details",
-      label: "Más detalles",
-      title: "Más detalles de la noticia",
-      facts: additional.length ? additional : [context],
-    },
-  ];
+  const remaining = sectionFacts.slice(contextFacts.length);
+  const eligibility = remaining.filter(({ label }) =>
+    /a qui[eé]n|qui[eé]nes|requisitos?|elegib|condiciones|padr[oó]n|a qui[eé]n aplica/i.test(label),
+  );
+  const prefersEligibility = /a qui[eé]n|qui[eé]nes|requisitos?|elegib|condiciones/i.test(article.headline);
+  const useEligibility = eligibility.length > 0 && (prefersEligibility || !actionFacts.length);
+  const thirdFacts = useEligibility
+    ? eligibility.slice(0, 2)
+    : actionFacts.length ? actionFacts : remaining.slice(0, 2);
+  const third: Standard = {
+    kind: useEligibility ? "eligibility" : "steps",
+    label: useEligibility ? "A quién aplica" : actionFacts.length ? "Qué hacer" : "Puntos clave",
+    title: useEligibility ? "Quiénes deben revisarlo" : actionFacts.length ? "Qué puedes hacer" : "Qué tener en cuenta",
+    facts: thirdFacts.length ? thirdFacts : [context],
+  };
+  const additional = remaining.filter((fact) => !thirdFacts.includes(fact)).slice(0, 2);
+  const fourth: Standard = {
+    kind: "details",
+    label: "Más detalles",
+    title: additional[0]?.label ?? "Información adicional",
+    facts: additional.length ? additional : [context],
+  };
+
+  return lead?.kind === "comparison" && lead.sequence
+    ? [second, cover, third, fourth]
+    : [cover, second, third, fourth];
 }
