@@ -67,4 +67,10 @@ export function guideFlyer(code: string, guide: GuideContent) {
   };
 }
 
-export type Flyer = ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer>;
+export type Flyer = (ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer>) & { photoIllustrative?: boolean };
+
+export function editorialCover(flyer: Flyer): Flyer {
+  if (flyer.sharePath === "/n/vw8d")
+    return { ...flyer, photo: "", image: "/media/onp-calendario.webp" };
+  return flyer;
+}

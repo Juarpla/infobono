@@ -224,6 +224,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
     align-items: start;
   }
   .flyer-controls {
+    container-type: inline-size;
     grid-column: 2;
     grid-row: 1;
     padding-block: 20px 28px;
@@ -292,8 +293,26 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
     text-align: center;
     font-size: .72rem;
   }
-  .slide-label {
-    overflow-wrap: anywhere;
+  @container (max-width: 360px) {
+    .slide-picker button {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 8px;
+    }
+    .slide-thumb {
+      flex: none;
+    }
+  }
+  @container (max-width: 244px) {
+    .slide-picker {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .slide-picker button {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
   }
   .slide-picker button[aria-pressed="true"] {
     border-color: #00725a;

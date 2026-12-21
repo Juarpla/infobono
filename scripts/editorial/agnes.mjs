@@ -1,4 +1,4 @@
-export async function agnes(system, data, maxTokens, model = "agnes-2.5-flash") {
+export async function agnes(system, data, maxTokens, model = "agnes-2.5-flash", image) {
   const key = process.env.AGNES_API_KEY;
   if (!key) throw new Error("Falta AGNES_API_KEY.");
   const response = await fetch(
@@ -13,7 +13,12 @@ export async function agnes(system, data, maxTokens, model = "agnes-2.5-flash") 
         model,
         messages: [
           { role: "system", content: system },
-          { role: "user", content: JSON.stringify(data) },
+          {
+            role: "user",
+            content: image
+              ? [{ type: "text", text: JSON.stringify(data) }, { type: "image_url", image_url: { url: image } }]
+              : JSON.stringify(data),
+          },
         ],
         max_tokens: maxTokens,
         response_format: { type: "json_object" },

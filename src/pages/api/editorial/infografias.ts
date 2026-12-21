@@ -1,11 +1,22 @@
 import type { APIRoute } from "astro";
 import { editorialIdentity } from "../../../editorial/editorial-auth";
 import { applyFlyerSelection } from "../../../editorial/flyer-brief";
-import { loadFlyerBriefs, pendingFlyers, storeFlyer } from "../../../editorial/flyer-store";
+import { loadFlyerBriefs, pendingFlyers, storeFlyer, type CoverDecision } from "../../../editorial/flyer-store";
 import { limaDay } from "../../../feed";
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function validatedCover(input: unknown): CoverDecision | null {
+  if (!input || typeof input !== "object") return null;
+  const { mode, artwork } = input as { mode?: unknown; artwork?: unknown };
+  if (mode === "official" || mode === "thematic") return artwork === undefined ? { mode } : null;
+  if (mode !== "illustration" || typeof artwork !== "string" || artwork.length < 24 ||
+    artwork.length > 180000 || artwork.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(artwork))
+    return null;
+  const signature = atob(artwork.slice(0, 16));
+  return signature.startsWith("RIFF") && signature.endsWith("WEBP") ? { mode, artwork } : null;
 }
 
 export const GET: APIRoute = async ({ request, url }) => {
@@ -22,10 +33,10 @@ export const POST: APIRoute = async ({ request }) => {
   if (!request.headers.get("Content-Type")?.startsWith("application/json"))
     return json({ error: "Se requiere JSON" }, 415);
 
-  let body: { path?: unknown; revision?: unknown; selection?: unknown };
+  let body: { path?: unknown; revision?: unknown; selection?: unknown; cover?: unknown };
   try {
     const raw = await request.text();
-    if (raw.length > 1200) return json({ error: "Cuerpo demasiado largo" }, 413);
+    if (raw.length > 182000) return json({ error: "Cuerpo demasiado largo" }, 413);
     body = JSON.parse(raw);
     if (!body || typeof body !== "object") return json({ error: "JSON incorrecto" }, 400);
   } catch {
@@ -36,6 +47,9 @@ export const POST: APIRoute = async ({ request }) => {
   const kind = match[1] === "g" ? "g" : "n";
   if (identity !== "infografias" && identity !== (kind === "g" ? "guias" : "noticias"))
     return json({ error: "No autorizado" }, 401);
+  const cover = validatedCover(body.cover);
+  if (body.cover !== undefined && (!cover || kind !== "n"))
+    return json({ error: "Portada inválida" }, 422);
 
   const [brief] = await loadFlyerBriefs(kind, limaDay(), match[2]);
   if (!brief || brief.revision !== body.revision)
@@ -46,6 +60,6 @@ export const POST: APIRoute = async ({ request }) => {
   } catch {
     return json({ error: "Selección de láminas inválida" }, 422);
   }
-  await storeFlyer(brief, flyer);
+  await storeFlyer(brief, flyer, cover ?? undefined);
   return json({ path: flyer.sharePath + "/media", slides: flyer.slides.length });
 };

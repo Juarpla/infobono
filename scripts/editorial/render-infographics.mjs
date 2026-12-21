@@ -9,7 +9,7 @@ const fontPath = "node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-
 const displayFontPath = "node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2";
 const dataUrl = (data, type) => `data:${type};base64,${Buffer.from(data).toString("base64")}`;
 
-export async function renderInfographics(flyer, directory) {
+export async function renderInfographics(flyer, directory, preparedPhoto) {
   if (flyer.slides.length !== 4 || new Set(flyer.slides.map(({ kind }) => kind)).size !== 4)
     throw new Error("Cada publicación necesita cuatro formatos de infografía distintos.");
 
@@ -18,7 +18,7 @@ export async function renderInfographics(flyer, directory) {
     readFile(new URL("public" + flyer.image, root)),
     readFile(new URL(fontPath, root)),
     readFile(new URL(displayFontPath, root)),
-    getFlyerPhoto(flyer.photo),
+    preparedPhoto === undefined ? getFlyerPhoto(flyer.photo) : preparedPhoto,
   ]);
 
   const browser = await chromium.launch();

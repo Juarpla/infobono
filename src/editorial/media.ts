@@ -1,7 +1,7 @@
 import type { APIContext } from "astro";
 import { getArticle, getGuide, getShareTarget } from "./database";
 import { buildFlyerBrief } from "./flyer-brief";
-import { storedFlyer } from "./flyer-store";
+import { publishedCover, storedFlyer } from "./flyer-store";
 import type { MediaKind } from "./flyer-content";
 
 export type { Flyer } from "./flyer-content";
@@ -14,7 +14,7 @@ export async function getFlyer(context: Pick<APIContext, "url" | "locals">, kind
 
   if (kind === "n") {
     const news = await getArticle(context, path);
-    return news ? storedFlyer(await buildFlyerBrief("n", code, news)) : null;
+    return news ? publishedCover(await storedFlyer(await buildFlyerBrief("n", code, news))) : null;
   }
   const guide = await getGuide(context, path.split("/")[2]);
   return guide ? storedFlyer(await buildFlyerBrief("g", code, guide)) : null;

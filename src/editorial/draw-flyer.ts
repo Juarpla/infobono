@@ -225,11 +225,20 @@ function detailList(ctx: Canvas, facts: Facts, theme: Theme, y: number) {
 }
 
 function highlight(ctx: Canvas, slide: Extract<NewsSlide, { kind: "highlight" }>, theme: Theme, y: number) {
+  const monthly = /^(.*?)\s+(al mes|por mes|mensuales?)$/iu.exec(slide.value);
+  const bandBottom = Math.min(y + 370, 1012);
+  const valueTop = y + 105;
+  const valueHeight = bandBottom - valueTop - (monthly ? 93 : 38);
   ctx.fillStyle = theme.bright;
-  ctx.fillRect(0, y, flyerWidth, 391);
+  ctx.fillRect(0, y, flyerWidth, bandBottom - y);
   glyph(ctx, slide.icon, left, y + 32, 3.2, theme.dark);
-  const value = paragraph(ctx, slide.value, left, y + 114, width, 140, 2, 770, theme.dark, serif, 64);
-  paragraph(ctx, slide.context, left, Math.max(y + 430, value + 74), width, 46, 5, 590, theme.dark, sans, 35);
+  const valueBottom = paragraph(ctx, monthly?.[1] ?? slide.value, left, valueTop, width,
+    135, monthly ? 1 : 2, 770, theme.dark, serif, 48, valueHeight);
+  if (monthly) {
+    paragraph(ctx, monthly[2], left, valueBottom + 9, width, 50, 1, 750, theme.dark);
+  }
+  const contextTop = bandBottom + 34;
+  paragraph(ctx, slide.context, left, contextTop, width, 46, 6, 590, theme.dark, sans, 33, 1260 - contextTop);
 }
 
 function schedule(ctx: Canvas, slide: Extract<NewsSlide, { kind: "schedule" }>, theme: Theme, y: number) {
@@ -323,7 +332,7 @@ export function drawInfographic(
   ctx.fillRect(0, 0, flyerWidth, flyerHeight);
   masthead(ctx, flyer.slides.indexOf(slide), theme, dark);
   if (slide.kind === "cover") {
-    if (flyer.type === "Noticia") newsCover(ctx, slide, photo ?? image, theme, Boolean(photo));
+    if (flyer.type === "Noticia") newsCover(ctx, slide, photo ?? image, theme, Boolean(photo) && !flyer.photoIllustrative);
     else guideCover(ctx, slide, image, theme);
   } else {
     const end = headline(ctx, slide.title, theme, dark);

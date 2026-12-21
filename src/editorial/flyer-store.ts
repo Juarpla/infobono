@@ -1,15 +1,16 @@
 import { env } from "cloudflare:workers";
 import schema from "../../migrations/0003_infographics.sql?raw";
+import coverSchema from "../../migrations/0004_infographic_covers.sql?raw";
 import { buildFlyerBrief, type FlyerBrief, type GuideFlyerSource, type NewsFlyerSource } from "./flyer-brief";
-import type { Flyer, MediaKind } from "./flyer-content";
+import { editorialCover, type Flyer, type MediaKind } from "./flyer-content";
 import { firstNewsDay } from "./news-window.mjs";
 
 type NewsRow = Omit<NewsFlyerSource, "sections"> & { share_code: string; sections: string };
 type GuideRow = Omit<GuideFlyerSource, "sections" | "steps"> & { share_code: string; sections: string; steps: string };
 type Stored = { revision: string; slides: string };
 
-function missingTable(error: unknown) {
-  return String(error).includes("no such table: infographic_plans");
+function missingTable(error: unknown, table = "infographic_plans") {
+  return String(error).includes("no such table: " + table);
 }
 
 export async function loadFlyerBriefs(kind: MediaKind, today: string, code?: string) {
@@ -54,18 +55,49 @@ export async function pendingFlyers(briefs: FlyerBrief[]) {
   }
 }
 
-export async function storeFlyer(brief: FlyerBrief, flyer: Flyer) {
-  const write = () => env.DB.prepare(
+export type CoverDecision = { mode: "official" | "illustration" | "thematic"; artwork?: string };
+
+export async function publishedCover(flyer: Flyer): Promise<Flyer> {
+  const editorial = editorialCover(flyer);
+  if (editorial !== flyer) return editorial;
+  try {
+    const mode = await env.DB.prepare("SELECT mode FROM infographic_covers WHERE share_path = ? AND source = ?")
+      .bind(flyer.sharePath, flyer.photo).first<string>("mode");
+    if (mode === "illustration") return { ...flyer, photo: flyer.sharePath + "/foto", photoIllustrative: true };
+    if (mode === "thematic") return { ...flyer, photo: "" };
+  } catch (error) {
+    if (!missingTable(error, "infographic_covers")) throw error;
+  }
+  return flyer;
+}
+
+export async function coverImage(path: string) {
+  const artwork = await env.DB.prepare(
+    "SELECT artwork FROM infographic_covers WHERE share_path = ? AND mode = 'illustration'",
+  ).bind(path).first<string>("artwork");
+  if (!artwork) return null;
+  return new Blob([Uint8Array.from(atob(artwork), (byte) => byte.charCodeAt(0))], { type: "image/webp" });
+}
+
+export async function storeFlyer(brief: FlyerBrief, flyer: Flyer, cover?: CoverDecision) {
+  const plan = env.DB.prepare(
     `INSERT INTO infographic_plans (share_path, revision, slides, generated_at)
      VALUES (?, ?, ?, ?)
      ON CONFLICT(share_path) DO UPDATE SET revision = excluded.revision,
        slides = excluded.slides, generated_at = excluded.generated_at`,
-  ).bind(flyer.sharePath, brief.revision, JSON.stringify(flyer.slides), new Date().toISOString()).run();
+  ).bind(flyer.sharePath, brief.revision, JSON.stringify(flyer.slides), new Date().toISOString());
+  const image = cover && env.DB.prepare(
+    `INSERT INTO infographic_covers (share_path, source, mode, artwork)
+     VALUES (?, ?, ?, ?) ON CONFLICT(share_path) DO UPDATE SET source = excluded.source,
+       mode = excluded.mode, artwork = excluded.artwork`,
+  ).bind(flyer.sharePath, brief.flyer.photo, cover.mode, cover.artwork ?? null);
+  const write = () => image ? env.DB.batch([plan, image]) : plan.run();
   try {
     await write();
   } catch (error) {
-    if (!missingTable(error)) throw error;
+    if (!missingTable(error) && !missingTable(error, "infographic_covers")) throw error;
     await env.DB.prepare(schema).run();
+    if (image) await env.DB.prepare(coverSchema).run();
     await write();
   }
 }

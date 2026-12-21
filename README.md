@@ -48,6 +48,7 @@ Para cargar el catálogo inicial en una instancia local de D1, prepara y aplica 
 editorial_migrations="$(mktemp -d)"
 cp migrations/0001_editorial.sql "$editorial_migrations/"
 cp migrations/0003_infographics.sql "$editorial_migrations/"
+cp migrations/0004_infographic_covers.sql "$editorial_migrations/"
 node scripts/editorial-seed.mjs > "$editorial_migrations/0002_contenido_inicial.sql"
 npx cf d1 migrations apply 025622dc-02f4-4c5b-9b03-ade76f7ec8c4 --dir "$editorial_migrations" --local
 ```
@@ -93,7 +94,7 @@ GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las
 
 Las noticias y guías se abren y se comparten con enlaces cortos como `/n/vxoq` y `/g/e3`. El botón «Infografías para TikTok» añade `/media` al enlace de la publicación. Las URLs largas también siguen disponibles y su sufijo `/media` redirige al destino correspondiente. Cada PNG vertical de 1080 × 1920 se genera a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
 
-Cada noticia y guía ofrece cuatro infografías descargables con miniaturas para elegir. La portada de una noticia usa la fotografía del comunicado cuando está disponible. La composición responde al contenido de cada lámina, por ejemplo con una comparación de fechas, una línea de tiempo, un gráfico de cobros o una ruta de trámites. Las guías incluyen requisitos y pasos, y destacan los montos cuando el propio subtítulo de la guía los indica.
+Cada noticia y guía ofrece cuatro infografías descargables con miniaturas para elegir. En las noticias, Agnes revisa si la foto oficial aporta una escena pertinente. Si la imagen es un cartel, un logo o un aviso dominado por texto, se genera una ilustración específica y se identifica como ilustrativa. Si el generador no está disponible, se usa el arte temático del sitio. La composición responde al contenido de cada lámina, por ejemplo con una comparación de fechas, una línea de tiempo, un gráfico de cobros o una ruta de trámites. Las guías incluyen requisitos y pasos, y destacan los montos cuando el propio subtítulo de la guía los indica.
 
 Los dos workflows editoriales y «Regenerar infografías» instalan Impeccable. Agnes elige cuatro composiciones a partir del contenido aprobado y revisa la serie en una segunda pasada. Puede corregir la selección en hasta tres intentos. Chromium comprueba que el texto está completo, sin superposiciones y dentro de la zona segura. Los PNG quedan en **Artifacts**.
 
