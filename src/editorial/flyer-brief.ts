@@ -39,6 +39,41 @@ function options(flyer: Flyer, sections: NewsFlyerSource["sections"]) {
   });
 }
 
+function refinements(groups: ReturnType<typeof options>) {
+  return groups.map((group, index) => {
+    const base = group[0].slide;
+    const extra: NewsSlide[] = [];
+    if (base.kind === "steps" && base.facts.length === 3) {
+      for (const omit of base.facts.keys()) {
+        const facts = base.facts.filter((_, position) => omit !== position)
+          .map((fact, position) => ({ ...fact, label: /^Paso \d+$/.test(fact.label) ? "Paso " + (position + 1) : fact.label }));
+        extra.push({ ...base, facts });
+      }
+    }
+    if (base.kind === "eligibility" || base.kind === "details" || base.kind === "context") {
+      const unique = new Map<string, (typeof base.facts)[number]>();
+      for (const { slide } of group) {
+        if ("facts" in slide) for (const fact of slide.facts) unique.set(fact.text, fact);
+      }
+      unique.forEach((fact) => {
+        const alwaysKeepAudience = base.kind === "eligibility" && /beneficiarios/i.test(base.facts[0]?.label ?? "");
+        if (!alwaysKeepAudience || fact.text === base.facts[0]?.text)
+          extra.push({ ...base, facts: [fact] });
+      });
+    }
+    const existing = new Set(group.map(({ slide }) => JSON.stringify(slide)));
+    return [...group, ...extra.filter((slide) => {
+      const key = JSON.stringify(slide);
+      if (existing.has(key)) return false;
+      existing.add(key);
+      return true;
+    }).map((slide, offset) => ({
+      id: String(index + 1) + String.fromCharCode(97 + group.length + offset),
+      slide,
+    }))];
+  });
+}
+
 export async function buildFlyerBrief(kind: "n", code: string, source: NewsFlyerSource): Promise<FlyerBrief>;
 export async function buildFlyerBrief(kind: "g", code: string, source: GuideFlyerSource): Promise<FlyerBrief>;
 export async function buildFlyerBrief(kind: MediaKind, code: string, source: NewsFlyerSource | GuideFlyerSource): Promise<FlyerBrief> {
@@ -47,7 +82,7 @@ export async function buildFlyerBrief(kind: MediaKind, code: string, source: New
   const serialized = JSON.stringify([flyer, groups]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
   const revision = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return { flyer, groups, revision };
+  return { flyer, groups: refinements(groups), revision };
 }
 
 export type FlyerBrief = { flyer: Flyer; groups: ReturnType<typeof options>; revision: string };
