@@ -4,6 +4,7 @@ type Heading = { label: string; title: string };
 type Standard = {
   kind: "cover" | "context" | "steps" | "eligibility" | "details";
   facts: Fact[];
+  coverMode?: "title-first" | "image-first";
 } & Heading;
 type Milestone = { label: string; value: string; text: string; icon?: Icon };
 type Schedule = Heading & {
@@ -237,7 +238,7 @@ function findLead(article: Article): Highlight | Comparison | undefined {
 const audienceHeading = /a qui[eé]n|qui[eé]nes|requisitos?|elegib|condiciones|padr[oó]n|postulantes/i;
 const practicalHeading = /plazo|fecha|consult|comprob|error|document|d[oó]nde|paso|evit|antes|revis/i;
 
-function sectionFacts(
+export function sectionFacts(
   sections: Article["sections"],
   used: Set<string>,
 ): Fact[] {

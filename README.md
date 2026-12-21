@@ -47,6 +47,7 @@ Para cargar el catálogo inicial en una instancia local de D1, prepara y aplica 
 ```sh
 editorial_migrations="$(mktemp -d)"
 cp migrations/0001_editorial.sql "$editorial_migrations/"
+cp migrations/0003_infographics.sql "$editorial_migrations/"
 node scripts/editorial-seed.mjs > "$editorial_migrations/0002_contenido_inicial.sql"
 npx cf d1 migrations apply 025622dc-02f4-4c5b-9b03-ade76f7ec8c4 --dir "$editorial_migrations" --local
 ```
@@ -84,6 +85,8 @@ Al habilitar anuncios, conserva la separación y usa bloques manuales identifica
 
 Cada ejecución puede publicar hasta una pieza tras verificar el comunicado original, la extensión y las cifras, y pasar una segunda revisión con Agnes. Las publicaciones pasan a D1. Los resultados descartados y el motivo se pueden consultar en el resumen de GitHub Actions. La ejecución manual usa modo de simulación por defecto y permite habilitar la publicación.
 
+La publicación de noticias admite los últimos 15 días calendario, incluido el día actual en Lima. Esa misma ventana se aplica al regenerar sus láminas. Las noticias anteriores siguen disponibles en el archivo. El workflow de guías usa 30 días desde la última revisión para volver a trabajar el texto de una guía existente; el catálogo completo de guías se puede regenerar sin ese plazo.
+
 GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las dos tareas mediante OpenID Connect, vinculado al ID del repositorio, el archivo del workflow y la rama `main`. Los tokens de servicios externos se mantienen fuera del sitio público. En repositorios públicos, GitHub puede desactivar las programaciones tras 60 días sin actividad. [Documentación de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
 ## Infografías para TikTok
@@ -92,6 +95,8 @@ Las noticias y guías se abren y se comparten con enlaces cortos como `/n/vxoq` 
 
 Cada noticia y guía ofrece cuatro infografías descargables con miniaturas para elegir. La portada de una noticia usa la fotografía del comunicado cuando está disponible. La composición responde al contenido de cada lámina, por ejemplo con una comparación de fechas, una línea de tiempo, un gráfico de cobros o una ruta de trámites. Las guías incluyen requisitos y pasos, y destacan los montos cuando el propio subtítulo de la guía los indica.
 
-Los dos workflows editoriales instalan el skill Impeccable. El texto aprobado por la revisión editorial alimenta un renderizador compartido con la web. Antes de publicar, el workflow comprueba que el texto de las cuatro láminas cabe en la zona segura y deja los PNG en **Artifacts**. En `/media`, «Mostrar zona segura» activa una guía sobre la vista previa para revisar el espacio reservado a la interfaz de TikTok.
+Los dos workflows editoriales y «Regenerar infografías» instalan Impeccable. Agnes elige cuatro composiciones a partir del contenido aprobado y revisa la serie en una segunda pasada. Puede corregir la selección en hasta tres intentos. Chromium comprueba que el texto está completo, sin superposiciones y dentro de la zona segura. Los PNG quedan en **Artifacts**.
+
+El workflow manual «Regenerar infografías» procesa todas las guías y las noticias de los últimos 15 días, o un catálogo por separado. La opción de publicación guarda las selecciones aprobadas en D1 y las muestra en `/media`. Si una pieza no supera la revisión, conserva sus láminas disponibles y puede reintentarse con «Procesar solo contenidos que todavía necesitan láminas». En `/media`, «Mostrar zona segura» dibuja la guía de TikTok sobre la vista previa.
 
 El archivo `public/media/infobono-cierre.png` es la última diapositiva y muestra una vista imaginada de Lima al atardecer. Se puede descargar desde cualquier página de infografías.

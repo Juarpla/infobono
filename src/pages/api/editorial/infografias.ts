@@ -1,0 +1,51 @@
+import type { APIRoute } from "astro";
+import { editorialIdentity } from "../../../editorial/editorial-auth";
+import { applyFlyerSelection } from "../../../editorial/flyer-brief";
+import { loadFlyerBriefs, pendingFlyers, storeFlyer } from "../../../editorial/flyer-store";
+import { limaDay } from "../../../feed";
+
+function json(body: unknown, status = 200) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export const GET: APIRoute = async ({ request, url }) => {
+  if ((await editorialIdentity(request)) !== "infografias") return json({ error: "No autorizado" }, 401);
+  const scope = url.searchParams.get("tipo");
+  if (scope !== "n" && scope !== "g") return json({ error: "Tipo inválido" }, 422);
+  const briefs = await loadFlyerBriefs(scope, limaDay());
+  return json(url.searchParams.get("pendientes") === "true" ? await pendingFlyers(briefs) : briefs);
+};
+
+export const POST: APIRoute = async ({ request }) => {
+  const identity = await editorialIdentity(request);
+  if (!identity) return json({ error: "No autorizado" }, 401);
+  if (!request.headers.get("Content-Type")?.startsWith("application/json"))
+    return json({ error: "Se requiere JSON" }, 415);
+
+  let body: { path?: unknown; revision?: unknown; selection?: unknown };
+  try {
+    const raw = await request.text();
+    if (raw.length > 1200) return json({ error: "Cuerpo demasiado largo" }, 413);
+    body = JSON.parse(raw);
+    if (!body || typeof body !== "object") return json({ error: "JSON incorrecto" }, 400);
+  } catch {
+    return json({ error: "JSON incorrecto" }, 400);
+  }
+  const match = typeof body.path === "string" && /^\/([gn])\/([a-z0-9]{1,12})$/.exec(body.path);
+  if (!match || typeof body.revision !== "string") return json({ error: "Identificador inválido" }, 422);
+  const kind = match[1] === "g" ? "g" : "n";
+  if (identity !== "infografias" && identity !== (kind === "g" ? "guias" : "noticias"))
+    return json({ error: "No autorizado" }, 401);
+
+  const [brief] = await loadFlyerBriefs(kind, limaDay(), match[2]);
+  if (!brief || brief.revision !== body.revision)
+    return json({ error: "La publicación cambió o está fuera de la ventana editorial" }, 409);
+  let flyer;
+  try {
+    flyer = applyFlyerSelection(brief, body.selection);
+  } catch {
+    return json({ error: "Selección de láminas inválida" }, 422);
+  }
+  await storeFlyer(brief, flyer);
+  return json({ path: flyer.sharePath + "/media", slides: flyer.slides.length });
+};

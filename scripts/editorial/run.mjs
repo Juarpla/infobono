@@ -1,13 +1,13 @@
 import { appendFile } from "node:fs/promises";
 import { limaDay } from "../../src/feed.ts";
-import { guideFlyer, newsFlyer } from "../../src/editorial/flyer-content.ts";
+import { buildFlyerBrief } from "../../src/editorial/flyer-brief.ts";
+import { isRecentNews, newsWindowMs } from "../../src/editorial/news-window.mjs";
 import {
   bodyParagraphs,
   guideDraft,
   guideTopics,
   meetsEditorialLength,
   newsDraft,
-  publicationAudience,
   wordCount,
 } from "../../src/editorial/publication.mjs";
 import {
@@ -16,7 +16,9 @@ import {
   readNews,
   readOfficial,
 } from "./sources.mjs";
-import { renderInfographics } from "./render-infographics.mjs";
+import { agnes } from "./agnes.mjs";
+import { editorialRequest } from "./editorial-api.mjs";
+import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
 
 const kind = process.argv[2];
 const publish = process.argv.includes("--publish");
@@ -28,83 +30,10 @@ const summary = [
   `## ${title} · ${today}`,
   publish ? "Modo publicación." : "Simulación.",
 ];
-const endpoint = publicationAudience + "/" + kind;
 const infographicOutput = process.env.INFOBONO_FLYER_OUTPUT;
 
-async function editorialApi(body, id) {
-  const requestUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
-  requestUrl.searchParams.set("audience", publicationAudience);
-  const identity = await fetch(requestUrl, {
-    headers: {
-      Authorization: "Bearer " + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
-    },
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!identity.ok) throw new Error(`GitHub OIDC HTTP ${identity.status}.`);
-  const { value } = await identity.json();
-  const route = new URL(endpoint);
-  if (id) route.searchParams.set("id", id);
-  const response = await fetch(route, {
-    method: body ? "POST" : "GET",
-    headers: {
-      Authorization: "Bearer " + value,
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok)
-    throw new Error(`Publicación en Infobono HTTP ${response.status}.`);
-  return response.json();
-}
-
-async function agnes(system, data, maxTokens, model = "agnes-2.5-flash") {
-  const key = process.env.AGNES_API_KEY;
-  if (!key) throw new Error("Falta AGNES_API_KEY.");
-  const response = await fetch(
-    "https://apihub.agnes-ai.com/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + key,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: JSON.stringify(data) },
-        ],
-        max_tokens: maxTokens,
-        response_format: { type: "json_object" },
-        temperature: 0.15,
-      }),
-      redirect: "error",
-      signal: AbortSignal.timeout(100000),
-    },
-  );
-  if (!response.ok) throw new Error(`Agnes HTTP ${response.status}.`);
-  const result = await response.json();
-  const choice = result.choices?.[0];
-  if (choice?.finish_reason === "length") {
-    console.warn("Agnes alcanzó el límite de generación.");
-    return null;
-  }
-  const content = choice?.message?.content;
-  if (typeof content !== "string") throw new Error("Agnes no devolvió texto.");
-  try {
-    return JSON.parse(
-      content
-        .trim()
-        .replace(/^\x60\x60\x60(?:json)?\s*/i, "")
-        .replace(/\s*\x60\x60\x60$/, ""),
-    );
-  } catch {
-    console.warn("Agnes devolvió JSON incompleto o inválido.");
-    return null;
-  }
+function editorialApi(body, id) {
+  return editorialRequest(kind, { body, params: id ? { id } : {} });
 }
 
 const editorialRules = `Trabajas para Infobono, sitio independiente sobre beneficios en Perú.
@@ -282,7 +211,7 @@ async function runNews(inventory) {
         (item) =>
           item.title &&
           date &&
-          Math.abs(Date.parse(item.date) - Date.parse(date)) <= 10 * 86400000 &&
+          Math.abs(Date.parse(item.date) - Date.parse(date)) <= newsWindowMs &&
           nearDuplicate(title, item.title),
       ),
   );
@@ -298,13 +227,12 @@ async function runNews(inventory) {
       continue;
     }
     if (
-      official.date > today ||
-      Date.parse(today) - Date.parse(official.date) > 10 * 86400000 ||
+      !isRecentNews(official.date, today) ||
       inventory.some(
         (item) =>
           item.title &&
           Math.abs(Date.parse(item.date) - Date.parse(official.date)) <=
-            10 * 86400000 &&
+            newsWindowMs &&
           nearDuplicate(official.title, item.title),
       )
     )
@@ -321,16 +249,17 @@ async function runNews(inventory) {
       summary.push(`- [Fuente candidata](${official.url}) · ${reason}.`);
       continue;
     }
+    let media;
     if (infographicOutput) {
-      const flyer = newsFlyer(Number(entry.id).toString(36), {
+      const brief = await buildFlyerBrief("n", Number(entry.id).toString(36), {
         ...draft,
         id: entry.id,
         date: official.date,
         agency: official.agency,
         image: official.image,
       });
-      await renderInfographics(flyer, infographicOutput);
-      summary.push(`4 infografías listas para [esta noticia](https://${flyer.link}/media).`);
+      media = await prepareFlyer(brief, infographicOutput);
+      summary.push(`4 infografías validadas con Agnes para ${brief.flyer.title}.`);
     }
     const output = publish
       ? await editorialApi({
@@ -342,6 +271,7 @@ async function runNews(inventory) {
           agency: official.agency,
         })
       : { path: entry.path, changed: false };
+    if (output.changed && media) await publishFlyer(media);
     summary.push(
       `- ${publish ? (output.changed ? "Publicada" : "Ya registrada") : "Validada en simulación"} · [${draft.headline}](${publish && output.changed ? "https://infobono.com" + output.path : official.url}) · ${wordCount(draft)} palabras.`,
     );
@@ -392,20 +322,22 @@ async function runGuides(inventory) {
       summary.push(`- ${topic.name} · ${reason}.`);
       continue;
     }
+    let media;
     if (infographicOutput) {
-      const flyer = guideFlyer(guide?.share_code ?? topic.shareCode, {
+      const brief = await buildFlyerBrief("g", guide?.share_code ?? topic.shareCode, {
         ...draft,
         name: topic.name,
         agency: topic.agency,
         category: topic.category,
         reviewed: today,
       });
-      await renderInfographics(flyer, infographicOutput);
-      summary.push(`4 infografías listas para [esta guía](https://${flyer.link}/media).`);
+      media = await prepareFlyer(brief, infographicOutput);
+      summary.push(`4 infografías validadas con Agnes para ${brief.flyer.title}.`);
     }
     const output = publish
       ? await editorialApi({ ...draft, id, previousReview })
       : { changed: false, path: "/guias/" + id + "/" };
+    if (output.changed && media) await publishFlyer(media);
     const state = publish
       ? output.changed
         ? previousReview

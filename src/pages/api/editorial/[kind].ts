@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { editorialIdentity } from "../../../editorial/editorial-auth";
+import { isRecentNews } from "../../../editorial/news-window.mjs";
 import { limaDay } from "../../../feed";
 import {
   guideSubmission,
@@ -8,40 +9,7 @@ import {
   meetsEditorialLength,
   newsReference,
   newsSubmission,
-  publicationAudience,
 } from "../../../editorial/publication.mjs";
-
-const issuer = "https://token.actions.githubusercontent.com";
-const keys = createRemoteJWKSet(new URL(issuer + "/.well-known/jwks"), {
-  timeoutDuration: 5000,
-});
-const branch = "refs/heads/main";
-const workflowPrefix = "Juarpla/infobono/.github/workflows/";
-
-async function authorize(request: Request, kind: string) {
-  const token = request.headers
-    .get("Authorization")
-    ?.match(/^Bearer ([\w.-]{20,8000})$/)?.[1];
-  if (!token || !["noticias", "guias"].includes(kind)) return false;
-  try {
-    const { payload } = await jwtVerify(token, keys, {
-      issuer,
-      audience: publicationAudience,
-      algorithms: ["RS256"],
-      maxTokenAge: "10 minutes",
-      requiredClaims: ["exp", "iat", "nbf"],
-    });
-    return (
-      payload.repository_id === "1497459289" &&
-      payload.ref === branch &&
-      payload.workflow_ref ===
-        workflowPrefix + "editorial-" + kind + ".yml@" + branch &&
-      ["schedule", "workflow_dispatch"].includes(String(payload.event_name))
-    );
-  } catch {
-    return false;
-  }
-}
 
 function json(body: unknown, status = 200) {
   return Response.json(body, {
@@ -52,7 +20,7 @@ function json(body: unknown, status = 200) {
 
 export const GET: APIRoute = async ({ request, params, url }) => {
   const kind = params.kind ?? "";
-  if (!(await authorize(request, kind)))
+  if (!["noticias", "guias"].includes(kind) || (await editorialIdentity(request)) !== kind)
     return json({ error: "No autorizado" }, 401);
   if (kind === "guias") {
     const id = url.searchParams.get("id");
@@ -80,7 +48,7 @@ export const GET: APIRoute = async ({ request, params, url }) => {
 
 export const POST: APIRoute = async ({ request, params }) => {
   const kind = params.kind ?? "";
-  if (!(await authorize(request, kind)))
+  if (!["noticias", "guias"].includes(kind) || (await editorialIdentity(request)) !== kind)
     return json({ error: "No autorizado" }, 401);
   if (!request.headers.get("Content-Type")?.startsWith("application/json")) {
     return json({ error: "Se requiere JSON" }, 415);
@@ -103,10 +71,7 @@ export const POST: APIRoute = async ({ request, params }) => {
     }
     const article = parsed.data;
     const source = newsReference(article.source)!;
-    if (
-      article.date > today ||
-      Date.parse(today) - Date.parse(article.date) > 10 * 86400000
-    ) {
+    if (!isRecentNews(article.date, today)) {
       return json({ error: "Fecha fuera de la ventana editorial" }, 422);
     }
     const { meta } = await env.DB.prepare(

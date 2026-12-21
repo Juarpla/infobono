@@ -1,0 +1,66 @@
+name: Regenerar infografías
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Contenido que se va a regenerar"
+        type: choice
+        options: [todas, guias, noticias]
+        default: todas
+      publish:
+        description: "Publicar las láminas aprobadas en Infobono"
+        type: boolean
+        default: false
+      only_pending:
+        description: "Procesar solo contenidos que todavía necesitan láminas"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: editorial-infografias
+  cancel-in-progress: false
+
+jobs:
+  regenerar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Instalar Impeccable y revisar el diseño
+        run: |
+          npm exec --no -- impeccable install --providers=codex --scope=project --no-hooks --yes
+          test -f .agents/skills/impeccable/SKILL.md
+          npm exec --no -- impeccable detect --github src/components/FlyerPage.astro src/editorial/draw-flyer.ts
+      - name: Instalar Chromium
+        run: npm exec --no -- playwright install --with-deps --only-shell chromium
+      - name: Preparar, revisar y exportar las láminas
+        env:
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias
+          FLYER_SCOPE: ${{ inputs.scope }}
+          FLYER_PUBLISH: ${{ inputs.publish }}
+          FLYER_PENDING: ${{ inputs.only_pending }}
+        run: |
+          args=()
+          if [[ "$FLYER_PUBLISH" == true ]]; then args+=(--publish); fi
+          if [[ "$FLYER_PENDING" == true ]]; then args+=(--pending); fi
+          node scripts/editorial/regenerate-flyers.mjs "$FLYER_SCOPE" "${args[@]}"
+      - name: Guardar los PNG aprobados
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: infografias-regeneradas
+          path: ${{ runner.temp }}/infografias/*.png
+          if-no-files-found: ignore

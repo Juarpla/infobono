@@ -49,6 +49,7 @@ export async function renderInfographics(flyer, directory) {
       const fillText = context.fillText.bind(context);
       let textBoxes = [];
       context.fillText = (text, x, y, maxWidth) => {
+        if (text.endsWith("…")) throw new Error(`Texto incompleto en la lámina: ${text}`);
         const metrics = context.measureText(text);
         const box = {
           left: x,

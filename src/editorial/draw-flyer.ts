@@ -141,13 +141,14 @@ function headline(ctx: Canvas, text: string, theme: Theme, dark: boolean) {
 }
 
 function newsCover(ctx: Canvas, slide: Extract<NewsSlide, { facts: unknown }>, image: HTMLImageElement, theme: Theme, officialPhoto: boolean) {
-  const titleBottom = paragraph(ctx, slide.title, left, 375, width, 77, 5, 745, theme.dark, serif, 49);
-  const artTop = titleBottom + 30;
-  const artBottom = slide.facts.length > 1 ? 922 : 972;
+  const photoFirst = slide.coverMode === "image-first";
+  const artBottom = photoFirst ? 600 : slide.facts.length > 1 ? 922 : 972;
+  const titleBottom = paragraph(ctx, slide.title, left, photoFirst ? 651 : 375, width, photoFirst ? 64 : 77, 5, 745, theme.dark, serif, photoFirst ? 43 : 49);
+  const artTop = photoFirst ? 375 : titleBottom + 30;
   shot(ctx, image, left, artTop, width, artBottom - artTop);
   if (!officialPhoto)
     paragraph(ctx, "Imagen ilustrativa", left, artBottom + 9, width, 25, 1, 620, theme.dark, sans, 25);
-  let y = artBottom + (officialPhoto ? 27 : 53);
+  let y = photoFirst ? titleBottom + 25 : artBottom + (officialPhoto ? 27 : 53);
   for (const fact of slide.facts) {
     const label = slide.facts.length > 1 ? `${fact.label}. ` : "";
     y = paragraph(ctx, label + fact.text, left, y, width, slide.facts.length > 1 ? 34 : 42,
@@ -156,6 +157,14 @@ function newsCover(ctx: Canvas, slide: Extract<NewsSlide, { facts: unknown }>, i
 }
 
 function guideCover(ctx: Canvas, slide: Extract<NewsSlide, { facts: unknown }>, image: HTMLImageElement, theme: Theme) {
+  if (slide.coverMode === "title-first") {
+    const end = paragraph(ctx, slide.title, left, 380, width, 84, 4, 755, nearWhite, serif, 50);
+    const artTop = end + 29;
+    shot(ctx, image, left, artTop, width, 979 - artTop);
+    paragraph(ctx, "Imagen ilustrativa", left, 989, width, 25, 1, 620, nearWhite, sans, 25);
+    paragraph(ctx, slide.facts[0].text, left, 1042, width, 46, 4, 620, nearWhite, sans, 34);
+    return;
+  }
   shot(ctx, image, 0, 359, flyerWidth, 869);
   const shade = ctx.createLinearGradient(0, 359, 0, 1228);
   shade.addColorStop(0, "#10191500");

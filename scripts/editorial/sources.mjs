@@ -1,6 +1,7 @@
 import { load } from "cheerio";
 import { agencies, readAgency } from "../../src/feed.ts";
 import { newsReference } from "../../src/editorial/publication.mjs";
+import { firstNewsDay } from "../../src/editorial/news-window.mjs";
 
 const officialAgencies = {
   ...agencies,
@@ -243,9 +244,7 @@ async function apifyDiscover(since) {
 }
 
 export async function discoverNews(today) {
-  const since = new Date(Date.parse(today) - 10 * 86400000)
-    .toISOString()
-    .slice(0, 10);
+  const since = firstNewsDay(today);
   const external = apifyDiscover(since).catch((error) => {
     console.warn("Apify sin resultados utilizables:", error.message);
     return [];

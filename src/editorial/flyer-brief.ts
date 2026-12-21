@@ -1,0 +1,80 @@
+import { sectionFacts, type NewsSlide } from "./infographics.ts";
+import { guideFlyer, newsFlyer, type Flyer, type MediaKind } from "./flyer-content.ts";
+
+export type NewsFlyerSource = Parameters<typeof newsFlyer>[1];
+export type GuideFlyerSource = Parameters<typeof guideFlyer>[1];
+
+const topicPatterns = {
+  context: /anuncio|alcance|contexto|qué|por qué|dónde|quién/i,
+  eligibility: /qui[eé]n|beneficiari|requisit|condici[oó]n|padr[oó]n|apli|resid|hogar/i,
+  details: /fecha|plazo|consulta|paso|evita|revis|error|document|compr[oó]b|antes|siguiente/i,
+} as const;
+
+function options(flyer: Flyer, sections: NewsFlyerSource["sections"]) {
+  const used = new Set(flyer.slides.flatMap((slide) =>
+    "facts" in slide ? slide.facts.map(({ text }) => text) : "context" in slide ? [slide.context] : [],
+  ));
+  const extra = sectionFacts(sections, used).filter(({ label, text }) => !label.endsWith("…") && !text.endsWith("…"));
+  return flyer.slides.map((slide, index) => {
+    const alternatives: NewsSlide[] = [slide];
+    if (slide.kind === "cover") {
+      alternatives.push({ ...slide, coverMode: flyer.type === "Guía" ? "title-first" : "image-first" });
+    } else if (slide.kind === "context" || slide.kind === "eligibility" || slide.kind === "details") {
+      const pattern = topicPatterns[slide.kind];
+      const matching = extra.filter(({ label }) => pattern.test(label));
+      const facts = (slide.kind === "eligibility" ? matching : [...matching, ...extra.filter(({ label }) => !pattern.test(label))]).slice(0, 4);
+      for (const fact of facts) {
+        const primary = slide.facts[0];
+        const isDetails = slide.kind === "details";
+        alternatives.push({
+          ...slide,
+          facts: isDetails ? [fact, primary] : [primary, fact],
+        });
+      }
+    }
+    return alternatives.map((candidate, variant) => ({
+      id: `${index + 1}${String.fromCharCode(97 + variant)}`,
+      slide: candidate,
+    }));
+  });
+}
+
+export async function buildFlyerBrief(kind: "n", code: string, source: NewsFlyerSource): Promise<FlyerBrief>;
+export async function buildFlyerBrief(kind: "g", code: string, source: GuideFlyerSource): Promise<FlyerBrief>;
+export async function buildFlyerBrief(kind: MediaKind, code: string, source: NewsFlyerSource | GuideFlyerSource): Promise<FlyerBrief> {
+  const flyer = kind === "n" ? newsFlyer(code, source as NewsFlyerSource) : guideFlyer(code, source as GuideFlyerSource);
+  const groups = options(flyer, source.sections);
+  const serialized = JSON.stringify([flyer, groups]);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+  const revision = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { flyer, groups, revision };
+}
+
+export type FlyerBrief = { flyer: Flyer; groups: ReturnType<typeof options>; revision: string };
+
+export function applyFlyerSelection(brief: FlyerBrief, input: unknown): Flyer {
+  if (!Array.isArray(input) || input.length !== 4 || input.some((id) => typeof id !== "string"))
+    throw new Error("Se necesitan cuatro identificadores de lámina.");
+
+  const chosen = brief.groups.map((group, index) => group.find(({ id }) => id === input[index]));
+  if (chosen.some((item) => item === undefined))
+    throw new Error("Cada identificador debe pertenecer a su posición y formato.");
+  if (chosen.every((item, index) => item?.id === brief.groups[index][0].id))
+    throw new Error("Elige al menos una variante disponible que mejore la serie.");
+
+  const slides = chosen.map((item) => item!.slide);
+  const firstUse = new Map<string, number>();
+  for (const [index, slide] of slides.entries()) {
+    if (slide.kind === "cover" || slide.kind === "highlight" || !("facts" in slide)) continue;
+    for (const fact of slide.facts) {
+      const previous = firstUse.get(fact.text);
+      const untouched = previous !== undefined &&
+        chosen[previous]?.id === brief.groups[previous][0].id &&
+        chosen[index]?.id === brief.groups[index][0].id;
+      if (previous !== undefined && previous !== index && !untouched)
+        throw new Error("Evita repetir el mismo dato en láminas de apoyo.");
+      firstUse.set(fact.text, index);
+    }
+  }
+  return { ...brief.flyer, slides };
+}
