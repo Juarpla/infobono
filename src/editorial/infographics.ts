@@ -238,7 +238,7 @@ function sectionFacts(
       candidates.find((text) => !used.has(text));
     if (!sentence) return [];
     used.add(sentence);
-    return [{ label: compact(heading, 64), text: compact(sentence, 176), icon: "info" }];
+    return [{ label: compact(heading, 74), text: compact(sentence, 176), icon: "info" }];
   });
 }
 
