@@ -49,6 +49,15 @@ function firstFact(text: string, limit = 205) {
   return compact(first ?? "", limit);
 }
 
+function stepSummary(step: string) {
+  const sentence = firstFact(step, Infinity);
+  // Preserve the instruction when its examples or percentages cannot fit together.
+  const instruction = sentence.split(/[:;]/, 1)[0];
+  if (sentence.length > 155 && instruction.length >= 42 && instruction.length <= 154)
+    return instruction + ".";
+  return compact(sentence, 155);
+}
+
 const fishermen: NewsSlide[] = [
   {
     kind: "cover",
@@ -313,10 +322,10 @@ export function guideSlides(guide: Guide): NewsSlide[] {
   const used = new Set([...audience, ...guide.steps.map((step) => firstFact(step, Infinity))]);
   const notes = sectionFacts(guide.sections, used);
   const steps = guide.steps.slice(0, 3).map((step, index): Fact => ({
-    label: "Paso " + (index + 1), text: firstFact(step, 155), icon: "check",
+    label: "Paso " + (index + 1), text: stepSummary(step), icon: "check",
   }));
   const followUp = guide.steps.slice(3, 5).map((step, index): Fact => ({
-    label: "Paso " + (index + 4), text: firstFact(step, 151), icon: "check",
+    label: "Paso " + (index + 4), text: stepSummary(step), icon: "check",
   }));
   const eligibility: Fact[] = [{ label: "Beneficiarios", text: firstFact(guide.who, 238), icon: "check" }];
   if (audience[1]) eligibility.push({ label: "Condiciones y alcance", text: compact(audience[1], 176), icon: "info" });
