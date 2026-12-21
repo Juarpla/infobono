@@ -10,7 +10,7 @@ export const GET: APIRoute = async (context) => {
     ? new Response(photo, {
         headers: {
           "Content-Type": photo.type,
-          "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+          "Cache-Control": flyer?.photoIllustrative ? "no-cache" : "public, max-age=3600, stale-while-revalidate=86400",
           "X-Content-Type-Options": "nosniff",
         },
       })

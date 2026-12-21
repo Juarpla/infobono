@@ -178,7 +178,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
     async function loadOfficialPhoto() {
       if (!flyer.photo) return;
       const candidate = new Image();
-      candidate.src = flyer.sharePath + "/foto";
+      candidate.src = flyer.sharePath + "/foto" + (flyer.photoIllustrative ? "?ilustracion" : "");
       try {
         await candidate.decode();
         photo = candidate;
