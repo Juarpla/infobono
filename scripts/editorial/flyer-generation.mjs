@@ -14,7 +14,7 @@ Prioriza la opción que mantiene el contexto, las condiciones y el estado real d
 Elige comparaciones, líneas de tiempo o cifras solo si la plantilla ya contiene hechos respaldados.
 En las láminas de acción, conserva la secuencia y privilegia lo que el lector tiene que hacer o consultar.
 En detalles, elige información que complemente lo anterior, por ejemplo un plazo, canal o requisito concreto. Una sola comprobación distinta vale más que dos que repitan pasos.
-Si la elegibilidad ya expresa un requisito, escoge la variante de pasos que empieza donde termina esa explicación. Elige dos pasos solo cuando la otra indicación ya figure en una lámina elegida.
+Si la elegibilidad ya expresa un requisito, escoge la variante de pasos que empieza donde termina esa explicación. Una sola acción completa es suficiente cuando las otras indicaciones ya figuran en una lámina elegida.
 Aplica criterios de Impeccable: jerarquía clara, una idea por lámina, texto fácil de leer en móvil y sin ornamentos que compitan con la información.
 Diseña para personas que necesitan letra grande. En el PNG de 1080 px el texto principal tiene un mínimo de 54 px, equivalente a 18 px en una pantalla de 360 px.
 Prefiere un dato breve con toda su condición o dos frases cortas por lámina. Usa una tercera solo para pasos que realmente lo requieran.
@@ -28,6 +28,7 @@ Comprueba que los formatos elegidos forman una historia útil y que las láminas
 Una portada puede adelantar el dato que amplía otra lámina. Una cifra destacada debe tener su condición o alcance visible.
 Un requisito de acceso se puede mencionar en un paso solo si este indica cómo comprobarlo o dónde actuar. Si ambas láminas se limitan a decir lo mismo, elige la posición que deba cambiar.
 Una noticia histórica debe conservar el momento del hecho y una guía debe mantener el orden de los pasos.
+La lámina final sirve para verificar. Puede recordar algo que se revisa antes de hacer un trámite sin cambiar el orden de los pasos.
 Comprueba el foco editorial con los principios de Impeccable. El renderizador comprueba tipografía, contraste de su plantilla y márgenes.
 Evita elegir párrafos largos o duplicados. El público principal lee en un celular y debe poder encontrar la idea clave sin ampliar la imagen.
 La fuente y el orden de los datos ya están validados. Aprueba la serie salvo que encuentres contradicción, repetición clara entre láminas de apoyo o una condición omitida que cambie el sentido.
@@ -47,14 +48,17 @@ export async function prepareFlyer(brief, directory) {
     let position;
     try {
       const options = brief.groups.map((group, index) => {
-        const available = group.filter(({ id }) => !rejected.has(id));
+        const titleOnly = group.filter(({ slide }) => slide.kind === "cover" && slide.facts.length === 0);
+        const suitable = titleOnly.length ? titleOnly : group;
+        const available = suitable.filter(({ id }) => !rejected.has(id));
         if (attempt > 1 && index === requireNewCover && available.length > 1 &&
           !tried.some((ids) => ids.some((id, i) => id !== brief.groups[i][0].id))) return available.slice(1);
-        return available.length ? available : group;
+        return available.length ? available : suitable;
       });
       const proposal = await agnes(direction, { title, type, source, date, options, feedback, tried }, 6500, "agnes-3.0-flash");
       selection = proposal?.selection;
       if (Array.isArray(selection)) {
+        selection = selection.map((id) => typeof id === "string" ? id.trim().toLowerCase() : id);
         if (selection.some((id, index) => !options[index]?.some((option) => option.id === id)))
           throw new Error("Usa solamente los identificadores que siguen disponibles en cada grupo.");
         if (tried.some((plan) => plan.join(",") === selection.join(",")))

@@ -5,6 +5,7 @@ type Standard = {
   kind: "cover" | "context" | "steps" | "eligibility" | "details";
   facts: Fact[];
   coverMode?: "title-first" | "image-first";
+  keepFacts?: true;
 } & Heading;
 type Milestone = { label: string; value: string; text: string; icon?: Icon };
 type Schedule = Heading & {
@@ -142,7 +143,7 @@ const housingInspections: NewsSlide[] = [
     ],
   },
   {
-    kind: "details", label: "Qué verificar", title: "Busca la convocatoria",
+    kind: "details", label: "Qué verificar", title: "Busca la convocatoria", keepFacts: true,
     facts: [{ label: "Tu distrito", text: "Confirma si hay una convocatoria de alquiler de emergencia en tu distrito. Revisa su plazo y requisitos.", icon: "info" }],
   },
 ];
@@ -314,8 +315,10 @@ export function newsSlides(article: Article): NewsSlide[] {
   const cover: Standard = {
     kind: "cover",
     label: "Resumen",
-    title: article.headline,
-    facts: [{ label: "Qué pasó", text: firstFact(article.intro), icon: "news" }],
+    title: article.id === "1486876" ? "ONP programó pagos a domicilio en Lima" : article.headline,
+    facts: [{ label: "Qué pasó", text: article.id === "1486876"
+      ? "El operativo del 16 al 29 de diciembre se programó para más de 10 mil pensionistas en Lima."
+      : firstFact(article.intro), icon: "news" }],
   };
   const contextFacts = lead ? [] : facts.slice(0, 1);
   const second: NewsSlide = lead ?? {
@@ -346,6 +349,15 @@ export function newsSlides(article: Article): NewsSlide[] {
     title: "Qué más debes saber",
     facts: additional.length ? additional : [context],
   };
+  if (article.id === "1489187") {
+    fourth.label = "Fechas de cobro";
+    fourth.title = "Cuándo cobrar";
+    fourth.keepFacts = true;
+    fourth.facts = [
+      { label: "Segundo pago", text: "Desde el 15 de febrero de 2027.", icon: "calendar" },
+      { label: "Fecha límite", text: "El cronograma permite cobrar ambos pagos hasta el 31 de marzo de 2027.", icon: "calendar" },
+    ];
+  }
 
   return lead?.kind === "comparison" && lead.sequence
     ? [second, cover, third, fourth]

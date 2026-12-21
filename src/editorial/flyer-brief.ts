@@ -1,4 +1,4 @@
-import { sectionFacts, type NewsSlide } from "./infographics.ts";
+import { excerpts, sectionFacts, type NewsSlide } from "./infographics.ts";
 import { guideFlyer, newsFlyer, type Flyer, type MediaKind } from "./flyer-content.ts";
 
 export type NewsFlyerSource = Parameters<typeof newsFlyer>[1];
@@ -19,7 +19,7 @@ function options(flyer: Flyer, sections: NewsFlyerSource["sections"]) {
     const alternatives: NewsSlide[] = [slide];
     if (slide.kind === "cover") {
       alternatives.push({ ...slide, coverMode: flyer.type === "Guía" ? "title-first" : "image-first" });
-    } else if (slide.kind === "context" || slide.kind === "eligibility" || slide.kind === "details") {
+    } else if ((slide.kind === "context" || slide.kind === "eligibility" || slide.kind === "details") && !slide.keepFacts) {
       const pattern = topicPatterns[slide.kind];
       const matching = extra.filter(({ label }) => pattern.test(label));
       const facts = (slide.kind === "eligibility" ? matching : [...matching, ...extra.filter(({ label }) => !pattern.test(label))]).slice(0, 4);
@@ -39,18 +39,32 @@ function options(flyer: Flyer, sections: NewsFlyerSource["sections"]) {
   });
 }
 
-function refinements(groups: ReturnType<typeof options>) {
+function refinements(groups: ReturnType<typeof options>, source: NewsFlyerSource | GuideFlyerSource) {
   return groups.map((group, index) => {
     const base = group[0].slide;
     const extra: NewsSlide[] = [];
-    if (base.kind === "steps" && base.facts.length === 3) {
+    if (base.kind === "cover" && groups.some(([item]) =>
+      item.slide.kind === "highlight" && base.facts.some(({ text }) => text === (item.slide as Extract<NewsSlide, { kind: "highlight" }>).context))) {
+      extra.push({ ...base, facts: [] });
+      extra.push({ ...base, facts: [], coverMode: "image-first" });
+    }
+    if (base.kind === "steps" && base.facts.length >= 2) {
       for (const omit of base.facts.keys()) {
         const facts = base.facts.filter((_, position) => omit !== position)
           .map((fact, position) => ({ ...fact, label: /^Paso \d+$/.test(fact.label) ? "Paso " + (position + 1) : fact.label }));
         extra.push({ ...base, facts });
       }
     }
-    if (base.kind === "eligibility" || base.kind === "details" || base.kind === "context") {
+    if (base.kind === "steps" && "steps" in source) {
+      const facts = base.facts.map((fact, index) => {
+        const action = excerpts(source.steps[index] ?? "").find((line) =>
+          /^(?:consulta|verifica|confirma|revisa|acude|pregunta|solicita|presenta|conserva|guarda|ingresa|contacta|comprueba|registra|pide|busca|prepara|envía)\b/i.test(line) && line.length <= 155,
+        );
+        return action ? { ...fact, text: action } : fact;
+      });
+      extra.push({ ...base, facts });
+    }
+    if ((base.kind === "eligibility" || base.kind === "details" || base.kind === "context") && !base.keepFacts) {
       const unique = new Map<string, (typeof base.facts)[number]>();
       for (const { slide } of group) {
         if ("facts" in slide) for (const fact of slide.facts) unique.set(fact.text, fact);
@@ -60,6 +74,11 @@ function refinements(groups: ReturnType<typeof options>) {
         if (!alwaysKeepAudience || fact.text === base.facts[0]?.text)
           extra.push({ ...base, facts: [fact] });
       });
+      if (base.kind === "details") {
+        for (const fact of sectionFacts(source.sections, new Set(unique.keys())).filter(({ label, text }) =>
+          !label.endsWith("…") && !text.endsWith("…"),
+        ).slice(0, 3)) extra.push({ ...base, facts: [fact] });
+      }
     }
     const existing = new Set(group.map(({ slide }) => JSON.stringify(slide)));
     return [...group, ...extra.filter((slide) => {
@@ -82,7 +101,7 @@ export async function buildFlyerBrief(kind: MediaKind, code: string, source: New
   const serialized = JSON.stringify([flyer, groups]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
   const priorRevision = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return { flyer, groups: refinements(groups), revision: priorRevision + ":lectura-1", priorRevision };
+  return { flyer, groups: refinements(groups, source), revision: priorRevision + ":lectura-1", priorRevision };
 }
 
 export type FlyerBrief = { flyer: Flyer; groups: ReturnType<typeof options>; revision: string; priorRevision: string };
