@@ -122,8 +122,8 @@ function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unk
   // Reserve room for the full headline before choosing the size of its supporting text.
   const minimumTitle = textLayout(ctx, slide.title, width, 60, 745, serif, 60, 465, 7);
   if (!minimumTitle) throw new Error("La portada requiere un titular más breve.");
-  const note = textLayout(ctx, text, width, 58, 560, sans, flyerTypography.body,
-    contentBottom - 398 - minimumTitle.height, 10);
+  const note = text ? textLayout(ctx, text, width, 58, 560, sans, flyerTypography.body,
+    contentBottom - 398 - minimumTitle.height, 10) : null;
   const title = textLayout(ctx, slide.title, width, 74, 745, serif, 60,
     Math.min(465, contentBottom - 398 - (note?.height ?? 0)), 7) ?? minimumTitle;
   const descriptionSpace = official ? 0 : 55;
