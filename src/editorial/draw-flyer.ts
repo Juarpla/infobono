@@ -1,4 +1,4 @@
-import type { Flyer } from "./media";
+import type { Flyer } from "./flyer-content";
 import type { Icon, NewsSlide } from "./infographics";
 
 export const flyerWidth = 1080;
@@ -141,52 +141,6 @@ function invitation(
   ctx.restore();
 }
 
-export function drawFlyer(
-  ctx: CanvasRenderingContext2D,
-  flyer: Flyer,
-  image: HTMLImageElement,
-) {
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, flyerWidth, flyerHeight);
-  ctx.fillStyle = "#f9e7bb";
-  ctx.beginPath();
-  ctx.arc(1005, 65, 236, 0, Math.PI * 2);
-  ctx.fill();
-  brand(ctx);
-
-  ctx.fillStyle = green;
-  setFont(ctx, 31, 800);
-  const dateLabel = flyer.type === "Guía" ? "Guía · Revisada el" : "Noticia ·";
-  ctx.fillText(`${dateLabel} ${flyer.date}`, left, 269);
-
-  ctx.fillStyle = ink;
-  const title = fit(ctx, flyer.title, 90, 58, 800, 4);
-  const titleBottom = linesAt(ctx, title.lines, 365, title.fontSize * 1.04);
-  const artTop = Math.max(482, titleBottom + 40);
-
-  const summary = fit(ctx, flyer.summary, 43, 39, 650, 5);
-  const detail = fit(ctx, flyer.detail, 36, 32, 500, 4);
-  const copyHeight = 121 + (summary.lines.length - 1) * 52 + (detail.lines.length - 1) * 44;
-  const artHeight = Math.min(585, Math.max(316, 1418 - artTop - copyHeight));
-  illustration(ctx, image, artTop, artHeight);
-  setFont(ctx, summary.fontSize, 650);
-  const summaryBottom = linesAt(ctx, summary.lines, artTop + artHeight + 64, 52);
-  ctx.fillStyle = "#34544a";
-  setFont(ctx, detail.fontSize, 500);
-  const detailBottom = linesAt(ctx, detail.lines, summaryBottom + 57, 44);
-
-  ctx.fillStyle = green;
-  setFont(ctx, 29, 720);
-  const sourceY = Math.min(1518, detailBottom + 52);
-  ctx.fillText("Fuente · " + flyer.source, left, sourceY, measure);
-  invitation(
-    ctx,
-    flyer.type === "Guía" ? "Lee la guía completa" : "Lee la noticia completa",
-    flyer.link,
-    Math.max(1455, sourceY + 42),
-  );
-}
-
 const symbols: Record<Icon, string> = {
   news: "M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5",
   calendar: "M4 6h16v14H4zM8 3v6m8-6v6M4 11h16m-11 4h2m2 0h2",
@@ -235,7 +189,7 @@ function factBlock(
   const width = measure - 156;
   ctx.fillStyle = ink;
   const label = fit(ctx, fact.label, 42, 32, 800, 2, width);
-  const text = fit(ctx, fact.text, 37, 34, 540, 4, width);
+  const text = fit(ctx, fact.text, 40, 34, 540, height >= 308 ? 6 : 4, width);
   const copyHeight = (label.lines.length - 1) * 40 + 43 + (text.lines.length - 1) * 39;
   const labelBase = y + Math.max(52, (height - copyHeight) / 2 + 12);
   setFont(ctx, label.fontSize, 800);
@@ -412,7 +366,7 @@ function drawResults(ctx: CanvasRenderingContext2D, slide: Extract<NewsSlide, { 
   });
 }
 
-export function drawNewsSlide(
+export function drawInfographic(
   ctx: CanvasRenderingContext2D,
   flyer: Flyer,
   image: HTMLImageElement,
@@ -422,9 +376,20 @@ export function drawNewsSlide(
   ctx.fillStyle = dark ? "#0c493f" : slide.kind === "details" ? "#dcece8" : paper;
   ctx.fillRect(0, 0, flyerWidth, flyerHeight);
   brand(ctx, dark ? paper : green);
+  const position = flyer.slides.indexOf(slide);
+  ctx.fillStyle = dark ? mint : green;
+  setFont(ctx, 30, 720);
+  ctx.textAlign = "right";
+  ctx.fillText(`${position + 1} de ${flyer.slides.length}`, left + measure, 150);
+  ctx.textAlign = "left";
+  flyer.slides.forEach((_, index) => {
+    ctx.fillStyle = index <= position ? (dark ? gold : green) : (dark ? "#438478" : "#b6c8bc");
+    panel(ctx, left + measure - 151 + index * 39, 166, 34, 7, 3.5);
+    ctx.fill();
+  });
   ctx.fillStyle = dark ? mint : green;
   setFont(ctx, 30, 680);
-  ctx.fillText(`Fuente · ${flyer.source} · ${flyer.date}`, left, 249, measure);
+  ctx.fillText(`Fuente · ${flyer.source} · ${flyer.type === "Guía" ? "Revisada el " : ""}${flyer.date}`, left, 249, measure);
 
   ctx.fillStyle = dark ? paper : ink;
   const title = fit(ctx, slide.title, 77, 59, 800, 4);
@@ -443,7 +408,7 @@ export function drawNewsSlide(
   } else if (slide.kind === "eligibility") {
     const top = titleBottom + 70;
     ctx.fillStyle = "#e4f1e7";
-    panel(ctx, left, top, measure, 650, 29);
+    panel(ctx, left, top, measure, Math.min(760, 1465 - top), 29);
     ctx.fill();
     let y = top + 115;
     for (const fact of slide.facts) {
@@ -455,11 +420,14 @@ export function drawNewsSlide(
   } else {
     const hasArt = slide.kind === "cover";
     const artTop = Math.max(452, titleBottom + 52);
-    const artHeight = 490;
+    const artHeight = slide.facts.length === 1 ? 414 : 462;
     if (hasArt) illustration(ctx, image, artTop, artHeight);
     const y = hasArt ? artTop + artHeight + 38 : titleBottom + 96;
     const available = 1504 - y;
-    const block = Math.min(270, Math.floor((available - 24 * (slide.facts.length - 1)) / slide.facts.length));
+    const block = Math.min(
+      slide.kind === "cover" && slide.facts.length === 1 ? 350 : 270,
+      Math.floor((available - 24 * (slide.facts.length - 1)) / slide.facts.length),
+    );
     if (slide.kind === "steps" && slide.facts.length === 3) {
       ctx.strokeStyle = "#9db9a6";
       ctx.lineWidth = 5;
@@ -481,5 +449,5 @@ export function drawNewsSlide(
     panel(ctx, left - 5, 1548, measure + 10, 168, 31);
     ctx.fill();
   }
-  invitation(ctx, "Lee la noticia completa", flyer.link, 1553);
+  invitation(ctx, flyer.type === "Guía" ? "Lee la guía completa" : "Lee la noticia completa", flyer.link, 1553);
 }

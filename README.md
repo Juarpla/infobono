@@ -86,10 +86,12 @@ Cada ejecución puede publicar hasta una pieza tras verificar el comunicado orig
 
 GitHub usa los secretos `AGNES_API_KEY` y `APIFY_TOKEN`. El Worker autentica las dos tareas mediante OpenID Connect, vinculado al ID del repositorio, el archivo del workflow y la rama `main`. Los tokens de servicios externos se mantienen fuera del sitio público. En repositorios públicos, GitHub puede desactivar las programaciones tras 60 días sin actividad. [Documentación de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
-## Flyers para TikTok
+## Infografías para TikTok
 
-Las noticias y guías se abren y se comparten con enlaces cortos como `/n/vxoq` y `/g/e3`. Los botones «Infografías para TikTok» y «Flyer para TikTok» añaden `/media` al enlace de la publicación. Las URLs largas también siguen disponibles y su sufijo `/media` redirige al destino correspondiente. Cada PNG vertical de 1080 × 1920 se genera a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
+Las noticias y guías se abren y se comparten con enlaces cortos como `/n/vxoq` y `/g/e3`. El botón «Infografías para TikTok» añade `/media` al enlace de la publicación. Las URLs largas también siguen disponibles y su sufijo `/media` redirige al destino correspondiente. Cada PNG vertical de 1080 × 1920 se genera a partir del texto publicado y su fuente. Las ilustraciones temáticas de `public/media/` fueron creadas con Agnes. El PNG se descarga desde el navegador y puede compartirse directamente en dispositivos compatibles.
 
-Cada noticia ofrece cuatro infografías descargables de forma independiente. El formato responde al contenido de cada lámina. Un cambio de fecha puede mostrarse como antes y después, un cronograma como línea de tiempo y una cifra destacada junto a su contexto. Las fechas o montos identificados en la noticia conservan la frase original. Los gráficos requieren cifras comparables. Las guías tienen un flyer individual.
+Cada noticia y guía ofrece cuatro infografías descargables con miniaturas para elegir. El formato responde al contenido de cada lámina. Las noticias pueden mostrar un cambio como antes y después, un cronograma como línea de tiempo o una cifra junto a su contexto. Las guías presentan un resumen ilustrado, los requisitos, los pasos y las comprobaciones o pasos siguientes.
+
+Los dos workflows editoriales instalan el skill Impeccable y ejecutan su detector de diseño. Si se aprueba contenido, renderizan las cuatro láminas con la misma plantilla de la web antes de la publicación y dejan los PNG descargables en la sección **Artifacts** de la ejecución de GitHub Actions.
 
 El archivo `public/media/infobono-cierre.png` sirve como última diapositiva. Se puede descargar desde cualquier página de flyer.

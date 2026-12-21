@@ -67,7 +67,7 @@ export const GET: APIRoute = async ({ request, params, url }) => {
       return row ? json(row) : json({ error: "Guía inexistente" }, 404);
     }
     const { results } = await env.DB.prepare(
-      "SELECT id, reviewed FROM guides",
+      "SELECT id, share_code, reviewed FROM guides",
     ).all();
     return json(results);
   }

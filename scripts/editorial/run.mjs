@@ -1,5 +1,6 @@
 import { appendFile } from "node:fs/promises";
 import { limaDay } from "../../src/feed.ts";
+import { guideFlyer, newsFlyer } from "../../src/editorial/flyer-content.ts";
 import {
   bodyParagraphs,
   guideDraft,
@@ -15,6 +16,7 @@ import {
   readNews,
   readOfficial,
 } from "./sources.mjs";
+import { renderInfographics } from "./render-infographics.mjs";
 
 const kind = process.argv[2];
 const publish = process.argv.includes("--publish");
@@ -27,6 +29,7 @@ const summary = [
   publish ? "Modo publicación." : "Simulación.",
 ];
 const endpoint = publicationAudience + "/" + kind;
+const infographicOutput = process.env.INFOBONO_FLYER_OUTPUT;
 
 async function editorialApi(body, id) {
   const requestUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
@@ -318,6 +321,16 @@ async function runNews(inventory) {
       summary.push(`- [Fuente candidata](${official.url}) · ${reason}.`);
       continue;
     }
+    if (infographicOutput) {
+      const flyer = newsFlyer(Number(entry.id).toString(36), {
+        ...draft,
+        id: entry.id,
+        date: official.date,
+        agency: official.agency,
+      });
+      await renderInfographics(flyer, infographicOutput);
+      summary.push(`4 infografías listas para [esta noticia](https://${flyer.link}/media).`);
+    }
     const output = publish
       ? await editorialApi({
           ...draft,
@@ -339,19 +352,17 @@ async function runNews(inventory) {
 }
 
 async function runGuides(inventory) {
-  const reviewById = new Map(
-    inventory.map((guide) => [guide.id, guide.reviewed]),
-  );
+  const guidesById = new Map(inventory.map((guide) => [guide.id, guide]));
   const eligible = Object.entries(guideTopics)
     .filter(
       ([id, topic]) =>
-        (!reviewById.has(id) && topic.shareCode) ||
-        Date.parse(today) - Date.parse(reviewById.get(id)) >= 30 * 86400000,
+        (!guidesById.has(id) && topic.shareCode) ||
+        Date.parse(today) - Date.parse(guidesById.get(id)?.reviewed) >= 30 * 86400000,
     )
     .sort(([a], [b]) =>
-      (reviewById.get(a) ?? "").localeCompare(reviewById.get(b) ?? ""),
+      (guidesById.get(a)?.reviewed ?? "").localeCompare(guidesById.get(b)?.reviewed ?? ""),
     );
-  const newTopics = eligible.filter(([id]) => !reviewById.has(id));
+  const newTopics = eligible.filter(([id]) => !guidesById.has(id));
   const pool = newTopics.length ? newTopics : eligible;
   const offset = pool.length
     ? Math.floor(Date.parse(today) / 86400000) % pool.length
@@ -366,7 +377,8 @@ async function runGuides(inventory) {
       summary.push(`- ${topic.name} · su fuente principal no está disponible.`);
       continue;
     }
-    const previousReview = reviewById.get(id) ?? null;
+    const guide = guidesById.get(id);
+    const previousReview = guide?.reviewed ?? null;
     const current = previousReview
       ? await editorialApi(undefined, id)
       : undefined;
@@ -378,6 +390,17 @@ async function runGuides(inventory) {
     if (!draft) {
       summary.push(`- ${topic.name} · ${reason}.`);
       continue;
+    }
+    if (infographicOutput) {
+      const flyer = guideFlyer(guide?.share_code ?? topic.shareCode, {
+        ...draft,
+        name: topic.name,
+        agency: topic.agency,
+        category: topic.category,
+        reviewed: today,
+      });
+      await renderInfographics(flyer, infographicOutput);
+      summary.push(`4 infografías listas para [esta guía](https://${flyer.link}/media).`);
     }
     const output = publish
       ? await editorialApi({ ...draft, id, previousReview })

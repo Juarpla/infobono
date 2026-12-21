@@ -32,11 +32,26 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Instalar el skill Impeccable y revisar el diseño
+        run: |
+          npm exec --no -- impeccable install --providers=codex --scope=project --no-hooks --yes
+          test -f .agents/skills/impeccable/SKILL.md
+          npm exec --no -- impeccable detect --github src/components/FlyerPage.astro src/components/StoryLayout.astro src/editorial/draw-flyer.ts
+      - name: Instalar Chromium para exportar PNG
+        run: npm exec --no -- playwright install --with-deps --only-shell chromium
       - name: Comprobar fuentes y redactar
         env:
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+          INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias
         run: |
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
           node scripts/editorial/run.mjs guias "${args[@]}"
+      - name: Guardar las cuatro infografías
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: infografias-guias
+          path: ${{ runner.temp }}/infografias/*.png
+          if-no-files-found: ignore

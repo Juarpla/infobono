@@ -33,6 +33,8 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "cf": "^1.1.0",
+    "impeccable": "4.13.16",
+    "playwright": "1.66.1",
     "sharp": "^0.35.6"
   }
 }

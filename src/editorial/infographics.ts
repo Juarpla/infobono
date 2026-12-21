@@ -44,6 +44,11 @@ function compact(text: string, limit = 140) {
     : text.slice(0, limit).replace(/\s+\S*$/, "").replace(/[,;:]$/, "") + "…";
 }
 
+function firstFact(text: string, limit = 205) {
+  const [first] = excerpts(text);
+  return compact(first ?? text.trim(), limit);
+}
+
 const fishermen: NewsSlide[] = [
   {
     kind: "cover",
@@ -230,7 +235,7 @@ export function newsSlides(article: Article): NewsSlide[] {
     kind: "cover",
     label: "Resumen",
     title: article.headline,
-    facts: [{ label: "Qué pasó", text: take(article.intro), icon: "news" }],
+    facts: [{ label: "Qué pasó", text: firstFact(article.intro), icon: "news" }],
   };
   const contextFacts = lead ? [] : sectionFacts.slice(0, 1);
   const second: NewsSlide = lead ?? {
@@ -259,11 +264,58 @@ export function newsSlides(article: Article): NewsSlide[] {
   const fourth: Standard = {
     kind: "details",
     label: "Más detalles",
-    title: additional[0]?.label ?? "Información adicional",
+    title: "Qué más debes saber",
     facts: additional.length ? additional : [context],
   };
 
   return lead?.kind === "comparison" && lead.sequence
     ? [second, cover, third, fourth]
     : [cover, second, third, fourth];
+}
+
+type Guide = {
+  name: string;
+  title: string;
+  who: string;
+  steps: string[];
+  sections: { heading: string; paragraphs: string[] }[];
+};
+
+export function guideSlides(guide: Guide): NewsSlide[] {
+  const audience = excerpts(guide.who);
+  const used = new Set([firstFact(guide.who), ...guide.steps.map((step) => firstFact(step, 151))]);
+  const notes = guide.sections.flatMap(({ heading, paragraphs }) => {
+    const text = firstFact(paragraphs[0] ?? "", 140);
+    if (!text || used.has(text)) return [];
+    used.add(text);
+    return [{ label: compact(heading, 59), text, icon: "info" as const }];
+  });
+  const steps = guide.steps.slice(0, 3).map((step, index): Fact => ({
+    label: "Paso " + (index + 1), text: firstFact(step, 155), icon: "check",
+  }));
+  const followUp = guide.steps.slice(3, 5).map((step, index): Fact => ({
+    label: "Paso " + (index + 4), text: firstFact(step, 151), icon: "check",
+  }));
+  const eligibility: Fact[] = [{ label: "A quién va dirigido", text: firstFact(guide.who, 175), icon: "check" }];
+  if (audience[1]) eligibility.push({ label: "También ten en cuenta", text: compact(audience[1], 149), icon: "info" });
+  const additional = [...followUp, ...notes].slice(0, 2);
+  return [
+    {
+      kind: "cover", label: "Resumen", title: guide.name,
+      facts: [{ label: "De qué trata", text: guide.title, icon: "news" }],
+    },
+    {
+      kind: "eligibility", label: "A quién aplica", title: "A quién va dirigida la guía",
+      facts: eligibility,
+    },
+    {
+      kind: "steps", label: "Pasos a seguir", title: "Cómo avanzar paso a paso",
+      facts: steps.length ? steps : eligibility,
+    },
+    {
+      kind: "details", label: followUp.length ? "Cómo continuar" : "Antes de seguir",
+      title: followUp.length ? "Cómo continuar" : "Qué conviene comprobar",
+      facts: additional.length ? additional : eligibility,
+    },
+  ];
 }
