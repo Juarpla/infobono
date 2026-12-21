@@ -3,6 +3,7 @@ import "@fontsource-variable/fraunces/wght.css";
 import { ArrowLeft, Download, ImageDown, Scan, Share2 } from "@lucide/astro";
 import Layout from "../layouts/Layout.astro";
 import { flyerHeight, flyerSafeZone, flyerWidth } from "../editorial/draw-flyer";
+import { slideText } from "../editorial/infographics";
 import { closingFlyer, type Flyer } from "../editorial/media";
 import { shortDescription } from "../seo";
 
@@ -43,6 +44,15 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
         <button class="link safe-toggle" type="button" aria-pressed="false" aria-controls="zona-segura" hidden>
           <Scan size={19} /> Mostrar zona segura
         </button>
+        <details class="flyer-text">
+          <summary>Leer las láminas en texto</summary>
+          {flyer.slides.map((slide, index) => (
+            <section data-slide-text={index}>
+              <h2>{slide.title}</h2>
+              {slideText(slide).map((part) => <p>{part}</p>)}
+            </section>
+          ))}
+        </details>
         <p role="status" class="flyer-status"></p>
       </section>
       <div class="flyer-preview" id="infografia-preview" aria-busy="true">
@@ -79,7 +89,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
 
 <script>
   import { drawInfographic } from "../editorial/draw-flyer";
-  import type { NewsSlide } from "../editorial/infographics";
+  import { slideText } from "../editorial/infographics";
   import type { Flyer } from "../editorial/media";
 
   const page = document.querySelector<HTMLElement>("[data-flyer]");
@@ -94,35 +104,23 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
     const zone = page.querySelector<HTMLElement>(".safe-zone")!;
     const toggleZone = page.querySelector<HTMLButtonElement>(".safe-toggle")!;
     const choices = Array.from(page.querySelectorAll<HTMLButtonElement>("[data-slide]"));
+    const texts = Array.from(page.querySelectorAll<HTMLElement>("[data-slide-text]"));
     const filenamePrefix = `infobono-${flyer.sharePath.slice(1).replace("/", "-")}`;
     const image = new Image();
     let photo: HTMLImageElement | undefined;
     let objectUrl = "";
-
-    function description(slide: NewsSlide) {
-      if (slide.kind === "schedule")
-        return [slide.caption, ...slide.events.map(({ label, value, text }) => `${label}. ${value}. ${text}`), slide.deadline?.value].filter(Boolean).join(". ");
-      if (slide.kind === "highlight") return `${slide.value}. ${slide.context}`;
-      if (slide.kind === "comparison")
-        return slide.items.map(({ label, value, text }) => `${label}. ${value}. ${text}`).join(". ");
-      if (slide.kind === "results")
-        return [
-          `Cobros diarios: ${slide.daily.join(", ")}. Padrón: ${slide.total} personas`,
-          ...slide.regions.map(({ name, value }) => `${name}: ${value}`),
-        ].join(". ");
-      return slide.facts.map(({ label, text }) => `${label}. ${text}`).join(" ");
-    }
 
     async function select(index: number) {
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas no disponible");
       const slide = flyer.slides[index];
       choices.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      texts.forEach((text, i) => { text.hidden = i !== index; });
       status.textContent = "";
       download.hidden = true;
       share.hidden = true;
       drawInfographic(ctx, flyer, image, slide, photo);
-      canvas.setAttribute("aria-label", `${slide.title}. ${description(slide)} Fuente ${flyer.source}. ${flyer.link}`);
+      canvas.setAttribute("aria-label", `${slide.title}. ${slideText(slide).join(" ")} Fuente ${flyer.source}. ${flyer.link}`);
       canvas.hidden = false;
       loading.hidden = true;
       preview.setAttribute("aria-busy", "false");
@@ -341,6 +339,24 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
   .safe-toggle[aria-pressed="true"] {
     text-decoration: underline;
     text-underline-offset: .25em;
+  }
+  .flyer-text {
+    margin-top: 12px;
+    line-height: 1.55;
+  }
+  .flyer-text summary {
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 750;
+    padding-block: 10px;
+  }
+  .flyer-text h2 {
+    margin: 10px 0;
+    font-size: 1.2em;
+  }
+  .flyer-text p {
+    margin: 0 0 12px;
+    font-size: 1.06rem;
   }
   .share-flyer {
     min-height: 44px;

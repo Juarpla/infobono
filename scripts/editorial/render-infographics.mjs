@@ -25,7 +25,7 @@ export async function renderInfographics(flyer, directory, preparedPhoto) {
   try {
     const page = await browser.newPage();
     const { width, height, images } = await page.evaluate(async ({ flyer, renderer, artwork, font, display, officialPhoto }) => {
-      const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone } = await import(renderer);
+      const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone, flyerTypography } = await import(renderer);
       const faces = [
         new FontFace("DM Sans Variable", `url(${font})`, { weight: "100 1000" }),
         new FontFace("Fraunces Variable", `url(${display})`, { weight: "100 900" }),
@@ -51,6 +51,12 @@ export async function renderInfographics(flyer, directory, preparedPhoto) {
       context.fillText = (text, x, y, maxWidth) => {
         if (text.endsWith("…")) throw new Error(`Texto incompleto en la lámina: ${text}`);
         const metrics = context.measureText(text);
+        const secondary = y < 352 || y > 1215 || text === "Imagen ilustrativa" ||
+          (x < 140 && /^\d+$/.test(text));
+        const min = secondary ? flyerTypography.metadata : flyerTypography.body;
+        const size = Number(context.font.match(/(\d+)px/)?.[1]);
+        if (!Number.isFinite(size) || size < min || metrics.width > (maxWidth ?? Infinity) + 1)
+          throw new Error(`Texto demasiado pequeño o comprimido: ${text}`);
         const box = {
           left: x,
           right: x + Math.min(metrics.width, maxWidth ?? Infinity),
@@ -68,9 +74,13 @@ export async function renderInfographics(flyer, directory, preparedPhoto) {
         textBoxes.push(box);
         fillText(text, x, y, maxWidth);
       };
-      const images = flyer.slides.map((slide) => {
+      const images = flyer.slides.map((slide, index) => {
         textBoxes = [];
-        drawInfographic(context, flyer, image, slide, photo);
+        try {
+          drawInfographic(context, flyer, image, slide, photo);
+        } catch (error) {
+          throw new Error(`Lámina ${index + 1}: ${error.message}`);
+        }
         return canvas.toDataURL("image/png").split(",")[1];
       });
       return { width: flyerWidth, height: flyerHeight, images };

@@ -16,6 +16,9 @@ En las láminas de acción, conserva la secuencia y privilegia lo que el lector 
 En detalles, elige información que complemente lo anterior, por ejemplo un plazo, canal o requisito concreto. Una sola comprobación distinta vale más que dos que repitan pasos.
 Si la elegibilidad ya expresa un requisito, escoge la variante de pasos que empieza donde termina esa explicación. Elige dos pasos solo cuando la otra indicación ya figure en una lámina elegida.
 Aplica criterios de Impeccable: jerarquía clara, una idea por lámina, texto fácil de leer en móvil y sin ornamentos que compitan con la información.
+Diseña para personas que necesitan letra grande. En el PNG de 1080 px el texto principal tiene un mínimo de 54 px, equivalente a 18 px en una pantalla de 360 px.
+Prefiere un dato breve con toda su condición o dos frases cortas por lámina. Usa una tercera solo para pasos que realmente lo requieran.
+Distribuye hechos y acciones entre las cuatro láminas. Si se repiten, elige otra variante con datos complementarios. Nunca pidas reducir la letra para hacer espacio.
 Para una foto que participa del relato, considera dar prioridad a la imagen. Para un dato urgente o complejo, prioriza el titular.
 Mantén la zona de seguridad de TikTok de la plantilla. El código verifica textos cortados y superpuestos.
 Responde solo como JSON con esta forma: {"selection":["1a","2a","3a","4b"]}. No redactes texto, IDs, fechas ni datos nuevos.`;
@@ -26,6 +29,7 @@ Una portada puede adelantar el dato que amplía otra lámina. Una cifra destacad
 Un requisito de acceso se puede mencionar en un paso solo si este indica cómo comprobarlo o dónde actuar. Si ambas láminas se limitan a decir lo mismo, elige la posición que deba cambiar.
 Una noticia histórica debe conservar el momento del hecho y una guía debe mantener el orden de los pasos.
 Comprueba el foco editorial con los principios de Impeccable. El renderizador comprueba tipografía, contraste de su plantilla y márgenes.
+Evita elegir párrafos largos o duplicados. El público principal lee en un celular y debe poder encontrar la idea clave sin ampliar la imagen.
 La fuente y el orden de los datos ya están validados. Aprueba la serie salvo que encuentres contradicción, repetición clara entre láminas de apoyo o una condición omitida que cambie el sentido.
 Ante un problema material, explica un ajuste concreto. Emite una sola decisión, sin desarrollar el análisis.
 Responde solo {"approved":true} o {"approved":false,"position":4,"issue":"motivo y ajuste concreto"}.
@@ -70,6 +74,8 @@ export async function prepareFlyer(brief, directory) {
       return { path: flyer.sharePath, revision: brief.revision, selection, attempt, cover: cover.cover };
     } catch (error) {
       feedback = String(error.message).split("\n")[0].slice(0, 300);
+      const layout = /Lámina ([1-4]):/.exec(feedback);
+      if (layout) position = Number(layout[1]) - 1;
       if (!Array.isArray(selection)) continue;
       const rejectable = (index) => brief.groups[index]?.some(({ id }) => id !== selection[index] && !rejected.has(id));
       const support = brief.groups.findLastIndex((group, index) => rejectable(index) && group[0].slide.kind !== "cover");

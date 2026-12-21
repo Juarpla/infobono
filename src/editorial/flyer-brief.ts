@@ -81,11 +81,11 @@ export async function buildFlyerBrief(kind: MediaKind, code: string, source: New
   const groups = options(flyer, source.sections);
   const serialized = JSON.stringify([flyer, groups]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
-  const revision = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return { flyer, groups: refinements(groups), revision };
+  const priorRevision = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { flyer, groups: refinements(groups), revision: priorRevision + ":lectura-1", priorRevision };
 }
 
-export type FlyerBrief = { flyer: Flyer; groups: ReturnType<typeof options>; revision: string };
+export type FlyerBrief = { flyer: Flyer; groups: ReturnType<typeof options>; revision: string; priorRevision: string };
 
 export function applyFlyerSelection(brief: FlyerBrief, input: unknown): Flyer {
   if (!Array.isArray(input) || input.length !== 4 || input.some((id) => typeof id !== "string"))

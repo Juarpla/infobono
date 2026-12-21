@@ -5,7 +5,7 @@ import { publishedCover, storedFlyer } from "./flyer-store";
 import type { MediaKind } from "./flyer-content";
 
 export type { Flyer } from "./flyer-content";
-export const closingFlyer = "/media/infobono-cierre.png?v=beneficios";
+export const closingFlyer = "/media/infobono-cierre.png?v=lectura";
 
 export async function getFlyer(context: Pick<APIContext, "url" | "locals">, kind: MediaKind, code: string) {
   if (!/^[a-z0-9]{1,12}$/.test(code)) return null;

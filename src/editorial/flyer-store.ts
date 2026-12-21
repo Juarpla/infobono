@@ -36,7 +36,8 @@ export async function storedFlyer(brief: FlyerBrief): Promise<Flyer> {
   try {
     const stored = await env.DB.prepare("SELECT revision, slides FROM infographic_plans WHERE share_path = ?")
       .bind(brief.flyer.sharePath).first<Stored>();
-    if (stored?.revision === brief.revision) return { ...brief.flyer, slides: JSON.parse(stored.slides) };
+    if (stored && (stored.revision === brief.revision || stored.revision === brief.priorRevision))
+      return { ...brief.flyer, slides: JSON.parse(stored.slides) };
   } catch (error) {
     if (!missingTable(error)) throw error;
   }

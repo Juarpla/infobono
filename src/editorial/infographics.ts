@@ -32,6 +32,22 @@ type Results = Heading & {
 };
 export type NewsSlide = Standard | Schedule | Highlight | Comparison | Results;
 
+export function slideText(slide: NewsSlide): string[] {
+  const eventText = ({ label, value, text }: Milestone) => `${label}. ${value}. ${text}`;
+  if (slide.kind === "schedule") return [
+    slide.caption, ...slide.events.map(eventText),
+    ...(slide.deadline ? [`${slide.deadline.label}. ${slide.deadline.value}.`] : []),
+  ];
+  if (slide.kind === "highlight") return [`${slide.value}. ${slide.context}`];
+  if (slide.kind === "comparison") return slide.items.map(eventText);
+  if (slide.kind === "results") return [
+    `Beneficiarios registrados: ${slide.total}.`,
+    ...slide.daily.map((value, index) => `Cobros del día ${index + 1}: ${value}.`),
+    ...slide.regions.map(({ name, value }) => `Cobros en ${name} al tercer día: ${value}.`),
+  ];
+  return slide.facts.map(({ label, text }) => `${label}. ${text}`);
+}
+
 const sentences = new Intl.Segmenter("es", { granularity: "sentence" });
 
 export function excerpts(text: string) {
@@ -78,7 +94,7 @@ const fishermen: NewsSlide[] = [
       { label: "Primer pago", value: "S/ 750", text: "Desde el 15 dic. 2026" },
       { label: "Segundo pago", value: "S/ 750", text: "Desde el 15 feb. 2027" },
     ],
-    deadline: { label: "Fecha límite para ambos pagos", value: "Hasta el 31 mar. 2027" },
+    deadline: { label: "Límite de ambos pagos", value: "Hasta el 31 mar. 2027" },
   },
   {
     kind: "steps",
@@ -103,6 +119,31 @@ const fishermen: NewsSlide[] = [
       { name: "Callao", value: 3230 },
       { name: "Arequipa", value: 2939 },
     ],
+  },
+];
+
+const housingInspections: NewsSlide[] = [
+  {
+    kind: "cover", label: "Qué pasó", title: "Revisaron viviendas en Piura y Tumbes",
+    facts: [{ label: "Inspección", text: "Vivienda inspeccionó casas dañadas por las lluvias para identificar a las familias que necesitan alojamiento temporal.", icon: "news" }],
+  },
+  {
+    kind: "comparison", label: "Viviendas revisadas", title: "Viviendas inhabitables revisadas",
+    items: [
+      { label: "Piura", value: "63", text: "Distrito de Veintiséis de Octubre." },
+      { label: "Tumbes", value: "76", text: "Distrito de Aguas Verdes." },
+    ],
+  },
+  {
+    kind: "steps", label: "Qué hacer", title: "Consulta por tu vivienda",
+    facts: [
+      { label: "Paso 1", text: "Pregunta a tu municipalidad si inspeccionaron tu vivienda.", icon: "check" },
+      { label: "Paso 2", text: "Pide conocer el resultado de la evaluación.", icon: "check" },
+    ],
+  },
+  {
+    kind: "details", label: "Qué verificar", title: "Busca la convocatoria",
+    facts: [{ label: "Tu distrito", text: "Confirma si hay una convocatoria de alquiler de emergencia en tu distrito. Revisa su plazo y requisitos.", icon: "info" }],
   },
 ];
 
@@ -255,6 +296,7 @@ export function sectionFacts(
 export function newsSlides(article: Article): NewsSlide[] {
   // The amounts, dates and series come from this specific December report.
   if (article.id === "1489994") return fishermen;
+  if (article.id === "1485833") return housingInspections;
 
   const lead = editorialLeads[article.id] ?? findLead(article);
   const context: Fact = { label: "Lo que informó la entidad", text: firstFact(article.details, 190), icon: "info" };
