@@ -574,6 +574,19 @@ footer nav {
 footer .wrap {
   gap: 20px;
 }
+.footer-brand {
+  display: grid;
+  gap: 6px;
+}
+.footer-country {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+.footer-social {
+  white-space: nowrap;
+}
 dialog {
   width: min(92%, 620px);
   border: 0;
