@@ -3,25 +3,27 @@ import type { Icon, NewsSlide } from "./infographics";
 
 export const flyerWidth = 1080;
 export const flyerHeight = 1920;
-const left = 88;
-const measure = 804;
-const ink = "#123a33";
-const green = "#064b3d";
-const mint = "#c9e8da";
-const paper = "#fff4df";
+export const flyerSafeZone = { left: 104, right: 848, top: 276, bottom: 1390 };
+const { left, right, top } = flyerSafeZone;
+const width = right - left;
+const nearWhite = "#fffaf0";
 const gold = "#ffc552";
-const font = '"DM Sans Variable", "DM Sans", sans-serif';
+const sans = '"DM Sans Variable", sans-serif';
+const serif = '"Fraunces Variable", Georgia, serif';
+type Canvas = CanvasRenderingContext2D;
+type Theme = Flyer["theme"];
+type Facts = Extract<NewsSlide, { facts: unknown }>["facts"];
 
-function setFont(ctx: CanvasRenderingContext2D, size: number, weight: number) {
-  ctx.font = `${weight} ${size}px ${font}`;
+function font(ctx: Canvas, size: number, weight: number, family = sans) {
+  ctx.font = `${weight} ${size}px ${family}`;
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
+function wrap(ctx: Canvas, text: string, measure: number) {
   const lines: string[] = [];
   let line = "";
   for (const word of text.trim().split(/\s+/)) {
     const next = line ? line + " " + word : word;
-    if (line && ctx.measureText(next).width > width) {
+    if (line && ctx.measureText(next).width > measure) {
       lines.push(line);
       line = word;
     } else {
@@ -32,119 +34,56 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return lines;
 }
 
-function fit(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  size: number,
-  minimum: number,
-  weight: number,
-  rows: number,
-  width = measure,
-) {
-  for (let fontSize = size; fontSize >= minimum; fontSize--) {
-    setFont(ctx, fontSize, weight);
-    const wrapped = wrap(ctx, text, width);
-    if (wrapped.length <= rows) return { lines: wrapped, fontSize };
+function paragraph(ctx: Canvas, value: string, x: number, y: number, measure: number, size: number,
+  rows: number, weight: number, color: string, family = sans, min = 30, height = Infinity) {
+  let lines: string[] = [];
+  for (; size >= min; size--) {
+    font(ctx, size, weight, family);
+    lines = wrap(ctx, value, measure);
+    if (lines.length <= rows && size + (lines.length - 1) * Math.round(size * 1.13) <= height) break;
   }
-  const lines = wrap(ctx, text, width).slice(0, rows);
-  let tail = lines.pop() ?? "";
-  while (tail && ctx.measureText(tail + "…").width > width)
-    tail = tail.slice(0, -1);
-  return { lines: [...lines, tail.trimEnd() + "…"], fontSize: minimum };
-}
-
-function linesAt(
-  ctx: CanvasRenderingContext2D,
-  lines: string[],
-  y: number,
-  gap: number,
-  x = left,
-  width = measure,
-) {
-  lines.forEach((line, index) => ctx.fillText(line, x, y + gap * index, width));
-  return y + gap * (lines.length - 1);
-}
-
-function panel(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  radius: number,
-) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, radius);
-}
-
-function illustration(
-  ctx: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  y: number,
-  height: number,
-) {
-  const scale = Math.max(measure / image.naturalWidth, height / image.naturalHeight);
-  const width = image.naturalWidth * scale;
-  const drawnHeight = image.naturalHeight * scale;
-  ctx.save();
-  panel(ctx, left, y, measure, height, 34);
-  ctx.clip();
-  ctx.drawImage(
-    image,
-    left + (measure - width) / 2,
-    y + (height - drawnHeight) / 2,
-    width,
-    drawnHeight,
-  );
-  ctx.restore();
-}
-
-function brand(ctx: CanvasRenderingContext2D, color = green) {
-  ctx.save();
-  ctx.translate(left, 132);
-  ctx.scale(1.6, 1.6);
-  ctx.lineCap = "round";
-  ctx.lineWidth = 3.2;
-  ctx.fillStyle = ctx.strokeStyle = gold;
-  ctx.stroke(new Path2D("M19 2v3M7 7l2.3 2.3M31 7l-2.3 2.3M2 18h3M33 18h3"));
-  ctx.fill(new Path2D("M9 21a10 10 0 0 1 20 0Z"));
-  ctx.strokeStyle = color;
-  ctx.stroke(new Path2D("M2 24h34M8 30h22"));
-  ctx.restore();
+  size = Math.max(size, min);
   ctx.fillStyle = color;
-  setFont(ctx, 54, 800);
-  ctx.fillText("Infobono", 168, 181);
+  const gap = Math.round(size * 1.13);
+  rows = Math.min(rows, Math.floor((height - size) / gap) + 1);
+  lines.slice(0, rows).forEach((line, index) => {
+    if (index === rows - 1 && lines.length > rows) {
+      while (line && ctx.measureText(line + "…").width > measure) line = line.slice(0, -1);
+      line = line.trimEnd() + "…";
+    }
+    ctx.fillText(line, x, y + size + index * gap, measure);
+  });
+  return y + size + Math.max(0, Math.min(lines.length, rows) - 1) * gap;
 }
 
-function invitation(
-  ctx: CanvasRenderingContext2D,
-  label: string,
-  link: string,
-  y: number,
-) {
-  ctx.fillStyle = green;
-  panel(ctx, left, y, measure, 158, 29);
+function rule(ctx: Canvas, x: number, y: number, end: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, end - x, 2);
+}
+
+function disc(ctx: Canvas, x: number, y: number, radius: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
   ctx.fill();
-  ctx.fillStyle = mint;
-  setFont(ctx, 30, 700);
-  ctx.fillText(label, left + 36, y + 54, measure - 72);
-  ctx.fillStyle = "#fff9eb";
-  setFont(ctx, 49, 800);
-  ctx.fillText(link, left + 36, y + 114, measure - 112);
-  ctx.strokeStyle = ctx.fillStyle;
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+}
+
+function shot(ctx: Canvas, photo: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+  const sw = photo.naturalWidth * scale;
+  const sh = photo.naturalHeight * scale;
   ctx.save();
-  ctx.translate(left + measure - 73, y + 66);
-  ctx.stroke(new Path2D("M0 27 29 0M11 0h18v18"));
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(photo, x + (w - sw) / 2, y + (h - sh) / 2, sw, sh);
   ctx.restore();
 }
 
 const symbols: Record<Icon, string> = {
   news: "M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5",
   calendar: "M4 6h16v14H4zM8 3v6m8-6v6M4 11h16m-11 4h2m2 0h2",
-  check: "M8 4h8v4H8zM8 6H5v15h14V6h-3m-7 9 2 2 4-4",
+  check: "M6 12l4 4 8-9",
   id: "M3 5h18v14H3zM9 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6 16q3-3 6 0m2-6h4m-4 4h4",
   bank: "M3 9 12 4l9 5H3Zm2 9v-5m5 5v-5m4 5v-5m5 5v-5M3 21h18",
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8v.2",
@@ -152,7 +91,7 @@ const symbols: Record<Icon, string> = {
   web: "M3 5h18v13H3zM3 8h18m-12 13h6m-3-3v3",
 };
 
-function glyph(ctx: CanvasRenderingContext2D, icon: Icon, x: number, y: number, scale: number, color: string) {
+function glyph(ctx: Canvas, icon: Icon, x: number, y: number, scale: number, color: string) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
@@ -164,290 +103,232 @@ function glyph(ctx: CanvasRenderingContext2D, icon: Icon, x: number, y: number, 
   ctx.restore();
 }
 
-function textBlock(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, size: number, weight: number, rows: number) {
-  const { lines, fontSize } = fit(ctx, text, size, Math.floor(size * .75), weight, rows, width);
-  setFont(ctx, fontSize, weight);
-  return linesAt(ctx, lines, y, fontSize * 1.18, x, width);
+function masthead(ctx: Canvas, index: number, theme: Theme, dark: boolean) {
+  const text = dark ? nearWhite : theme.dark;
+  ctx.save();
+  ctx.translate(left + 2, top + 12);
+  ctx.scale(1.28, 1.28);
+  ctx.lineCap = "round";
+  ctx.lineWidth = 2.8;
+  ctx.fillStyle = ctx.strokeStyle = dark ? gold : theme.dark;
+  ctx.stroke(new Path2D("M19 2v3M7 7l2.3 2.3M31 7l-2.3 2.3M2 18h3M33 18h3"));
+  ctx.fill(new Path2D("M9 21a10 10 0 0 1 20 0Z"));
+  ctx.strokeStyle = text;
+  ctx.stroke(new Path2D("M2 24h34M8 30h22"));
+  ctx.restore();
+  paragraph(ctx, "Infobono", left + 63, top + 5, 270, 43, 1, 820, text);
+  paragraph(ctx, `Lámina ${index + 1} de 4`, right - 206, top + 13, 206, 29, 1, 680, dark ? theme.bright : theme.dark, sans, 25);
+  rule(ctx, left, 351, right, dark ? theme.bright : theme.dark);
 }
 
-function factBlock(
-  ctx: CanvasRenderingContext2D,
-  fact: { icon: Icon; label: string; text: string },
-  y: number,
-  height: number,
-  highlight: boolean,
-) {
-  ctx.fillStyle = highlight ? "#f9dda3" : "#e4f1e7";
-  panel(ctx, left, y, measure, height, 28);
-  ctx.fill();
-  ctx.fillStyle = green;
-  panel(ctx, left + 27, y + 27, 76, 76, 19);
-  ctx.fill();
-  glyph(ctx, fact.icon, left + 42, y + 42, 1.9, paper);
-
-  const x = left + 126;
-  const width = measure - 156;
-  ctx.fillStyle = ink;
-  const label = fit(ctx, fact.label, 42, 32, 800, 2, width);
-  const text = fit(ctx, fact.text, 40, 34, 540, height >= 308 ? 6 : 4, width);
-  const copyHeight = (label.lines.length - 1) * 40 + 43 + (text.lines.length - 1) * 39;
-  const labelBase = y + Math.max(52, (height - copyHeight) / 2 + 12);
-  setFont(ctx, label.fontSize, 800);
-  label.lines.forEach((line, index) => ctx.fillText(line, x, labelBase + 40 * index, width));
-  const textBase = labelBase + (label.lines.length - 1) * 40 + 43;
-  setFont(ctx, text.fontSize, 540);
-  text.lines.forEach((line, index) => ctx.fillText(line, x, textBase + index * 39, width));
+function footer(ctx: Canvas, flyer: Flyer, dark: boolean) {
+  const { theme } = flyer;
+  const ink = dark ? nearWhite : theme.dark;
+  rule(ctx, left, 1294, right, dark ? theme.bright : theme.dark);
+  paragraph(ctx, `${flyer.source} · ${flyer.date}`, left, 1306, width, 28, 1, 650, ink, sans, 24);
+  paragraph(ctx, flyer.link, left, 1338, width - 62, 39, 1, 800, ink);
+  ctx.save();
+  ctx.translate(right - 44, 1351);
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = ink;
+  ctx.stroke(new Path2D("M3 29 29 3M10 3h19v19"));
+  ctx.restore();
 }
 
-function drawSchedule(ctx: CanvasRenderingContext2D, slide: Extract<NewsSlide, { kind: "schedule" }>, y: number) {
-  ctx.fillStyle = mint;
-  const captionBottom = textBlock(ctx, slide.caption, left, y + 55, measure, 38, 650, 2);
-  const first = captionBottom + 62;
-  const spacing = 266;
-  ctx.strokeStyle = "#a9d7c5";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(left + 12, first + 92);
-  ctx.lineTo(left + 12, first + spacing * (slide.deadline ? 2 : 1) + 92);
-  ctx.stroke();
-  slide.events.forEach(({ label, value, text }, index) => {
-    const top = first + index * spacing;
-    ctx.fillStyle = gold;
-    ctx.beginPath();
-    ctx.arc(left + 12, top + 92, 12, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.fillStyle = "#e7f0df";
-    panel(ctx, left + 58, top, measure - 58, 236, 26);
-    ctx.fill();
-    ctx.fillStyle = ink;
-    setFont(ctx, 35, 730);
-    ctx.fillText(label, left + 94, top + 53, measure - 130);
-    textBlock(ctx, value, left + 94, top + 126, measure - 130, 68, 820, 1);
-    textBlock(ctx, text, left + 94, top + 172, measure - 130, 33, 630, 2);
-  });
-  if (!slide.deadline) return;
-  const end = first + 2 * spacing;
-  ctx.fillStyle = gold;
-  ctx.beginPath();
-  ctx.arc(left + 12, end + 87, 12, 0, 2 * Math.PI);
-  ctx.fill();
-  panel(ctx, left + 58, end, measure - 58, 198, 26);
-  ctx.fill();
-  ctx.fillStyle = ink;
-  setFont(ctx, 34, 720);
-  ctx.fillText(slide.deadline.label, left + 94, end + 67, measure - 138);
-  textBlock(ctx, slide.deadline.value, left + 94, end + 141, measure - 138, 52, 820, 1);
+function headline(ctx: Canvas, text: string, theme: Theme, dark: boolean) {
+  return paragraph(ctx, text, left, 384, width, 77, 4, 735, dark ? nearWhite : theme.dark, serif, 48);
 }
 
-function drawHighlight(
-  ctx: CanvasRenderingContext2D,
-  slide: Extract<NewsSlide, { kind: "highlight" }>,
-  image: HTMLImageElement,
-  y: number,
-) {
-  const top = y + 56;
-  ctx.fillStyle = "#f8dda6";
-  panel(ctx, left, top, measure, 527, 29);
-  ctx.fill();
-  glyph(ctx, slide.icon, left + 36, top + 31, 3.2, green);
-  ctx.fillStyle = ink;
-  const valueBottom = textBlock(ctx, slide.value, left + 36, top + 191, measure - 72, 105, 820, 2);
-  textBlock(ctx, slide.context, left + 36, valueBottom + 54, measure - 72, 39, 600, 4);
-  illustration(ctx, image, top + 555, Math.min(350, 1480 - (top + 555)));
-}
-
-function drawComparison(ctx: CanvasRenderingContext2D, slide: Extract<NewsSlide, { kind: "comparison" }>, y: number) {
-  const top = y + 95;
-  const gap = 42;
-  const width = (measure - gap) / 2;
-  slide.items.forEach((item, index) => {
-    const x = left + index * (width + gap);
-    ctx.fillStyle = index === 0 ? "#e1eee5" : "#f8dda6";
-    panel(ctx, x, top, width, 632, 25);
-    ctx.fill();
-    glyph(ctx, item.icon ?? (slide.sequence ? "calendar" : "bank"), x + 27, top + 37, 3, green);
-    ctx.fillStyle = ink;
-    textBlock(ctx, item.label, x + 27, top + 159, width - 54, 38, 730, 2);
-    const valueBottom = textBlock(ctx, item.value, x + 27, top + 274, width - 54, 69, 820, 2);
-    textBlock(ctx, item.text, x + 27, valueBottom + 69, width - 54, 34, 550, 5);
-  });
-  if (slide.sequence) {
-    const x = left + width + 6;
-    ctx.strokeStyle = green;
-    ctx.lineWidth = 4;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(x, top + 275);
-    ctx.lineTo(x + 29, top + 275);
-    ctx.lineTo(x + 17, top + 263);
-    ctx.moveTo(x + 29, top + 275);
-    ctx.lineTo(x + 17, top + 287);
-    ctx.stroke();
+function newsCover(ctx: Canvas, slide: Extract<NewsSlide, { facts: unknown }>, image: HTMLImageElement, theme: Theme, officialPhoto: boolean) {
+  const titleBottom = paragraph(ctx, slide.title, left, 375, width, 77, 5, 745, theme.dark, serif, 49);
+  const artTop = titleBottom + 30;
+  const artBottom = slide.facts.length > 1 ? 922 : 972;
+  shot(ctx, image, left, artTop, width, artBottom - artTop);
+  if (!officialPhoto)
+    paragraph(ctx, "Imagen ilustrativa", left, artBottom + 9, width, 25, 1, 620, theme.dark, sans, 25);
+  let y = artBottom + (officialPhoto ? 27 : 53);
+  for (const fact of slide.facts) {
+    const label = slide.facts.length > 1 ? `${fact.label}. ` : "";
+    y = paragraph(ctx, label + fact.text, left, y, width, slide.facts.length > 1 ? 34 : 42,
+      slide.facts.length > 1 ? 3 : 5, 590, theme.dark, sans, 32) + 19;
   }
 }
 
-function drawBrief(ctx: CanvasRenderingContext2D, facts: { icon: Icon; label: string; text: string }[], y: number) {
-  let row = y + 87;
+function guideCover(ctx: Canvas, slide: Extract<NewsSlide, { facts: unknown }>, image: HTMLImageElement, theme: Theme) {
+  shot(ctx, image, 0, 359, flyerWidth, 869);
+  const shade = ctx.createLinearGradient(0, 359, 0, 1228);
+  shade.addColorStop(0, "#10191500");
+  shade.addColorStop(.37, "#10191505");
+  shade.addColorStop(.54, "#081612d9");
+  shade.addColorStop(1, "#081612fa");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 359, flyerWidth, 869);
+  const end = paragraph(ctx, slide.title, left, 809, width, 86, 4, 760, nearWhite, serif, 54);
+  paragraph(ctx, slide.facts[0].text, left, end + 35, width, 40, 4, 650, "#ffffff", sans, 34);
+  paragraph(ctx, "Imagen ilustrativa", left, 1244, width, 25, 1, 620, nearWhite, sans, 25);
+}
+
+function brief(ctx: Canvas, facts: Facts, theme: Theme, y: number) {
   facts.forEach((fact, index) => {
-    ctx.strokeStyle = "#91b5a8";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(left, row - 42);
-    ctx.lineTo(left + measure, row - 42);
-    ctx.stroke();
-    glyph(ctx, fact.icon, left + 3, row, 3.4, green);
-    const x = left + 119;
-    const width = measure - 119;
-    ctx.fillStyle = green;
-    const heading = textBlock(ctx, fact.label, x, row + 30, width, 43, 820, 2);
-    ctx.fillStyle = ink;
-    const body = textBlock(ctx, fact.text, x, heading + 66, width, index === 0 ? 49 : 44, 560, 5);
-    row = body + 115;
+    rule(ctx, left, y, right, index === 0 ? theme.dark : "#82988e");
+    const heading = paragraph(ctx, fact.label, left, y + 17, width, 37, 2, 800, theme.dark, sans, 31);
+    y = paragraph(ctx, fact.text, left, heading + 18, width, 43, 6, 535, theme.dark, sans, 32, 185) + 46;
   });
 }
 
-const formatCount = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-
-function drawResults(ctx: CanvasRenderingContext2D, slide: Extract<NewsSlide, { kind: "results" }>, y: number) {
-  const completed = slide.daily.reduce((sum, value) => sum + value, 0);
-  const rate = completed / slide.total;
-  const center = left + 120;
-  const ringY = y + 207;
-  ctx.lineWidth = 25;
-  for (const [stroke, end] of [["#d5e6da", 1], [green, rate]] as const) {
-    ctx.strokeStyle = stroke;
-    ctx.beginPath();
-    ctx.arc(center, ringY, 100, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * end);
-    ctx.stroke();
-  }
-  ctx.textAlign = "center";
-  ctx.fillStyle = green;
-  setFont(ctx, 47, 820);
-  ctx.fillText(`${(rate * 100).toFixed(2).replace(".", ",")} %`, center, ringY + 16);
-  ctx.textAlign = "left";
-  ctx.fillStyle = ink;
-  setFont(ctx, 43, 800);
-  ctx.fillText(`${formatCount(completed)} personas cobraron`, left, y + 376, measure);
-  setFont(ctx, 33, 550);
-  ctx.fillText(`de ${formatCount(slide.total)} beneficiarios registrados`, left, y + 424, measure);
-
-  const max = Math.max(...slide.daily);
-  slide.daily.forEach((value, index) => {
-    const x = left + 300 + 170 * index;
-    const height = 166 * value / max;
-    const bottom = y + 296;
-    ctx.fillStyle = index === 0 ? "#0e604d" : "#427f6c";
-    panel(ctx, x, bottom - height, 126, height, 10);
-    ctx.fill();
-    ctx.fillStyle = ink;
-    setFont(ctx, 29, 790);
-    ctx.fillText(formatCount(value), x, bottom - height - 13, 126);
-    setFont(ctx, 27, 610);
-    ctx.fillText("Día " + (index + 1), x, bottom + 37);
+function actionList(ctx: Canvas, facts: Facts, theme: Theme, start: number, ordered: boolean) {
+  const x = left + 99;
+  const measure = right - x;
+  let y = start;
+  let previous = start;
+  facts.forEach((fact, index) => {
+    const namedStep = /^Paso \d+$/i.test(fact.label);
+    if (ordered && index > 0) {
+      ctx.fillStyle = theme.bright;
+      ctx.fillRect(left + 32, previous + 70, 3, y - previous - 66);
+    }
+    disc(ctx, left + 34, y + 37, 33, ordered ? theme.bright : theme.dark);
+    if (ordered) {
+      paragraph(ctx, String(index + 1), left + 24, y + 15, 40, 37, 1, 830, theme.dark);
+    } else {
+      glyph(ctx, "check", left + 13, y + 16, 1.76, nearWhite);
+    }
+    const ink = ordered ? nearWhite : theme.dark;
+    const heading = namedStep ? y - 16 : paragraph(ctx, fact.label, x, y, measure, 36, 2, 810, ink, sans, 32);
+    previous = y;
+    y = paragraph(ctx, fact.text, x, heading + 17, measure, 41, ordered ? 5 : 7, 535, ink, sans, 32) + (ordered ? 39 : 64);
   });
+}
 
-  const rankY = y + 505;
-  ctx.fillStyle = ink;
-  setFont(ctx, 44, 800);
-  ctx.fillText("Cobros por región al tercer día", left, rankY, measure);
-  const highest = Math.max(...slide.regions.map(({ value }) => value));
+function detailList(ctx: Canvas, facts: Facts, theme: Theme, y: number) {
+  facts.forEach((fact, index) => {
+    const bandY = y;
+    ctx.fillStyle = index === 0 ? theme.bright : theme.light;
+    ctx.fillRect(0, bandY, flyerWidth, 283);
+    const x = left + 77;
+    glyph(ctx, fact.icon, left, bandY + 27, 2, theme.dark);
+    const label = paragraph(ctx, fact.label, x, bandY + 17, right - x, 38, 2, 815, theme.dark, sans, 32);
+    const bodyTop = label + 14;
+    paragraph(ctx, fact.text, left, bodyTop, width, 40, 6, 545, theme.dark, sans, 31, bandY + 269 - bodyTop);
+    y += 299;
+  });
+}
+
+function highlight(ctx: Canvas, slide: Extract<NewsSlide, { kind: "highlight" }>, theme: Theme, y: number) {
+  ctx.fillStyle = theme.bright;
+  ctx.fillRect(0, y, flyerWidth, 391);
+  glyph(ctx, slide.icon, left, y + 32, 3.2, theme.dark);
+  const value = paragraph(ctx, slide.value, left, y + 114, width, 140, 2, 770, theme.dark, serif, 64);
+  paragraph(ctx, slide.context, left, Math.max(y + 430, value + 74), width, 46, 5, 590, theme.dark, sans, 35);
+}
+
+function schedule(ctx: Canvas, slide: Extract<NewsSlide, { kind: "schedule" }>, theme: Theme, y: number) {
+  const x = left + 72;
+  const measure = right - x;
+  const end = paragraph(ctx, slide.caption, left, y, width, 35, 2, 640, theme.bright, sans, 32);
+  let row = end + 32;
+  const top = row + 20;
+  const nodes: number[] = [];
+  for (const event of slide.events) {
+    nodes.push(row + 19);
+    const label = paragraph(ctx, event.label, x, row, measure, 33, 1, 780, nearWhite, sans, 28);
+    const value = paragraph(ctx, event.value, x, label + 4, measure, 69, 1, 785, theme.bright, serif, 41);
+    const notes = paragraph(ctx, event.text, x, value + 11, measure, 38, 3, 560, nearWhite, sans, 32);
+    row = notes + 43;
+  }
+  ctx.fillStyle = theme.bright;
+  ctx.fillRect(left + 15, top, 3, nodes[1] - nodes[0]);
+  nodes.forEach((node) => disc(ctx, left + 16, node, 12, theme.bright));
+  if (slide.deadline) {
+    rule(ctx, left, row - 8, right, theme.bright);
+    const label = paragraph(ctx, slide.deadline.label, left, row + 10, width, 29, 1, 660, nearWhite, sans, 25);
+    paragraph(ctx, slide.deadline.value, left, label + 2, width, 51, 1, 780, theme.bright, serif, 36);
+  }
+}
+
+function comparison(ctx: Canvas, slide: Extract<NewsSlide, { kind: "comparison" }>, theme: Theme, y: number) {
+  if (slide.sequence) {
+    slide.items.forEach((item, i) => {
+      const row = y + i * 245;
+      ctx.fillStyle = i ? theme.bright : theme.light;
+      ctx.fillRect(0, row, flyerWidth, 223);
+      const label = paragraph(ctx, item.label, left, row + 13, width, 34, 1, 810, theme.dark, sans, 28);
+      const value = paragraph(ctx, item.value, left, label + 5, width, 73, 1, 760, theme.dark, serif, 45);
+      paragraph(ctx, item.text, left, value + 7, width, 35, 3, 535, theme.dark, sans, 30);
+    });
+    return;
+  }
+
+  const col = (width - 38) / 2;
+  slide.items.forEach((item, index) => {
+    const x = left + index * (col + 38);
+    rule(ctx, x, y, x + col, index === 0 ? theme.dark : "#8b5e53");
+    glyph(ctx, item.icon ?? "bank", x, y + 24, 2.8, theme.dark);
+    const label = paragraph(ctx, item.label, x, y + 113, col, 35, 2, 780, theme.dark, sans, 30);
+    const value = paragraph(ctx, item.value, x, label + 24, col, 66, 3, 760, theme.dark, serif, 44);
+    paragraph(ctx, item.text, x, value + 29, col, 39, 7, 545, theme.dark, sans, 31);
+  });
+}
+
+const count = new Intl.NumberFormat("es-PE");
+
+function results(ctx: Canvas, slide: Extract<NewsSlide, { kind: "results" }>, theme: Theme, y: number) {
+  const complete = slide.daily.reduce((sum, n) => sum + n, 0);
+  const ratio = complete / slide.total;
+  const value = paragraph(ctx, count.format(complete), left, y, 350, 93, 1, 790, theme.dark, serif, 64);
+  paragraph(ctx, `personas cobraron de ${count.format(slide.total)} registradas`, left + 355, y + 16, width - 355, 31, 3, 680, theme.dark);
+  ctx.fillStyle = theme.bright;
+  ctx.fillRect(left, value + 21, width, 19);
+  ctx.fillStyle = theme.dark;
+  ctx.fillRect(left, value + 21, width * ratio, 19);
+  const row = value + 58;
+  rule(ctx, left, row, right, theme.dark);
+  slide.daily.forEach((value, index) => {
+    const x = left + index * (width / 3);
+    paragraph(ctx, `Día ${index + 1}`, x, row + 14, 200, 28, 1, 660, theme.dark);
+    paragraph(ctx, count.format(value), x, row + 46, 220, 47, 1, 790, theme.dark, serif);
+  });
+  const ranks = row + 130;
+  paragraph(ctx, "Cobros por región al tercer día", left, ranks, width, 38, 1, 770, theme.dark);
+  const max = Math.max(...slide.regions.map(({ value }) => value));
   slide.regions.forEach(({ name, value }, index) => {
-    const row = rankY + 56 + 86 * index;
-    ctx.fillStyle = ink;
-    setFont(ctx, 33, 720);
-    ctx.fillText(name, left, row);
-    ctx.textAlign = "right";
-    ctx.fillText(formatCount(value), left + measure, row);
-    ctx.textAlign = "left";
-    ctx.fillStyle = index === 0 ? "#0e604d" : "#427f6c";
-    panel(ctx, left, row + 14, measure * value / highest, 13, 6);
-    ctx.fill();
+    const start = ranks + 62 + index * 55;
+    paragraph(ctx, name, left, start, 160, 30, 1, 730, theme.dark);
+    ctx.fillStyle = index === 0 ? theme.dark : "#58909d";
+    ctx.fillRect(left + 166, start + 14, 410 * value / max, 18);
+    paragraph(ctx, count.format(value), left + 626, start, 118, 29, 1, 730, theme.dark, sans, 27);
   });
 }
 
 export function drawInfographic(
-  ctx: CanvasRenderingContext2D,
+  ctx: Canvas,
   flyer: Flyer,
   image: HTMLImageElement,
   slide: NewsSlide,
+  photo?: HTMLImageElement,
 ) {
-  const dark = slide.kind === "schedule";
-  ctx.fillStyle = dark ? "#0c493f" : slide.kind === "details" ? "#dcece8" : paper;
+  const theme = flyer.theme;
+  const dark = slide.kind === "schedule" || slide.kind === "steps" || (slide.kind === "cover" && flyer.type === "Guía");
+  ctx.fillStyle = dark ? theme.dark : theme.light;
   ctx.fillRect(0, 0, flyerWidth, flyerHeight);
-  brand(ctx, dark ? paper : green);
-  const position = flyer.slides.indexOf(slide);
-  ctx.fillStyle = dark ? mint : green;
-  setFont(ctx, 30, 720);
-  ctx.textAlign = "right";
-  ctx.fillText(`${position + 1} de ${flyer.slides.length}`, left + measure, 150);
-  ctx.textAlign = "left";
-  flyer.slides.forEach((_, index) => {
-    ctx.fillStyle = index <= position ? (dark ? gold : green) : (dark ? "#438478" : "#b6c8bc");
-    panel(ctx, left + measure - 151 + index * 39, 166, 34, 7, 3.5);
-    ctx.fill();
-  });
-  ctx.fillStyle = dark ? mint : green;
-  setFont(ctx, 30, 680);
-  ctx.fillText(`Fuente · ${flyer.source} · ${flyer.type === "Guía" ? "Revisada el " : ""}${flyer.date}`, left, 249, measure);
-
-  ctx.fillStyle = dark ? paper : ink;
-  const title = fit(ctx, slide.title, 77, 59, 800, 4);
-  const titleBottom = linesAt(ctx, title.lines, 358, title.fontSize * 1.08);
-
-  if (slide.kind === "schedule") {
-    drawSchedule(ctx, slide, titleBottom);
-  } else if (slide.kind === "results") {
-    drawResults(ctx, slide, titleBottom);
-  } else if (slide.kind === "highlight") {
-    drawHighlight(ctx, slide, image, titleBottom);
-  } else if (slide.kind === "comparison") {
-    drawComparison(ctx, slide, titleBottom);
-  } else if (slide.kind === "context") {
-    drawBrief(ctx, slide.facts, titleBottom);
-  } else if (slide.kind === "eligibility") {
-    const top = titleBottom + 70;
-    ctx.fillStyle = "#e4f1e7";
-    panel(ctx, left, top, measure, Math.min(760, 1465 - top), 29);
-    ctx.fill();
-    let y = top + 115;
-    for (const fact of slide.facts) {
-      glyph(ctx, "check", left + 34, y - 50, 2.6, green);
-      ctx.fillStyle = ink;
-      const bottom = textBlock(ctx, fact.label, left + 123, y, measure - 158, 42, 800, 2);
-      y = textBlock(ctx, fact.text, left + 123, bottom + 58, measure - 158, 40, 550, 4) + 96;
-    }
+  masthead(ctx, flyer.slides.indexOf(slide), theme, dark);
+  if (slide.kind === "cover") {
+    if (flyer.type === "Noticia") newsCover(ctx, slide, photo ?? image, theme, Boolean(photo));
+    else guideCover(ctx, slide, image, theme);
   } else {
-    const hasArt = slide.kind === "cover";
-    const artTop = Math.max(452, titleBottom + 52);
-    const artHeight = slide.facts.length === 1 ? 414 : 462;
-    if (hasArt) illustration(ctx, image, artTop, artHeight);
-    const y = hasArt ? artTop + artHeight + 38 : titleBottom + 96;
-    const available = 1504 - y;
-    const block = Math.min(
-      slide.kind === "cover" && slide.facts.length === 1 ? 350 : 270,
-      Math.floor((available - 24 * (slide.facts.length - 1)) / slide.facts.length),
-    );
-    if (slide.kind === "steps" && slide.facts.length === 3) {
-      ctx.strokeStyle = "#9db9a6";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(left + 65, y + 65);
-      ctx.lineTo(left + 65, y + 65 + 2 * (block + 24));
-      ctx.stroke();
-    }
-    slide.facts.forEach((fact, index) =>
-      factBlock(ctx, fact, y + (block + 24) * index, block, index === 0),
-    );
-    const bottom = y + (block + 24) * slide.facts.length;
-    if (slide.kind === "details" && bottom < 1290) {
-      illustration(ctx, image, bottom + 4, Math.min(382, 1496 - bottom));
+    const end = headline(ctx, slide.title, theme, dark);
+    const y = end + 44;
+    switch (slide.kind) {
+      case "schedule": schedule(ctx, slide, theme, y); break;
+      case "highlight": highlight(ctx, slide, theme, y); break;
+      case "comparison": comparison(ctx, slide, theme, y); break;
+      case "results": results(ctx, slide, theme, y - 17); break;
+      case "context": brief(ctx, slide.facts, theme, y + 10); break;
+      case "steps": actionList(ctx, slide.facts, theme, y, true); break;
+      case "eligibility": actionList(ctx, slide.facts, theme, y, false); break;
+      case "details": detailList(ctx, slide.facts, theme, y); break;
     }
   }
-  if (dark) {
-    ctx.fillStyle = "#277164";
-    panel(ctx, left - 5, 1548, measure + 10, 168, 31);
-    ctx.fill();
-  }
-  invitation(ctx, flyer.type === "Guía" ? "Lee la guía completa" : "Lee la noticia completa", flyer.link, 1553);
+  footer(ctx, flyer, dark);
 }

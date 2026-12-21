@@ -3,7 +3,7 @@ import { getArticle, getGuide, getShareTarget } from "./database";
 import { guideFlyer, newsFlyer, type MediaKind } from "./flyer-content";
 
 export type { Flyer } from "./flyer-content";
-export const closingFlyer = "/media/infobono-cierre.png";
+export const closingFlyer = "/media/infobono-cierre.png?v=lima";
 
 export async function getFlyer(context: Pick<APIContext, "url" | "locals">, kind: MediaKind, code: string) {
   if (!/^[a-z0-9]{1,12}$/.test(code)) return null;

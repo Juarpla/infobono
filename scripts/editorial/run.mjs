@@ -327,6 +327,7 @@ async function runNews(inventory) {
         id: entry.id,
         date: official.date,
         agency: official.agency,
+        image: official.image,
       });
       await renderInfographics(flyer, infographicOutput);
       summary.push(`4 infografías listas para [esta noticia](https://${flyer.link}/media).`);

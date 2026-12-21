@@ -3,18 +3,29 @@ import { siteUrl } from "../seo.ts";
 import { guideSlides, newsSlides } from "./infographics.ts";
 
 export type MediaKind = "n" | "g";
-type NewsContent = Parameters<typeof newsSlides>[0] & { date: string; agency: string };
+type NewsContent = Parameters<typeof newsSlides>[0] & { date: string; agency: string; image?: string };
 type GuideContent = Parameters<typeof guideSlides>[0] & { reviewed: string; agency: string; category: string };
 
-function illustration(topic: string) {
-  if (/pescador|pesca artesanal/i.test(topic)) return "/media/pesca.webp";
-  if (/el niño|damnificad|emergencia|lluvias?|huaico/i.test(topic))
-    return "/media/emergencia.webp";
-  if (/educación|beca|pronabec|estudiant|universidad/i.test(topic))
-    return "/media/educacion.webp";
-  if (/\bcts\b|gratificaci|utilidades|laboral|\bpensi[oó]n|pensionis|\bonp\b|sunafil|\bmtpe\b/i.test(topic))
-    return "/media/trabajo.webp";
-  return "/media/comunidad.webp";
+export const flyerThemes = {
+  coast: { dark: "#123754", bright: "#a9e6ec", light: "#e8f3f5", art: "pesca" },
+  relief: { dark: "#42321f", bright: "#ffd387", light: "#f6eddb", art: "emergencia" },
+  study: { dark: "#3c2d60", bright: "#e0cf9f", light: "#f0ebfa", art: "educacion" },
+  work: { dark: "#242c42", bright: "#ffcbb7", light: "#ecedf5", art: "trabajo" },
+  home: { dark: "#652d3d", bright: "#fbcfaf", light: "#f9ebe4", art: "vivienda" },
+  care: { dark: "#14504f", bright: "#bce5d7", light: "#e7f4ee", art: "salud" },
+  energy: { dark: "#4c371a", bright: "#ffdb7d", light: "#f9efce", art: "comunidad" },
+  community: { dark: "#153d31", bright: "#d5eaa9", light: "#edf3e5", art: "comunidad" },
+} as const;
+
+function themeFor(topic: string) {
+  if (/pescador|pesca artesanal/i.test(topic)) return flyerThemes.coast;
+  if (/educación|beca|pronabec|estudiant|universidad/i.test(topic)) return flyerThemes.study;
+  if (/energía|electricidad|gas\b|fise|combustible/i.test(topic)) return flyerThemes.energy;
+  if (/alquiler|arrendamiento|vivienda|mivivienda|techo propio/i.test(topic)) return flyerThemes.home;
+  if (/el niño|damnificad|emergencia|lluvias?|huaico/i.test(topic)) return flyerThemes.relief;
+  if (/\b(?:cts|onp|mtpe)\b|gratificaci|utilidades|laboral|pensi[oó]n|pensionis|sunafil/i.test(topic)) return flyerThemes.work;
+  if (/salud|lactancia|essalud|sepelio|enfermedad/i.test(topic)) return flyerThemes.care;
+  return flyerThemes.community;
 }
 
 function shareLink(kind: MediaKind, code: string) {
@@ -25,6 +36,7 @@ function shareLink(kind: MediaKind, code: string) {
 }
 
 export function newsFlyer(code: string, news: NewsContent) {
+  const theme = themeFor(news.headline + " " + news.agency);
   return {
     ...shareLink("n", code),
     type: "Noticia" as const,
@@ -32,12 +44,15 @@ export function newsFlyer(code: string, news: NewsContent) {
     date: labelDate(news.date),
     summary: news.intro,
     source: news.agency,
-    image: illustration(news.agency + " " + news.headline),
+    theme,
+    image: `/media/${theme.art}.webp`,
+    photo: news.image ?? "",
     slides: newsSlides(news),
   };
 }
 
 export function guideFlyer(code: string, guide: GuideContent) {
+  const theme = themeFor(guide.name + " " + guide.category + " " + guide.agency);
   return {
     ...shareLink("g", code),
     type: "Guía" as const,
@@ -45,7 +60,9 @@ export function guideFlyer(code: string, guide: GuideContent) {
     date: labelDate(guide.reviewed),
     summary: guide.title,
     source: guide.agency,
-    image: illustration(guide.category + " " + guide.agency + " " + guide.name),
+    theme,
+    image: `/media/${theme.art}.webp`,
+    photo: "",
     slides: guideSlides(guide),
   };
 }

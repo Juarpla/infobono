@@ -45,8 +45,8 @@ function compact(text: string, limit = 140) {
 }
 
 function firstFact(text: string, limit = 205) {
-  const [first] = excerpts(text);
-  return compact(first ?? text.trim(), limit);
+  const first = sentences.segment(text.replace(/\s+/g, " ").trim())[Symbol.iterator]().next().value?.segment.trim();
+  return compact(first ?? "", limit);
 }
 
 const fishermen: NewsSlide[] = [
@@ -106,6 +106,12 @@ type Article = {
 
 // These data points are tied to the specific published notices, including their qualifiers.
 const editorialLeads: Record<string, Schedule | Comparison | Highlight> = {
+  "1488476": {
+    kind: "highlight", label: "Hogares incluidos", title: "Cuántos hogares incluye el adelanto",
+    value: "736 963 hogares",
+    context: "El sexto pago de Juntos comenzó el 15 de diciembre de 2026 para hogares afiliados en pobreza o pobreza extrema.",
+    icon: "id",
+  },
   "1488109": {
     kind: "comparison", label: "Cambio de fecha", title: "Así cambió el pago de la ONP", sequence: true,
     items: [
@@ -174,9 +180,21 @@ const months = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|oct
 const dates = new RegExp(`\\b(?:entre el \\d{1,2} y el \\d{1,2}|(?:del )?\\d{1,2}(?: al \\d{1,2})?) de (?:${months})(?: de 20\\d{2})?\\b`, "gi");
 const dateChange = new RegExp(`\\b(?:pasó|movió|trasladó|postergó|reprogramó) del (\\d{1,2}) al (\\d{1,2}) de (${months})(?: de (20\\d{2}))?\\b`, "i");
 const amounts = /(?:(?:hasta|más de|menos de|cerca de)\s+)?S\/\s*\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*(?:\s+(?:millones|mil|mensuales))?/gi;
+const people = /\b(?:(?:hasta|más de|menos de|cerca de)\s+)?\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*(?:\s+(?:millones|mil))?\s+(?:hogares|familias|beneficiarios|pensionistas|estudiantes|postulantes)\b/gi;
 
 function findLead(article: Article): Highlight | Comparison | undefined {
-  for (const sentence of excerpts(article.intro + " " + article.details)) {
+  const keyFacts = excerpts(article.intro + " " + article.details);
+  if ([...article.headline.matchAll(people)].length === 1) {
+    for (const sentence of keyFacts) {
+      if (sentence.length > 155) continue;
+      const recipients = [...sentence.matchAll(people)];
+      if (recipients.length === 1) return {
+        kind: "highlight", label: "Alcance del anuncio", title: "A quiénes alcanza la medida",
+        value: recipients[0][0], context: sentence, icon: "id",
+      };
+    }
+  }
+  for (const sentence of keyFacts) {
     // Keep the complete sentence alongside any big number, including its scope and conditions.
     if (sentence.length > 155) continue;
     const moved = sentence.match(dateChange);
@@ -207,13 +225,29 @@ function findLead(article: Article): Highlight | Comparison | undefined {
   }
 }
 
+const audienceHeading = /a qui[eé]n|qui[eé]nes|requisitos?|elegib|condiciones|padr[oó]n|postulantes/i;
+const practicalHeading = /plazo|fecha|consult|comprob|error|document|d[oó]nde|paso|evit|antes|revis/i;
+
+function sectionFacts(
+  sections: Article["sections"],
+  used: Set<string>,
+): Fact[] {
+  return sections.flatMap(({ heading, paragraphs }) => {
+    const candidates = excerpts(paragraphs.join(" "));
+    const sentence = candidates.find((text) => text.length <= 170 && !used.has(text)) ??
+      candidates.find((text) => !used.has(text));
+    if (!sentence) return [];
+    used.add(sentence);
+    return [{ label: compact(heading, 64), text: compact(sentence, 176), icon: "info" }];
+  });
+}
+
 export function newsSlides(article: Article): NewsSlide[] {
   // The amounts, dates and series come from this specific December report.
   if (article.id === "1489994") return fishermen;
 
   const lead = editorialLeads[article.id] ?? findLead(article);
-  const take = (text: string) => compact(excerpts(text)[0] ?? text);
-  const context: Fact = { label: "Qué debes saber", text: take(article.details), icon: "info" };
+  const context: Fact = { label: "Lo que informó la entidad", text: firstFact(article.details, 190), icon: "info" };
   const actions = excerpts([article.details, ...article.sections.flatMap(({ paragraphs }) => paragraphs)].join(" "))
     .filter((line) => /^(?:si\b.{0,100},\s*)?(?:consulta|revisa|verifica|confirma|acude|comprueba|registra|presenta|conserva|solicita|guarda|ingresa|contacta)\b/i.test(line))
     .filter((line) => line.length <= 156);
@@ -222,34 +256,26 @@ export function newsSlides(article: Article): NewsSlide[] {
     text,
     icon: "check",
   }));
-  const used = new Set([take(article.intro), take(article.details), ...actionFacts.map(({ text }) => compact(text))]);
-  if (lead?.kind === "highlight") used.add(compact(lead.context));
-  const sectionFacts = article.sections.flatMap(({ heading, paragraphs }) => {
-    const sentence = excerpts(paragraphs[0] ?? "").find((line) => !used.has(compact(line)));
-    if (!sentence) return [];
-    const text = compact(sentence);
-    used.add(text);
-    return [{ label: compact(heading, 65), text, icon: "info" as const }];
-  });
+  const used = new Set([firstFact(article.intro, Infinity), firstFact(article.details, Infinity), ...actionFacts.map(({ text }) => text)]);
+  if (lead?.kind === "highlight") used.add(lead.context);
+  const facts = sectionFacts(article.sections, used);
   const cover: Standard = {
     kind: "cover",
     label: "Resumen",
     title: article.headline,
     facts: [{ label: "Qué pasó", text: firstFact(article.intro), icon: "news" }],
   };
-  const contextFacts = lead ? [] : sectionFacts.slice(0, 1);
+  const contextFacts = lead ? [] : facts.slice(0, 1);
   const second: NewsSlide = lead ?? {
     kind: "context",
     label: "Contexto",
-    title: contextFacts[0]?.label ?? "Lo esencial de la noticia",
+    title: "El anuncio en contexto",
     facts: [context, ...contextFacts],
   };
 
-  const remaining = sectionFacts.slice(contextFacts.length);
-  const eligibility = remaining.filter(({ label }) =>
-    /a qui[eé]n|qui[eé]nes|requisitos?|elegib|condiciones|padr[oó]n|a qui[eé]n aplica/i.test(label),
-  );
-  const prefersEligibility = /a qui[eé]n|qui[eé]nes|requisitos?|elegib|condiciones/i.test(article.headline);
+  const remaining = facts.slice(contextFacts.length);
+  const eligibility = remaining.filter(({ label }) => audienceHeading.test(label));
+  const prefersEligibility = audienceHeading.test(article.headline);
   const useEligibility = eligibility.length > 0 && (prefersEligibility || !actionFacts.length);
   const thirdFacts = useEligibility
     ? eligibility.slice(0, 2)
@@ -260,10 +286,11 @@ export function newsSlides(article: Article): NewsSlide[] {
     title: useEligibility ? "Quiénes deben revisarlo" : actionFacts.length ? "Qué puedes hacer" : "Qué tener en cuenta",
     facts: thirdFacts.length ? thirdFacts : [context],
   };
-  const additional = remaining.filter((fact) => !thirdFacts.includes(fact)).slice(0, 2);
+  const unused = remaining.filter((fact) => !thirdFacts.includes(fact));
+  const additional = [...unused.filter(({ label }) => practicalHeading.test(label)), ...unused.filter(({ label }) => !practicalHeading.test(label))].slice(0, 2);
   const fourth: Standard = {
     kind: "details",
-    label: "Más detalles",
+    label: additional.some(({ label }) => practicalHeading.test(label)) ? "Qué verificar" : "Más detalles",
     title: "Qué más debes saber",
     facts: additional.length ? additional : [context],
   };
@@ -283,36 +310,38 @@ type Guide = {
 
 export function guideSlides(guide: Guide): NewsSlide[] {
   const audience = excerpts(guide.who);
-  const used = new Set([firstFact(guide.who), ...guide.steps.map((step) => firstFact(step, 151))]);
-  const notes = guide.sections.flatMap(({ heading, paragraphs }) => {
-    const text = firstFact(paragraphs[0] ?? "", 140);
-    if (!text || used.has(text)) return [];
-    used.add(text);
-    return [{ label: compact(heading, 59), text, icon: "info" as const }];
-  });
+  const used = new Set([...audience, ...guide.steps.map((step) => firstFact(step, Infinity))]);
+  const notes = sectionFacts(guide.sections, used);
   const steps = guide.steps.slice(0, 3).map((step, index): Fact => ({
     label: "Paso " + (index + 1), text: firstFact(step, 155), icon: "check",
   }));
   const followUp = guide.steps.slice(3, 5).map((step, index): Fact => ({
     label: "Paso " + (index + 4), text: firstFact(step, 151), icon: "check",
   }));
-  const eligibility: Fact[] = [{ label: "A quién va dirigido", text: firstFact(guide.who, 175), icon: "check" }];
-  if (audience[1]) eligibility.push({ label: "También ten en cuenta", text: compact(audience[1], 149), icon: "info" });
-  const additional = [...followUp, ...notes].slice(0, 2);
+  const eligibility: Fact[] = [{ label: "Beneficiarios", text: firstFact(guide.who, 238), icon: "check" }];
+  if (audience[1]) eligibility.push({ label: "Condiciones y alcance", text: compact(audience[1], 176), icon: "info" });
+  const amount = [...guide.title.matchAll(amounts)];
+  const metric: Highlight | undefined = amount.length === 1 ? {
+    kind: "highlight", label: "Monto y alcance", title: "El monto y a quién corresponde",
+    value: amount[0][0], context: guide.title, icon: "bank",
+  } : undefined;
+  const selectedNotes = notes.filter(({ label }) => practicalHeading.test(label));
+  const additional = [...followUp, ...selectedNotes, ...notes.filter((fact) => !selectedNotes.includes(fact))].slice(0, 2);
+  const audienceSlide: Standard = {
+    kind: "eligibility", label: "A quién aplica", title: "Quién puede acceder",
+    facts: eligibility,
+  };
   return [
     {
       kind: "cover", label: "Resumen", title: guide.name,
       facts: [{ label: "De qué trata", text: guide.title, icon: "news" }],
     },
-    {
-      kind: "eligibility", label: "A quién aplica", title: "A quién va dirigida la guía",
-      facts: eligibility,
-    },
+    metric ?? audienceSlide,
     {
       kind: "steps", label: "Pasos a seguir", title: "Cómo avanzar paso a paso",
       facts: steps.length ? steps : eligibility,
     },
-    {
+    metric ? audienceSlide : {
       kind: "details", label: followUp.length ? "Cómo continuar" : "Antes de seguir",
       title: followUp.length ? "Cómo continuar" : "Qué conviene comprobar",
       facts: additional.length ? additional : eligibility,
