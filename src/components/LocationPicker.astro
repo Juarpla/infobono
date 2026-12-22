@@ -32,64 +32,70 @@ const { district = "" } = Astro.props;
   </button>
   <dialog id="location" aria-labelledby="map-title">
     <div class="picker">
-      <div class="row">
+      <div class="row picker-heading">
         <h2 id="map-title">Elige tu ubicación</h2>
         <button id="cancel-map" type="button" aria-label="Cerrar mapa">
           <X />
         </button>
       </div>
-      <p>
-        Toca el mapa o escribe un distrito. Para buscar una calle, escribe la
-        dirección y abre Google Maps.
-      </p>
-      <div class="search-area">
-        <input
-          type="search"
-          id="district-query"
-          placeholder="Distrito, dirección o coordenadas"
-          autocomplete="off"
-          aria-label="Distrito, dirección o coordenadas"
-        />
-        <div id="district-list" hidden></div>
+      <div class="picker-body">
+        <div>
+          <p>
+            Toca el mapa o escribe un distrito. Para buscar una calle, escribe
+            la dirección y abre Google Maps.
+          </p>
+          <input
+            type="search"
+            id="district-query"
+            placeholder="Distrito, dirección o coordenadas"
+            autocomplete="off"
+            aria-label="Distrito, dirección o coordenadas"
+          />
+          <div id="district-list" hidden></div>
+          <div class="row actions">
+            <button type="button" class="link" id="locate">
+              <LocateFixed size={17} />
+              Usar mi ubicación
+            </button>
+            <a
+              id="google-link"
+              class="link"
+              href="https://www.google.com/maps/search/?api=1&query=Perú"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google Maps <ArrowUpRight size={16} />
+            </a>
+          </div>
+        </div>
+        <div>
+          <div id="map" aria-label="Mapa para elegir un punto en Perú"></div>
+          <small>
+            Límites aproximados del INEI, adaptados por{" "}
+            <a
+              href="https://github.com/Rodasluis/Peru-maps"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Peru-maps
+            </a>
+            . Verifica el distrito antes de confirmar.
+          </small>
+        </div>
       </div>
-      <div class="row actions">
-        <button type="button" class="link" id="locate">
-          <LocateFixed size={17} />
-          Usar mi ubicación
-        </button>
-        <a
-          id="google-link"
-          class="link"
-          href="https://www.google.com/maps/search/?api=1&query=Perú"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Google Maps <ArrowUpRight size={16} />
-        </a>
+      <div class="picker-footer">
+        <div class="status" role="status" id="place-status">
+          Cargando distritos…
+        </div>
+        <div class="row confirmation">
+          <button type="button" id="remove-place" class="link" hidden>
+            Quitar distrito
+          </button>
+          <button type="button" id="confirm-place" class="primary" disabled>
+            Confirmar distrito
+          </button>
+        </div>
       </div>
-      <div id="map" aria-label="Mapa para elegir un punto en Perú"></div>
-      <div class="status" role="status" id="place-status">
-        Cargando distritos…
-      </div>
-      <div class="row confirmation">
-        <button type="button" id="remove-place" class="link" hidden>
-          Quitar distrito
-        </button>
-        <button type="button" id="confirm-place" class="primary" disabled>
-          Confirmar distrito
-        </button>
-      </div>
-      <small>
-        Límites aproximados del INEI, adaptados por{" "}
-        <a
-          href="https://github.com/Rodasluis/Peru-maps"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Peru-maps
-        </a>
-        . Verifica el distrito antes de confirmar.
-      </small>
     </div>
   </dialog>
 </div>
@@ -117,9 +123,38 @@ const { district = "" } = Astro.props;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  #location[open] {
+    display: flex;
+    flex-direction: column;
+  }
   .picker {
-    padding: 24px;
+    --picker-padding: 24px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     font-weight: 450;
+  }
+  .picker-heading,
+  .picker-body,
+  .picker-footer {
+    padding-inline: var(--picker-padding);
+  }
+  .picker-heading,
+  .picker-footer {
+    flex: none;
+  }
+  .picker-heading {
+    padding-block: 12px 4px;
+  }
+  .picker-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 12px;
+  }
+  .picker-footer {
+    padding-block: 8px 12px;
+    border-top: 1px solid var(--line);
   }
   .row {
     display: flex;
@@ -131,16 +166,16 @@ const { district = "" } = Astro.props;
     font-size: 25px;
   }
   p {
-    margin: 6px 0 16px;
+    margin: 0 0 12px;
     color: var(--muted);
   }
   .actions {
-    margin: 12px 0;
+    margin: 4px 0;
     flex-wrap: wrap;
   }
   .actions .link {
     font-size: 14px;
-    min-height: 32px;
+    min-height: 44px;
   }
   #map {
     height: clamp(200px, 34dvh, 350px);
@@ -148,23 +183,17 @@ const { district = "" } = Astro.props;
     background: #e8efee;
     isolation: isolate;
   }
-  .search-area {
-    position: relative;
-  }
   #district-list {
-    position: absolute;
-    top: 100%;
-    width: 100%;
-    background: white;
-    box-shadow: 0 8px 18px #001a1e26;
+    margin-top: 6px;
+    border: 1px solid var(--line);
     border-radius: 10px;
-    max-height: 200px;
+    max-height: min(170px, 32dvh);
     overflow: auto;
-    z-index: 2;
   }
   #district-list :global(button) {
     width: 100%;
     height: auto;
+    min-height: 44px;
     justify-content: flex-start;
     text-align: left;
     border-radius: 0;
@@ -178,20 +207,21 @@ const { district = "" } = Astro.props;
     background: #ebf4ef;
   }
   .status {
-    margin: 14px 0;
+    margin-bottom: 8px;
     font-weight: 650;
+    overflow-wrap: anywhere;
   }
   .confirmation {
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 10px 18px;
+    gap: 8px 12px;
   }
   #remove-place {
-    min-height: 40px;
+    min-height: 44px;
     font-size: 14px;
   }
   #confirm-place {
-    flex: 1 0 170px;
+    flex: 1 1 144px;
     height: 48px;
   }
   #confirm-place:disabled {
@@ -209,7 +239,7 @@ const { district = "" } = Astro.props;
   }
   @media (max-width: 680px) {
     .picker {
-      padding: 16px;
+      --picker-padding: 14px;
     }
     .location-field {
       font-size: 14px;
@@ -220,6 +250,23 @@ const { district = "" } = Astro.props;
     .actions .link {
       font-size: 13px;
       gap: 4px;
+    }
+  }
+  @media (max-height: 480px) {
+    .picker-heading,
+    .picker-footer {
+      padding-block: 4px;
+    }
+  }
+  @media (max-height: 480px) and (min-width: 540px) {
+    .picker-body {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    #map {
+      height: clamp(130px, 46dvh, 210px);
     }
   }
 </style>

@@ -39,9 +39,13 @@ const { story, lead = false } = Astro.props;
     display: inline;
     vertical-align: -0.125em;
   }
+  .news-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .lead {
     display: grid;
-    grid-template-columns: 1.24fr 1fr;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
     align-items: stretch;
     border: 1px solid var(--line);
     border-radius: 16px;
@@ -60,6 +64,9 @@ const { story, lead = false } = Astro.props;
     align-self: center;
     padding: clamp(22px, 3.6vw, 48px);
   }
+  .news-card > div:only-child {
+    grid-column: 1 / -1;
+  }
   .lead h3 {
     font-size: clamp(1.65rem, 3vw, 2.45rem);
     line-height: 1.12;
@@ -71,11 +78,30 @@ const { story, lead = false } = Astro.props;
   }
   @media (max-width: 640px) {
     .lead {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .lead img {
       min-height: auto;
       height: auto;
+    }
+  }
+  @media (max-width: 680px) {
+    :global(#noticias .articles) > .news-card:not(:first-child),
+    :global(.archive-grid) > .news-card {
+      display: grid;
+      grid-template-columns: min(32%, 110px) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+    :global(#noticias .articles) > .news-card:not(:first-child) img,
+    :global(.archive-grid) > .news-card img {
+      aspect-ratio: 1.15;
+      margin: 0;
+    }
+    :global(#noticias .articles) > .news-card:not(:first-child) h3,
+    :global(.archive-grid) > .news-card h3 {
+      margin-top: 5px;
+      font-size: 17px;
     }
   }
 </style>

@@ -258,7 +258,7 @@ em {
 }
 #profile {
   display: grid;
-  grid-template-columns: 0.64fr 1fr 1.32fr 0.88fr;
+  grid-template-columns: minmax(0, 0.64fr) minmax(0, 1fr) minmax(0, 1.32fr) minmax(0, 0.88fr);
   gap: 20px;
   background: white;
   padding: 26px 30px 30px;
@@ -267,6 +267,9 @@ em {
     0 12px 32px #113a3214,
     0 2px 6px #113a320a;
   align-items: end;
+}
+#profile > * {
+  min-width: 0;
 }
 label {
   font-weight: 700;
@@ -479,11 +482,12 @@ h2 {
   position: absolute;
   left: 13px;
   z-index: 1;
+  pointer-events: none;
 }
 .cards,
 .articles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 30px;
 }
 .articles {
@@ -509,10 +513,12 @@ h2 {
 }
 .details {
   display: grid;
+  min-width: 0;
   gap: 7px;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .details strong {
   font-size: 21px;
@@ -624,11 +630,11 @@ footer nav a {
   }
 }
 dialog {
-  width: min(92%, 620px);
+  width: min(calc(100% - 24px), 620px);
   border: 0;
   padding: 0;
   border-radius: 18px;
-  max-height: 88dvh;
+  max-height: calc(100dvh - 32px);
   color: var(--ink);
 }
 dialog::backdrop {
@@ -650,8 +656,9 @@ dialog form {
 }
 dialog form button,
 #cancel-map {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 6%, white);
 }
@@ -660,7 +667,8 @@ dialog form button:hover,
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, white);
 }
-article {
+dialog article {
+  min-height: 0;
   padding: 0 var(--gutter);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -692,15 +700,15 @@ li::marker {
 }
 @media (max-width: 1050px) {
   .categories {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #profile {
     gap: 12px;
     padding: 20px;
-    grid-template-columns: 0.55fr 1fr 1.15fr 0.9fr;
+    grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
   }
   .primary {
     padding: 0 10px;
@@ -714,7 +722,7 @@ li::marker {
 }
 @media (max-width: 850px) {
   #profile {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .bar {
     height: 66px;
@@ -722,11 +730,12 @@ li::marker {
   }
   .menu {
     display: flex;
-    width: 40px;
+    flex: 0 0 44px;
     height: 44px;
   }
   .help {
     margin-left: auto;
+    min-height: 44px;
     background: transparent;
     padding: 12px 0;
   }
@@ -736,14 +745,23 @@ li::marker {
     left: 0;
     top: 100%;
     width: 100%;
+    max-height: calc(100dvh - 66px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: white;
     box-shadow: 0 10px 14px #0001;
-    padding: 20px;
+    padding: 12px max(16px, 5vw);
   }
   #links.open {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    align-items: stretch;
+    gap: 2px;
+  }
+  #links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
   .hero-inner {
     padding: 35px 0 105px;
@@ -755,16 +773,8 @@ li::marker {
     font-size: 17px;
   }
   .articles {
-    grid-template-columns: 1fr;
-  }
-  .articles a:not(:first-child) {
-    display: flex;
-    gap: 18px;
-  }
-  .articles a:not(:first-child) img {
-    width: 34%;
-    aspect-ratio: 1.15;
-    align-self: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
   }
 }
 @media (max-width: 680px) {
@@ -781,6 +791,7 @@ li::marker {
   .help {
     font-size: 12px;
     gap: 4px;
+    text-align: center;
   }
   .hero-inner {
     padding: 24px 0 0;
@@ -807,8 +818,11 @@ li::marker {
   #buscador {
     margin-top: -32px;
   }
-  #profile,
-  #profile .location-field,
+  #profile {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    padding: 16px;
+  }
+  #profile > div,
   #profile > button {
     grid-column: 1/-1;
   }
@@ -858,13 +872,21 @@ li::marker {
     gap: 12px;
     margin-bottom: 18px;
   }
-  .categories,
+  .section-top .link {
+    min-height: 44px;
+    margin-block: -6px;
+  }
+  .categories {
+    gap: 8px;
+  }
   .categories a {
-    flex-direction: row;
-    padding: 10px;
-    justify-content: flex-start;
-    gap: 7px;
+    min-width: 0;
+    min-height: 62px;
+    padding: 8px 3px;
+    gap: 4px;
     font-size: 14px;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .categories .symbol {
     width: 30px;
@@ -874,7 +896,7 @@ li::marker {
     width: 24px;
   }
   .cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   .guide {
@@ -890,8 +912,9 @@ li::marker {
   h3 {
     font-size: 20px;
   }
-  .articles a:not(:first-child) h3 {
-    font-size: 17px;
+  .articles {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
   }
   dialog[open]:has(article) {
     --gutter: 22px;
@@ -918,34 +941,35 @@ li::marker {
   }
 }
 
-@media (max-height: 480px) {
-  dialog[open]:has(article) {
-    display: block;
+@media (max-width: 480px) {
+  .categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  article {
-    overflow: visible;
+  .categories a {
+    flex-direction: row;
+    justify-content: start;
+    min-height: 52px;
+    padding: 7px 8px;
+    gap: 6px;
+    font-size: clamp(0.8125rem, 3.5vw, 0.875rem);
+    text-align: start;
+  }
+  .categories .symbol {
+    width: 24px;
+    height: 24px;
   }
 }
-@media (max-width: 370px) {
-  .bar {
-    gap: 4px;
-  }
-  .help svg,
-  .field svg:first-child {
+@media (max-width: 430px) {
+  .field:has(select) svg:first-child {
     display: none;
   }
   .field select {
-    padding-left: 10px;
-  }
-  .categories a {
-    padding: 9px 4px;
-    font-size: 13px;
-    gap: 4px;
+    padding-left: 12px;
   }
 }
 @media (min-width: 851px) and (max-width: 960px) {
   #profile {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 1650px) {

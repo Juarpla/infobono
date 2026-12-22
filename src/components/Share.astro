@@ -116,4 +116,9 @@ const { title, url, label = "Compartir", copyButton = true } = Astro.props;
     margin-top: 4px;
     max-width: 100%;
   }
+  @media (max-width: 480px) {
+    .share-buttons > * {
+      flex: 1 1 auto;
+    }
+  }
 </style>

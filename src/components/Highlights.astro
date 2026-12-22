@@ -279,7 +279,7 @@ const { stories } = Astro.props;
   @media (max-width: 850px) {
     .ribbon {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 4px;
       padding: 5px 0 12px;
     }
@@ -291,6 +291,10 @@ const { stories } = Astro.props;
     }
     .controls {
       grid-area: 1/2;
+    }
+    .controls button {
+      width: 44px;
+      height: 44px;
     }
     .slides {
       grid-column: 1/-1;
@@ -304,6 +308,13 @@ const { stories } = Astro.props;
     }
   }
   @media (max-width: 520px) {
+    .highlights h2 {
+      gap: 4px;
+      font-size: 14px;
+    }
+    .highlights h2 svg {
+      width: 17px;
+    }
     .story picture {
       display: none;
     }

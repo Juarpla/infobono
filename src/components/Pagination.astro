@@ -104,9 +104,13 @@ const visible = Array.from({ length: pages }, (_, index) => index + 1).filter(
     visibility: hidden;
   }
   @media (max-width: 540px) {
+    .pagination {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      gap: 4px;
+    }
     .step {
       padding-inline: 5px;
-      min-width: 38px;
     }
     .step span {
       position: absolute;
@@ -115,9 +119,6 @@ const visible = Array.from({ length: pages }, (_, index) => index + 1).filter(
       clip-path: inset(50%);
       overflow: hidden;
       white-space: nowrap;
-    }
-    .number {
-      min-width: 40px;
     }
   }
 </style>
