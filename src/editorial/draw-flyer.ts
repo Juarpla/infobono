@@ -106,7 +106,7 @@ function footer(ctx: Canvas, flyer: Flyer, dark: boolean) {
   const ink = dark ? nearWhite : flyer.theme.dark;
   rule(ctx, left, 1214, right, dark ? flyer.theme.bright : flyer.theme.dark);
   paragraph(ctx, `${flyer.source} · ${flyer.date}`, left, 1227, width, 42, 2, 640, ink, sans, flyerTypography.metadata);
-  paragraph(ctx, flyer.link, left, 1319, width, 54, 1, 800, ink);
+  paragraph(ctx, flyer.link, left, 1319, width, 54, 1, 800, ink, sans, flyerTypography.metadata);
 }
 
 function headline(ctx: Canvas, text: string, theme: Theme, dark: boolean) {

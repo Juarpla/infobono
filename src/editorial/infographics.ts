@@ -368,7 +368,7 @@ export function newsSlides(article: Article): NewsSlide[] {
     title: "Cómo se pagarán los S/500",
     caption: "Plazos anunciados por Pensión 65",
     events: [
-      { label: "Primer pago", value: "S/ 300", text: "Hasta 10 días hábiles tras aprobarse el padrón." },
+      { label: "Primer pago", value: "S/ 300", text: "Una vez aprobado el padrón de beneficiarios." },
       { label: "Segundo pago", value: "S/ 200", text: "Hasta 30 días calendario después del primer pago." },
     ],
   } : {

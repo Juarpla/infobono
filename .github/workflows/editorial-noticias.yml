@@ -9,6 +9,10 @@ on:
         description: "Publicar en D1 si pasa la verificación"
         type: boolean
         default: false
+      extra_sources:
+        description: "Enlaces candidatos adicionales (hasta 8, separados por espacios)"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -44,6 +48,7 @@ jobs:
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+          EXTRA_NEWS_SOURCES: ${{ inputs.extra_sources }}
           INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias
         run: |
           args=()

@@ -2,7 +2,8 @@ import { load } from "cheerio";
 import { agencies, readAgency } from "../../src/feed.ts";
 import { newsReference } from "../../src/editorial/publication.mjs";
 import { firstNewsDay } from "../../src/editorial/news-window.mjs";
-import { discoverPress } from "./press.mjs";
+import { fenRelief } from "../../src/editorial/fen-relief.mjs";
+import { discoverPress, readPressArticle } from "./press.mjs";
 
 const officialAgencies = {
   ...agencies,
@@ -57,6 +58,27 @@ export async function readOfficial(url) {
   return { url, title, body };
 }
 
+export async function readFenReliefDecree() {
+  const response = await fetch(fenRelief.decree, {
+    redirect: "error",
+    signal: AbortSignal.timeout(13000),
+  });
+  if (!response.ok) throw new Error(`Decreto del bono FEN: HTTP ${response.status}.`);
+  const $ = load(await response.text());
+  $("script, style").remove();
+  const text = plain($("body").text());
+  const title = plain($("title").text());
+  const start = text.search(/Artículo 4\.-/i);
+  const end = text.search(/Artículo 8\.-/i);
+  const body = start >= 0 && end > start ? text.slice(start, end) : "";
+  if (!title || !/025-2026/.test(text) ||
+    !/primer desembolso:\s*S\/\s*300,00.*?una vez aprobado el padrón/i.test(body) ||
+    !/segundo desembolso:\s*S\/\s*200,00.*?treinta \(30\) días calendario/i.test(body)) {
+    throw new Error("No se pudieron confirmar las condiciones de ambos desembolsos con el decreto.");
+  }
+  return { url: fenRelief.decree, title, body, date: fenRelief.date, agency: "Poder Ejecutivo" };
+}
+
 const calendar = [
   "enero",
   "febrero",
@@ -103,6 +125,27 @@ export async function readNews(candidate) {
     agency,
     image: image.startsWith("https://cdn.www.gob.pe/") ? image : "",
   };
+}
+
+export async function readExtraNews(input) {
+  const links = input?.trim().split(/\s+/u).filter(Boolean) ?? [];
+  if (links.length > 8) throw new Error("Ingresa como máximo ocho enlaces candidatos.");
+  const candidates = new Map();
+  for (const url of links) {
+    const ref = newsReference(url);
+    if (!ref || (ref.url.startsWith("https://www.gob.pe/") && !Object.hasOwn(officialAgencies, ref.agencyId)))
+      throw new Error("Un enlace candidato no pertenece a una sección de noticias admitida.");
+    candidates.set(ref.id, ref);
+  }
+  const results = await Promise.allSettled([...candidates.values()].map(async (ref) => {
+    if (!ref.url.startsWith("https://www.gob.pe/")) return readPressArticle(ref);
+    const evidence = await readNews(ref);
+    return { ...ref, date: evidence.date, title: evidence.title, evidence, discovery: "gob.pe", background: [] };
+  }));
+  const articles = results.flatMap((result) => result.status === "fulfilled" && relevance(result.value.title)
+    ? [result.value] : []);
+  if (links.length) console.log(`Fuentes manuales pertinentes y legibles: ${articles.length}/${candidates.size}.`);
+  return articles;
 }
 
 function relevance(title) {
