@@ -8,6 +8,7 @@ import {
   guideTopic,
   meetsEditorialLength,
   newsReference,
+  newsShareCode,
   newsSubmission,
 } from "../../../editorial/publication.mjs";
 
@@ -83,7 +84,7 @@ export const POST: APIRoute = async ({ request, params }) => {
       .bind(
         source.id,
         source.path,
-        Number(source.id).toString(36),
+        await newsShareCode(source.id),
         article.agency,
         article.date,
         article.sourceTitle,

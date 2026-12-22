@@ -38,6 +38,9 @@ const {
 const url = new URL(path, Astro.site ?? siteUrl).href;
 const isNews = section === "Noticias";
 const sectionLink = isNews ? "/noticias/" : "/guias/";
+const sourceLabel = isNews && new URL(source).origin !== "https://www.gob.pe"
+  ? "Ver publicación original"
+  : "Ver fuente oficial";
 const schema = {
   "@type": isNews ? "NewsArticle" : "Article",
   headline: title,
@@ -94,7 +97,7 @@ const schema = {
       target="_blank"
       rel="noopener noreferrer"
     >
-      Ver fuente oficial <ArrowUpRight size={18} />
+      {sourceLabel} <ArrowUpRight size={18} />
     </a>
   </main>
   <GlossaryTooltip />

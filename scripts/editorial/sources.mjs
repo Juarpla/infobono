@@ -2,6 +2,7 @@ import { load } from "cheerio";
 import { agencies, readAgency } from "../../src/feed.ts";
 import { newsReference } from "../../src/editorial/publication.mjs";
 import { firstNewsDay } from "../../src/editorial/news-window.mjs";
+import { discoverPress } from "./press.mjs";
 
 const officialAgencies = {
   ...agencies,
@@ -145,6 +146,7 @@ function sharedTopicWords(a, b) {
 }
 
 export function nearDuplicate(first, second) {
+  if (normalize(first) === normalize(second)) return true;
   const a = topicTokens(first);
   const b = topicTokens(second);
   const overlap = sharedTopicWords(a, b);
@@ -243,12 +245,13 @@ async function apifyDiscover(since) {
   );
 }
 
-export async function discoverNews(today) {
+export async function discoverNews(today, seenIds = new Set()) {
   const since = firstNewsDay(today);
   const external = apifyDiscover(since).catch((error) => {
     console.warn("Apify sin resultados utilizables:", error.message);
     return [];
   });
+  const press = discoverPress(today, relevance, seenIds);
   const entries = Object.entries(officialAgencies);
   let official = [];
   let successful = 0;
@@ -265,7 +268,6 @@ export async function discoverNews(today) {
       }
     }
   }
-  if (successful === 0) throw new Error("Ninguna fuente oficial respondió.");
   console.log(`Listados oficiales leídos: ${successful}/${entries.length}.`);
   const relevant = official.flatMap((story) => {
     const ref = newsReference(story.url);
@@ -280,8 +282,12 @@ export async function discoverNews(today) {
   const merged = new Map(
     [...(await external), ...candidates].map((item) => [item.id, item]),
   );
-  return [...merged.values()].map((article) => ({
+  const news = [...merged.values()].map((article) => ({
     ...article,
     background: article.date ? backgroundNotes(article, relevant) : [],
   }));
+  const media = await press;
+  if (successful === 0 && media.available === 0 && news.length === 0)
+    throw new Error("Ninguna fuente de noticias respondió.");
+  return [...news, ...media.articles];
 }

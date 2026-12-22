@@ -1,4 +1,5 @@
 import { z } from "astro/zod";
+import { pressReference } from "./press-sources.mjs";
 
 export const publicationOrigin = "https://infobono.com";
 export const publicationAudience = publicationOrigin + "/api/editorial";
@@ -102,8 +103,8 @@ export function newsReference(value) {
   } catch {
     return null;
   }
-  if (url.origin !== "https://www.gob.pe" || url.username || url.password)
-    return null;
+  if (url.username || url.password) return null;
+  if (url.origin !== "https://www.gob.pe") return pressReference(url);
   const match = url.pathname.match(
     /^\/institucion\/([a-z0-9-]{1,70})\/noticias\/(([1-9]\d{0,9})-[a-z0-9]+(?:-[a-z0-9]+)*)\/?$/,
   );
@@ -115,6 +116,15 @@ export function newsReference(value) {
     url: url.origin + "/institucion/" + agencyId + "/noticias/" + slug,
     path: "/noticias/" + agencyId + "/" + slug + "/",
   };
+}
+
+export async function newsShareCode(id) {
+  if (/^[1-9]\d{0,9}$/.test(id)) return Number(id).toString(36);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  const hex = Array.from(new Uint8Array(digest).slice(0, 6), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return "m" + BigInt("0x" + hex).toString(36).padStart(10, "0");
 }
 
 const sentence = (max) =>

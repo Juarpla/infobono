@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { env } from "cloudflare:workers";
 import type { Story } from "../feed";
+import { pressSources } from "./press-sources.mjs";
 
 type Context = Pick<APIContext, "url" | "locals">;
 type Section = { heading: string; paragraphs: string[] };
@@ -139,7 +140,9 @@ export function getArticleBySlug(context: Context, agency: string, slug: string)
   if (
     !/^[a-z0-9-]{1,70}$/.test(agency) ||
     slug.length > 220 ||
-    !/^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+    !(Object.hasOwn(pressSources, agency)
+      ? /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+      : /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
   ) {
     return null;
   }
