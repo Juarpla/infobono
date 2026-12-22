@@ -34,9 +34,9 @@ export const labelDate = (day: string) =>
     timeZone: "America/Lima",
   });
 
-export async function readAgency(org: string, agency: string) {
+export async function readAgency(org: string, agency: string, page = 1) {
   const response = await fetch(
-    "https://www.gob.pe/institucion/" + org + "/noticias",
+    "https://www.gob.pe/institucion/" + org + "/noticias" + (page > 1 ? "?sheet=" + page : ""),
     { signal: AbortSignal.timeout(8000) },
   );
   if (!response.ok) throw Error(String(response.status));

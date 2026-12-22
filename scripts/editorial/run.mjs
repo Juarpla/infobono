@@ -1,7 +1,8 @@
 import { appendFile } from "node:fs/promises";
 import { limaDay } from "../../src/feed.ts";
 import { buildFlyerBrief } from "../../src/editorial/flyer-brief.ts";
-import { isRecentNews, newsWindowMs } from "../../src/editorial/news-window.mjs";
+import { fenRelief, isFenReliefNotice } from "../../src/editorial/fen-relief.mjs";
+import { isRecentNews } from "../../src/editorial/news-window.mjs";
 import {
   bodyParagraphs,
   guideDraft,
@@ -13,13 +14,13 @@ import {
 } from "../../src/editorial/publication.mjs";
 import {
   discoverNews,
-  nearDuplicate,
   readNews,
   readOfficial,
 } from "./sources.mjs";
 import { agnes } from "./agnes.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
+import { groupNews, sameNews } from "./news-queue.mjs";
 
 const kind = process.argv[2];
 const publish = process.argv.includes("--publish");
@@ -95,27 +96,31 @@ function draftFeedback(parsed, sources) {
   ].filter(Boolean).join(" ");
 }
 
-async function writeAndVerify(sources, target, current) {
+async function writeAndVerify(sources, target, current, correction) {
   const news = kind === "noticias";
   const model = news ? "agnes-3.0-flash" : "agnes-2.5-flash";
   const format = news
     ? 'Las claves de la raíz son headline (titular de hasta 130 caracteres), intro (resumen de hasta 500), details (hechos confirmados, hasta 750) y sections. La primera fuente contiene la novedad. Las demás son antecedentes. Atribuye cada afirmación a su fuente y distingue al medio de la entidad que decide o paga. Un proyecto, dictamen o debate del Congreso no equivale a una norma vigente. Si los cortes de fechas distintas tienen totales diferentes, usa el más reciente sin conjeturar por qué cambió.'
     : 'Las claves de la raíz son title (subtítulo de hasta 145 caracteres), who (a quién aplica, hasta 1000), steps (de 3 a 6 cadenas de hasta 650 caracteres) y sections.';
   const schema = news ? newsDraft : guideDraft;
+  const parseDraft = (draft) => schema.safeParse(correction && draft && !draft.skip
+    ? { ...draft, headline: correction.headline, details: correction.details }
+    : draft);
   const prompt =
     editorialRules +
     "\nEstructura: " +
     format +
     '\nRepite en sections el patrón {"heading":"título descriptivo","paragraphs":["primer párrafo","segundo párrafo"]} para cada sección. Nunca pongas cadenas directamente en sections.' +
     (news
-      ? "\nUn reporte sobre un pago en curso merece cobertura si las fuentes permiten explicar a quién va dirigido, cómo verificar el acceso o qué fecha tener en cuenta. Prioriza esa información práctica y distingue lo que anunció la entidad de lo que ya confirmó."
+      ? "\nUn reporte sobre un pago en curso merece cobertura si las fuentes permiten explicar a quién va dirigido, cómo verificar el acceso o qué fecha tener en cuenta. Distingue un anuncio ya realizado de un desembolso pendiente. En las noticias de varios desembolsos explica el importe y la condición que inicia el plazo de cada uno."
       : current
         ? "\nEdita solo si puedes aportar una mejora concreta para el lector, por ejemplo una aclaración respaldada o un proceso más claro. Conserva los pasos útiles y evita reescribir por estilo. Si la guía ya cumple, devuelve skip."
         : "");
-  const evidence = { target, sources, today, current };
+  const evidence = { target, sources, today, current,
+    ...(correction && { headline: correction.headline, paymentDetails: correction.details }) };
   const raw = await agnes(prompt, evidence, 14000, model);
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
-  let parsed = schema.safeParse(raw);
+  let parsed = parseDraft(raw);
   const feedback = draftFeedback(parsed, sources);
   if (feedback) {
     const canExpand =
@@ -141,7 +146,7 @@ de 70 a 90 palabras cada uno. Si no hay un ángulo útil, devuelve {"skip":true}
     );
     if (revised?.skip === true)
       return { reason: "la fuente no justifica publicar" };
-    parsed = schema.safeParse(
+    parsed = parseDraft(
       canExpand && parsed.success
         ? { ...parsed.data, sections: [...parsed.data.sections, revised] }
         : revised,
@@ -182,7 +187,7 @@ Devuelve solo el JSON.`;
     ? audit.findings.filter((item) => typeof item === "string").slice(0, 5)
     : [];
   if (findings.length) {
-    const corrected = schema.safeParse(
+    const corrected = parseDraft(
       await agnes(
         prompt + "\nCorrige los hallazgos de la revisión. Conserva los hechos comprobados y evita añadir hechos nuevos en la corrección.",
         { ...evidence, previousDraft: draft, findings },
@@ -201,93 +206,99 @@ Devuelve solo el JSON.`;
   return { reason: "la revisión de fuentes no aprobó el borrador" };
 }
 
+const maxNewsTopics = 12;
+const maxNewsPublications = 3;
+const newsBatchSize = 3;
+
+async function draftNews([entry, ...related], inventory) {
+  const sources = await Promise.allSettled([entry, ...related.slice(0, 2)].map(async (candidate) => ({
+    candidate,
+    article: candidate.evidence ?? await readNews(candidate),
+  })));
+  const verified = sources.flatMap((outcome) =>
+    outcome.status === "fulfilled" && isRecentNews(outcome.value.article.date, today)
+      ? [outcome.value]
+      : [],
+  );
+  const [main, ...corroboration] = verified;
+  if (!main) return { url: entry.url, reason: "página insuficiente, inaccesible o fuera de la ventana" };
+  const { candidate, article: primary } = main;
+  if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item)))
+    return { url: primary.url, reason: "ya cubierta" };
+
+  const additional = await Promise.allSettled((candidate.background ?? [])
+    .slice(0, 2 - corroboration.length).map(readNews));
+  const evidence = [primary, ...corroboration.map(({ article }) => article),
+    ...additional.flatMap((outcome) => outcome.status === "fulfilled" ? [outcome.value] : [])];
+  const correction = isFenReliefNotice(candidate.id) ? fenRelief : undefined;
+  const { draft, reason } = await writeAndVerify(evidence, "Noticia de beneficio en Perú", undefined, correction);
+  return draft ? { candidate, primary, draft } : { url: primary.url, reason };
+}
+
 async function runNews(inventory) {
-  const seen = new Set(inventory.map(({ path }) => path));
   const seenIds = new Set(inventory.map(({ id }) => id));
   const candidates = (await discoverNews(today, seenIds)).filter(
-    ({ id, path, title, date }) =>
-      !seen.has(path) &&
-      !seenIds.has(id) &&
-      !inventory.some(
-        (item) =>
-          item.title &&
-          date &&
-          Math.abs(Date.parse(item.date) - Date.parse(date)) <= newsWindowMs &&
-          nearDuplicate(title, item.title),
-      ),
+    (item) => !inventory.some((previous) => sameNews(item, previous)),
   );
   summary.push(`Candidatos nuevos por verificar: ${candidates.length}.`);
-  const government = candidates.filter(({ discovery }) => discovery !== "press");
-  const press = candidates.filter(({ discovery }) => discovery === "press");
-  const day = Math.floor(Date.parse(today) / 86400000);
-  const [first, second] = day % 2 ? [government, press] : [press, government];
-  const selection = first.slice(0, 4).flatMap((entry, index) =>
-    second[index] ? [entry, second[index]] : [entry],
-  ).concat(second.slice(first.length, 4));
-  for (const entry of selection.slice(0, 4)) {
-    let primary;
-    try {
-      primary = entry.evidence ?? await readNews(entry);
-    } catch {
-      summary.push(
-        `- [Fuente candidata](${entry.url}) · página insuficiente o inaccesible.`,
-      );
-      continue;
+  const groups = groupNews(candidates);
+  const queue = groups.slice(0, maxNewsTopics);
+  summary.push(`Temas distintos: ${groups.length}. Límite de revisión: ${maxNewsTopics}. Límite de publicación: ${maxNewsPublications}.`);
+  let reviewed = 0;
+  let completed = 0;
+  for (let index = 0; index < queue.length && completed < maxNewsPublications; index += newsBatchSize) {
+    const batch = queue.slice(index, index + newsBatchSize);
+    reviewed += batch.length;
+    const results = await Promise.allSettled(batch.map((group) => draftNews(group, inventory)));
+    for (let pos = 0; pos < results.length && completed < maxNewsPublications; pos++) {
+      const result = results[pos];
+      if (result.status === "rejected") {
+        summary.push(`- [Fuente candidata](${batch[pos][0].url}) · error editorial: ${result.reason.message}.`);
+        continue;
+      }
+      const article = result.value;
+      if (!article.draft) {
+        summary.push(`- [Fuente candidata](${article.url}) · ${article.reason}.`);
+        continue;
+      }
+      try {
+        const { candidate, primary, draft } = article;
+        if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item)))
+          continue;
+        let media;
+        if (infographicOutput) {
+          const brief = await buildFlyerBrief("n", await newsShareCode(candidate.id), {
+            ...draft,
+            id: candidate.id,
+            date: primary.date,
+            agency: primary.agency,
+            image: primary.image,
+          });
+          media = await prepareFlyer(brief, infographicOutput);
+        }
+        const output = publish
+          ? await editorialApi({
+              ...draft,
+              source: primary.url,
+              date: primary.date,
+              sourceTitle: primary.title,
+              image: primary.image,
+              agency: primary.agency,
+            })
+          : { path: candidate.path, changed: false };
+        if (!publish || output.changed) completed++;
+        inventory.push({ id: candidate.id, path: candidate.path, date: primary.date, title: primary.title });
+        summary.push(
+          `- ${publish ? (output.changed ? "Publicada" : "Ya registrada") : "Validada en simulación"} · [${draft.headline}](${publish && output.changed ? "https://infobono.com" + output.path : primary.url}) · ${wordCount(draft)} palabras.`,
+        );
+        if (output.changed && media) await publishFlyer(media);
+        if (media) summary.push(`4 infografías comprobadas para ${draft.headline}.`);
+      } catch (error) {
+        summary.push(`- [Fuente candidata](${article.primary.url}) · error de infografías o publicación: ${error.message}.`);
+      }
     }
-    if (
-      !isRecentNews(primary.date, today) ||
-      inventory.some(
-        (item) =>
-          item.title &&
-          Math.abs(Date.parse(item.date) - Date.parse(primary.date)) <=
-            newsWindowMs &&
-          nearDuplicate(primary.title, item.title),
-      )
-    )
-      continue;
-    const outcomes = await Promise.allSettled(entry.background.map(readNews));
-    const background = outcomes.flatMap((result) =>
-      result.status === "fulfilled" ? [result.value] : [],
-    );
-    const { draft, reason } = await writeAndVerify(
-      [primary, ...background],
-      "Noticia de beneficio en Perú",
-    );
-    if (!draft) {
-      summary.push(`- [Fuente candidata](${primary.url}) · ${reason}.`);
-      continue;
-    }
-    let media;
-    if (infographicOutput) {
-      const brief = await buildFlyerBrief("n", await newsShareCode(entry.id), {
-        ...draft,
-        id: entry.id,
-        date: primary.date,
-        agency: primary.agency,
-        image: primary.image,
-      });
-      media = await prepareFlyer(brief, infographicOutput);
-      summary.push(`4 infografías validadas con Agnes para ${brief.flyer.title}.`);
-    }
-    const output = publish
-      ? await editorialApi({
-          ...draft,
-          source: primary.url,
-          date: primary.date,
-          sourceTitle: primary.title,
-          image: primary.image,
-          agency: primary.agency,
-        })
-      : { path: entry.path, changed: false };
-    if (output.changed && media) await publishFlyer(media);
-    summary.push(
-      `- ${publish ? (output.changed ? "Publicada" : "Ya registrada") : "Validada en simulación"} · [${draft.headline}](${publish && output.changed ? "https://infobono.com" + output.path : primary.url}) · ${wordCount(draft)} palabras.`,
-    );
-    return;
   }
-  summary.push(
-    "Sin publicaciones nuevas que cumplieran la validación en esta ejecución.",
-  );
+  summary.push(`Temas revisados: ${reviewed}. ${publish ? "Noticias publicadas" : "Noticias aprobadas en simulación"}: ${completed}.`);
 }
 
 async function runGuides(inventory) {

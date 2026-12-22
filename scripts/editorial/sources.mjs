@@ -115,7 +115,7 @@ function relevance(title) {
         t,
       ) ||
       (/\bbecas?\b/.test(t) &&
-        /\b(convocatoria|inscri\w*|postul\w*|ganador\w*|resultado\w*|plazo|vacantes)\b/.test(t))) &&
+        /\b(convocatoria|inscri\w*|postul\w*|ganador\w*|resultado\w*|preseleccion\w*|plazo|vacantes)\b/.test(t))) &&
     !/\b(www|sorteo|estafa|estafas|bonos? soberanos?)\b/.test(t)
   );
 }
@@ -269,7 +269,10 @@ export async function discoverNews(today, seenIds = new Set()) {
     }
   }
   console.log(`Listados oficiales leídos: ${successful}/${entries.length}.`);
-  const relevant = official.flatMap((story) => {
+  const deeper = ["midis", "onp", "vivienda", "pronabec", "sunafil", "mef", "bn", "produce"];
+  const extraPages = await Promise.allSettled(deeper.map((slug) => readAgency(slug, officialAgencies[slug], 2)));
+  for (const result of extraPages) if (result.status === "fulfilled") official.push(...result.value);
+  const relevant = [...new Map(official.map((story) => [story.url, story])).values()].flatMap((story) => {
     const ref = newsReference(story.url);
     return ref &&
       story.date <= today &&

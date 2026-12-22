@@ -22,7 +22,7 @@ jobs:
   editorial:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -49,7 +49,7 @@ jobs:
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
           node scripts/editorial/run.mjs noticias "${args[@]}"
-      - name: Guardar las cuatro infografías
+      - name: Guardar las infografías de las noticias
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:

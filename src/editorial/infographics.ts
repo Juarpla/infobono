@@ -1,3 +1,5 @@
+import { isFenReliefNotice } from "./fen-relief.mjs";
+
 export type Icon = "news" | "calendar" | "check" | "id" | "bank" | "info" | "phone" | "web";
 type Fact = { label: string; text: string; icon: Icon };
 type Heading = { label: string; title: string };
@@ -299,7 +301,15 @@ export function newsSlides(article: Article): NewsSlide[] {
   if (article.id === "1489994") return fishermen;
   if (article.id === "1485833") return housingInspections;
 
-  const lead = editorialLeads[article.id] ?? findLead(article);
+  const fen = isFenReliefNotice(article.id);
+  const lead: Schedule | Comparison | Highlight | undefined = fen ? {
+    kind: "highlight",
+    label: "Monto total",
+    title: "El apoyo por hogar",
+    value: "S/ 500",
+    context: "Es un bono extraordinario por familia damnificada. Lo recibe su jefe de hogar.",
+    icon: "bank",
+  } : editorialLeads[article.id] ?? findLead(article);
   const context: Fact = { label: "Lo que informó la entidad", text: firstFact(article.details, 190), icon: "info" };
   const actions = excerpts([article.details, ...article.sections.flatMap(({ paragraphs }) => paragraphs)].join(" "))
     .filter((line) => /^(?:si\b.{0,100},\s*)?(?:consulta|revisa|verifica|confirma|acude|comprueba|registra|presenta|conserva|solicita|guarda|ingresa|contacta)\b/i.test(line))
@@ -316,7 +326,7 @@ export function newsSlides(article: Article): NewsSlide[] {
     kind: "cover",
     label: "Resumen",
     title: article.id === "1486876" ? "ONP programó pagos a domicilio en Lima" : article.headline,
-    facts: [{ label: "Qué pasó", text: article.id === "1486876"
+    facts: fen ? [] : [{ label: "Qué pasó", text: article.id === "1486876"
       ? "El operativo del 16 al 29 de diciembre se programó para más de 10 mil pensionistas en Lima."
       : firstFact(article.intro), icon: "news" }],
   };
@@ -335,7 +345,16 @@ export function newsSlides(article: Article): NewsSlide[] {
   const thirdFacts = useEligibility
     ? eligibility.slice(0, 2)
     : actionFacts.length ? actionFacts : remaining.slice(0, 2);
-  const third: Standard = {
+  const third: Standard = fen ? {
+    kind: "eligibility",
+    label: "A quién aplica",
+    title: "Qué debe cumplir el hogar",
+    keepFacts: true,
+    facts: [
+      { label: "Jefe de hogar", text: "Debe ser mayor de edad y tener DNI.", icon: "id" },
+      { label: "Daños registrados", text: "La familia debe figurar como damnificada en la EDAN.", icon: "check" },
+    ],
+  } : {
     kind: useEligibility ? "eligibility" : "steps",
     label: useEligibility ? "A quién aplica" : actionFacts.length ? "Qué hacer" : "Puntos clave",
     title: useEligibility ? "Quiénes deben revisarlo" : actionFacts.length ? "Qué puedes hacer" : "Qué tener en cuenta",
@@ -343,13 +362,22 @@ export function newsSlides(article: Article): NewsSlide[] {
   };
   const unused = remaining.filter((fact) => !thirdFacts.includes(fact));
   const additional = [...unused.filter(({ label }) => practicalHeading.test(label)), ...unused.filter(({ label }) => !practicalHeading.test(label))].slice(0, 2);
-  const fourth: Standard = {
+  const fourth: NewsSlide = fen ? {
+    kind: "schedule",
+    label: "Dos desembolsos",
+    title: "Cómo se pagarán los S/500",
+    caption: "Plazos anunciados por Pensión 65",
+    events: [
+      { label: "Primer pago", value: "S/ 300", text: "Hasta 10 días hábiles tras aprobarse el padrón." },
+      { label: "Segundo pago", value: "S/ 200", text: "Hasta 30 días calendario después del primer pago." },
+    ],
+  } : {
     kind: "details",
     label: additional.some(({ label }) => practicalHeading.test(label)) ? "Qué verificar" : "Más detalles",
     title: "Qué más debes saber",
     facts: additional.length ? additional : [context],
   };
-  if (article.id === "1489187") {
+  if (fourth.kind === "details" && article.id === "1489187") {
     fourth.label = "Fechas de cobro";
     fourth.title = "Cuándo cobrar";
     fourth.keepFacts = true;
