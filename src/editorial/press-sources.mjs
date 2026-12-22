@@ -20,6 +20,7 @@ export const pressSources = {
   tvperu: {
     agency: "TVPerú Noticias",
     origin: "https://www.tvperu.gob.pe",
+    alternateOrigin: "https://tvperu.gob.pe",
     listings: ["/noticias", "/noticias/seccion/economia", "/noticias/seccion/nacionales"],
     article: /^\/noticias\/(?!seccion\/)[a-z0-9-]+\/([a-z0-9-]+)$/,
     body: ".edit-text-news",
@@ -38,7 +39,7 @@ export const pressSources = {
 export function pressReference(url) {
   if (url.username || url.password) return null;
   for (const [agencyId, source] of Object.entries(pressSources)) {
-    if (source.origin !== url.origin) continue;
+    if (source.origin !== url.origin && source.alternateOrigin !== url.origin) continue;
     const match = url.pathname.match(source.article);
     if (!match) return null;
     const slug = match[1].replace(/-{2,}/g, "-");
@@ -47,7 +48,7 @@ export function pressReference(url) {
     return {
       id: agencyId + "-" + key,
       agencyId,
-      url: url.origin + url.pathname,
+      url: source.origin + url.pathname,
     path: "/noticias/" + agencyId + "/" + (match[2] ? key + "-" : "") + slug + "/",
     };
   }

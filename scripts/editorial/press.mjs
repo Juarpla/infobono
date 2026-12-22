@@ -11,13 +11,32 @@ const monthNames = Array.from({ length: 12 }, (_, month) =>
 const browserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
 async function readPage(url) {
-  const response = await fetch(url, {
-    headers: { "User-Agent": browserAgent },
-    redirect: "error",
-    signal: AbortSignal.timeout(10000),
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: { "User-Agent": browserAgent },
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    throw new Error(error.cause?.code ?? error.cause?.message ?? error.message);
+  }
   if (!response.ok) throw new Error("HTTP " + response.status);
   return load(await response.text());
+}
+
+async function readSource(source, url, parse) {
+  try {
+    return parse(await readPage(url));
+  } catch (error) {
+    if (!source.alternateOrigin) throw error;
+    try {
+      const alternate = new URL(new URL(url).pathname, source.alternateOrigin);
+      return parse(await readPage(alternate));
+    } catch (alternateError) {
+      throw new Error(`${error.message}; dirección alternativa: ${alternateError.message}`);
+    }
+  }
 }
 
 function reference(value, base) {
@@ -61,7 +80,10 @@ function publishedDay($, agencyId) {
 
 export async function readPressArticle(candidate) {
   const source = pressSources[candidate.agencyId];
-  const $ = await readPage(candidate.url);
+  return readSource(source, candidate.url, ($) => articleEvidence(candidate, source, $));
+}
+
+function articleEvidence(candidate, source, $) {
   const canonical = $('link[rel="canonical"]').attr("href");
   const article = canonical ? reference(canonical, candidate.url) : candidate;
   if (!article || article.id !== candidate.id) throw new Error("La nota tiene otra URL canónica.");
@@ -90,25 +112,27 @@ export async function readPressArticle(candidate) {
 
 export async function discoverPress(today, isRelevant, seenIds) {
   const groups = await Promise.all(Object.entries(pressSources).map(async ([id, source]) => {
-    const listings = await Promise.allSettled(source.listings.map(async (path) => {
+    const listings = await Promise.allSettled(source.listings.map((path) => {
       const url = source.origin + path;
-      const $ = await readPage(url);
-      const candidates = [];
-      let articleLinks = 0;
-      $("a[href]").each((_, node) => {
-        const anchor = $(node);
-        const ref = reference(anchor.attr("href"), url);
-        if (ref?.agencyId !== id) return;
-        articleLinks++;
-        const title = clean(anchor.attr("title") || anchor.text());
-        if (!seenIds.has(ref.id) && !anchor.hasClass("bajada") && isRelevant(title)) candidates.push(ref);
+      return readSource(source, url, ($) => {
+        const candidates = [];
+        let articleLinks = 0;
+        $("a[href]").each((_, node) => {
+          const anchor = $(node);
+          const ref = reference(anchor.attr("href"), url);
+          if (ref?.agencyId !== id) return;
+          articleLinks++;
+          const title = clean(anchor.attr("title") || anchor.text());
+          if (!seenIds.has(ref.id) && !anchor.hasClass("bajada") && isRelevant(title)) candidates.push(ref);
+        });
+        if (!articleLinks) throw new Error("Sin enlaces a noticias.");
+        return candidates;
       });
-      if (!articleLinks) throw new Error("Sin enlaces a noticias.");
-      return candidates;
     }));
     const available = listings.filter(({ status }) => status === "fulfilled");
     if (!available.length) {
-      console.warn(`${source.agency}: listados inaccesibles.`);
+      const reasons = [...new Set(listings.map(({ reason }) => reason.message))];
+      console.warn(`${source.agency}: listados inaccesibles (${reasons.join(", ")}).`);
       return { available: false, articles: [] };
     }
     const candidates = new Map();
