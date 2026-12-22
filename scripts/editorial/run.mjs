@@ -24,6 +24,7 @@ import { agnes } from "./agnes.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
 import { groupNews, sameNews } from "./news-queue.mjs";
+import { reviewedNews } from "./reviewed-news.mjs";
 
 const kind = process.argv[2];
 const publish = process.argv.includes("--publish");
@@ -101,7 +102,7 @@ function draftFeedback(parsed, sources, correction) {
   ].filter(Boolean).join(" ");
 }
 
-async function writeAndVerify(sources, target, current, correction) {
+async function writeAndVerify(sources, target, current, correction, reviewedDraft) {
   const news = kind === "noticias";
   const model = news ? "agnes-3.0-flash" : "agnes-2.5-flash";
   const format = news
@@ -127,7 +128,7 @@ async function writeAndVerify(sources, target, current, correction) {
       paymentDetails: correction.details,
       priority: "Para los plazos prevalece el artículo 7 del decreto. El primer desembolso se hace una vez aprobado el padrón. El comunicado menciona diez días hábiles, pero la norma no fija ese plazo. Omítelo.",
     }) };
-  const raw = await agnes(prompt, evidence, 14000, model);
+  const raw = reviewedDraft ?? await agnes(prompt, evidence, 14000, model);
   if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
   let parsed = parseDraft(raw);
   const feedback = draftFeedback(parsed, sources, correction);
@@ -243,7 +244,9 @@ async function draftNews([entry, ...related], inventory) {
     ...additional.flatMap((outcome) => outcome.status === "fulfilled" ? [outcome.value] : [])];
   const correction = isFenReliefNotice(candidate.id) ? fenRelief : undefined;
   if (correction) evidence.unshift(await readFenReliefDecree());
-  const { draft, reason } = await writeAndVerify(evidence, "Noticia de beneficio en Perú", undefined, correction);
+  const { draft, reason } = await writeAndVerify(
+    evidence, "Noticia de beneficio en Perú", undefined, correction, reviewedNews[candidate.id],
+  );
   return draft ? { candidate, primary, draft } : { url: primary.url, reason };
 }
 

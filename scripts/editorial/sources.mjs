@@ -76,7 +76,7 @@ export async function readFenReliefDecree() {
     !/segundo desembolso:\s*S\/\s*200,00.*?treinta \(30\) días calendario/i.test(body)) {
     throw new Error("No se pudieron confirmar las condiciones de ambos desembolsos con el decreto.");
   }
-  return { url: fenRelief.decree, title, body, date: fenRelief.date, agency: "Poder Ejecutivo" };
+  return { url: fenRelief.decree, title: "Decreto de Urgencia 025-2026. " + title, body, date: fenRelief.date, agency: "Poder Ejecutivo" };
 }
 
 const calendar = [
