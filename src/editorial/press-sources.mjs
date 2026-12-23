@@ -2,7 +2,8 @@ export const pressSources = {
   andina: {
     agency: "Andina",
     origin: "https://andina.pe",
-    listings: ["/agencia/", "/agencia/seccion-economia-2.aspx", "/agencia/seccion-regionales-4.aspx"],
+    listing: "/agencia/seccion-economia-2.aspx",
+    pages: 8,
     article: /^\/agencia\/noticia-([a-z0-9-]+)-([1-9]\d{0,9})\.aspx$/,
     numericId: true,
     body: ".columna.linknotas",
@@ -11,7 +12,7 @@ export const pressSources = {
   elperuano: {
     agency: "El Peruano",
     origin: "https://elperuano.pe",
-    listings: ["/"],
+    listing: "/economia",
     article: /^\/noticia\/([1-9]\d{0,9}-[a-z0-9-]+)$/,
     numericId: true,
     body: "#contenido",
@@ -21,7 +22,8 @@ export const pressSources = {
     agency: "TVPerú Noticias",
     origin: "https://www.tvperu.gob.pe",
     alternateOrigin: "https://tvperu.gob.pe",
-    listings: ["/noticias", "/noticias/seccion/economia", "/noticias/seccion/nacionales"],
+    listing: "/noticias/seccion/economia",
+    pages: 2,
     article: /^\/noticias\/(?!seccion\/)[a-z0-9-]+\/([a-z0-9-]+)$/,
     body: ".edit-text-news",
     title: "h1:not(:has(a))",
@@ -29,7 +31,7 @@ export const pressSources = {
   congreso: {
     agency: "Congreso de la República",
     origin: "https://comunicaciones.congreso.gob.pe",
-    listings: ["/noticias/"],
+    listing: "/noticias/",
     article: /^\/noticias\/([a-z0-9-]+)\/$/,
     body: ".contenido-single",
     title: ".bloque-titulo h2",
@@ -49,7 +51,7 @@ export function pressReference(url) {
       id: agencyId + "-" + key,
       agencyId,
       url: source.origin + url.pathname,
-    path: "/noticias/" + agencyId + "/" + (match[2] ? key + "-" : "") + slug + "/",
+      path: "/noticias/" + agencyId + "/" + (match[2] ? key + "-" : "") + slug + "/",
     };
   }
   return null;

@@ -8,6 +8,7 @@ import {
   Play,
 } from "@lucide/astro";
 import type { PublishedStory } from "../editorial/database";
+import { newsImage } from "../editorial/visuals";
 import { labelDate } from "../feed";
 interface Props {
   stories: PublishedStory[];
@@ -37,8 +38,8 @@ const { stories } = Astro.props;
           <picture>
             <source
               media="(width > 520px)"
-              srcset={i === 0 ? story.image : undefined}
-              data-srcset={i > 0 ? story.image : undefined}
+              srcset={i === 0 ? newsImage(story) : undefined}
+              data-srcset={i > 0 ? newsImage(story) : undefined}
             />
             <img
               src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"

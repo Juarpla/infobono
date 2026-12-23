@@ -5,14 +5,17 @@ import { coverImage } from "../../../editorial/flyer-store";
 
 export const GET: APIRoute = async (context) => {
   const flyer = await getFlyer(context, "n", context.params.code ?? "");
-  const photo = flyer?.photoIllustrative ? await coverImage(flyer.sharePath) : flyer?.photo ? await getFlyerPhoto(flyer.photo) : null;
+  if (!flyer) return new Response(null, { status: 404 });
+  const photo = flyer.photoIllustrative
+    ? await coverImage(flyer.sharePath)
+    : flyer.photo ? await getFlyerPhoto(flyer.photo) : null;
   return photo
     ? new Response(photo, {
         headers: {
           "Content-Type": photo.type,
-          "Cache-Control": flyer?.photoIllustrative ? "no-cache" : "public, max-age=3600, stale-while-revalidate=86400",
+          "Cache-Control": flyer.photoIllustrative ? "no-cache" : "public, max-age=3600, stale-while-revalidate=86400",
           "X-Content-Type-Options": "nosniff",
         },
       })
-    : new Response(null, { status: 404 });
+    : context.redirect(flyer.image, 302);
 };
