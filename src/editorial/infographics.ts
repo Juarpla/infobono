@@ -401,7 +401,15 @@ type Guide = {
   sections: { heading: string; paragraphs: string[] }[];
 };
 
-const guideSupport = new Map<string, { steps: Fact[]; check: Fact }>([
+const guideSupport = new Map<string, { steps: Fact[]; check: Fact; audience?: Fact }>([
+  ["Comedores populares", {
+    audience: { label: "Beneficiarios", text: "Los comedores del Programa de Complementación Alimentaria preparan raciones para personas en situación de vulnerabilidad.", icon: "id" },
+    steps: [
+      { label: "Paso 1", text: "Pide en la municipalidad la lista de comedores activos cerca de tu domicilio.", icon: "check" },
+      { label: "Paso 2", text: "Consulta al comedor si tiene cupos, cuál es su horario y si la ración tiene costo.", icon: "phone" },
+    ],
+    check: { label: "Si alguien no puede ir", text: "Pregunta al comedor si otra persona del hogar puede recoger la ración y qué debe presentar.", icon: "info" },
+  }],
   ["Subsidio por lactancia", {
     steps: [
       { label: "Consulta por el pago", text: "Verifica si EsSalud ya registró el pago sin trámite.", icon: "check" },
@@ -473,11 +481,11 @@ export function guideSlides(guide: Guide): NewsSlide[] {
   } : undefined;
   const selectedNotes = notes.filter(({ label }) => practicalHeading.test(label));
   const additional = [...followUp, ...selectedNotes, ...notes.filter((fact) => !selectedNotes.includes(fact))].slice(0, 2);
+  const support = guideSupport.get(guide.name);
   const audienceSlide: Standard = {
     kind: "eligibility", label: "A quién aplica", title: "Quién puede acceder",
-    facts: eligibility,
+    facts: support?.audience ? [support.audience] : eligibility,
   };
-  const support = guideSupport.get(guide.name);
   const curatedSteps = support?.steps ?? (guide.name === "Bono FEN para damnificados" ? fenDamageSteps : undefined);
   return [
     {
