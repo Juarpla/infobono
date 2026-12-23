@@ -1,6 +1,7 @@
 import { labelDate } from "../feed.ts";
 import { siteUrl } from "../seo.ts";
-import { guideSlides, newsSlides } from "./infographics.ts";
+import { guideSlides, newsSlides, type NewsSlide } from "./infographics.ts";
+import { infographicInstitution, institutionLabel, nameInstitutions } from "./institutions.mjs";
 
 export type MediaKind = "n" | "g";
 type NewsContent = Parameters<typeof newsSlides>[0] & { date: string; agency: string; image?: string };
@@ -67,7 +68,40 @@ export function guideFlyer(code: string, guide: GuideContent) {
   };
 }
 
-export type Flyer = (ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer>) & { photoIllustrative?: boolean };
+export type Flyer = (ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer>) & {
+  photoIllustrative?: boolean;
+  institution?: ReturnType<typeof infographicInstitution>;
+};
+
+export function presentSlide(slide: NewsSlide): NewsSlide {
+  const heading = { label: nameInstitutions(slide.label), title: nameInstitutions(slide.title) };
+  const nameFact = <T extends { label: string; text: string }>(fact: T): T => ({
+    ...fact,
+    label: nameInstitutions(fact.label),
+    text: nameInstitutions(fact.text, true),
+  });
+  if ("facts" in slide) return { ...slide, ...heading, facts: slide.facts.map(nameFact) };
+  if (slide.kind === "schedule") return {
+    ...slide, ...heading, caption: nameInstitutions(slide.caption),
+    events: [nameFact(slide.events[0]), nameFact(slide.events[1])],
+  };
+  if (slide.kind === "comparison") return {
+    ...slide, ...heading, items: [nameFact(slide.items[0]), nameFact(slide.items[1])],
+  };
+  if (slide.kind === "highlight") return { ...slide, ...heading, context: nameInstitutions(slide.context, true) };
+  return { ...slide, ...heading };
+}
+
+export function presentFlyer(flyer: Flyer): Flyer {
+  return {
+    ...flyer,
+    institution: infographicInstitution(flyer.source, flyer.title),
+    source: institutionLabel(flyer.source),
+    title: nameInstitutions(flyer.title),
+    summary: nameInstitutions(flyer.summary, true),
+    slides: flyer.slides.map(presentSlide),
+  };
+}
 
 export function editorialCover(flyer: Flyer): Flyer {
   if (flyer.sharePath === "/n/vw8d")

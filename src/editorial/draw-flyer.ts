@@ -23,7 +23,8 @@ function font(ctx: Canvas, size: number, weight: number, family = sans) {
 function wrap(ctx: Canvas, text: string, measure: number) {
   const lines: string[] = [];
   let line = "";
-  for (const word of text.trim().split(/\s+/)) {
+  const words = text.trim().replace(/S\/\s+(?=\d)/g, "S/\u00a0").split(/[^\S\u00a0]+/);
+  for (const word of words) {
     const next = line ? line + " " + word : word;
     if (line && ctx.measureText(next).width > measure) {
       lines.push(line);
@@ -84,7 +85,7 @@ function shot(ctx: Canvas, photo: HTMLImageElement, x: number, y: number, w: num
   ctx.restore();
 }
 
-function masthead(ctx: Canvas, index: number, theme: Theme, dark: boolean) {
+function masthead(ctx: Canvas, index: number, theme: Theme, dark: boolean, institutionLogo?: HTMLImageElement) {
   const ink = dark ? nearWhite : theme.dark;
   ctx.save();
   ctx.translate(left + 2, top + 12);
@@ -99,6 +100,21 @@ function masthead(ctx: Canvas, index: number, theme: Theme, dark: boolean) {
   ctx.restore();
   paragraph(ctx, "Infobono", left + 65, top + 5, 340, 49, 1, 820, ink, sans, flyerTypography.metadata);
   paragraph(ctx, `${index + 1} de 4`, right - 158, top + 11, 158, 42, 1, 690, ink, sans, flyerTypography.metadata);
+  if (institutionLogo) {
+    const badge = { x: 393, y: top + 1, maxWidth: 280, height: 70 };
+    const scale = Math.min((badge.maxWidth - 16) / institutionLogo.naturalWidth,
+      (badge.height - 6) / institutionLogo.naturalHeight);
+    const logoWidth = institutionLogo.naturalWidth * scale;
+    const logoHeight = institutionLogo.naturalHeight * scale;
+    const badgeWidth = logoWidth + 16;
+    const badgeLeft = badge.x + (badge.maxWidth - badgeWidth) / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(badgeLeft, badge.y, badgeWidth, badge.height, 9);
+    ctx.fill();
+    ctx.drawImage(institutionLogo, badgeLeft + 8,
+      badge.y + (badge.height - logoHeight) / 2, logoWidth, logoHeight);
+  }
   rule(ctx, left, 351, right, dark ? theme.bright : theme.dark);
 }
 
@@ -194,20 +210,28 @@ function highlight(ctx: Canvas, slide: Extract<NewsSlide, { kind: "highlight" }>
 
 function milestones(
   ctx: Canvas,
+  title: string,
   events: Extract<NewsSlide, { kind: "comparison" }>["items"],
   theme: Theme,
-  y: number,
   dark: boolean,
   deadline?: { label: string; value: string },
 ) {
   const ink = dark ? nearWhite : theme.dark;
-  const measure = width;
   const bottom = deadline ? contentBottom - 137 : contentBottom;
-  for (const [index, event] of events.entries()) {
-    const text = `${event.label} · ${event.value}`;
+  const rows = events.map((event) => {
+    const label = `${event.label} · ${event.value}`;
+    const heading = textLayout(ctx, label, width, 56, 800, sans, flyerTypography.body, Infinity, 4);
+    const note = textLayout(ctx, event.text, width, 54, 550, sans, flyerTypography.body, Infinity, 5);
+    if (!heading || !note) throw new Error(`El texto necesita otra distribución: ${label}`);
+    return { label, heading, note, text: event.text };
+  });
+  const rowHeight = rows.reduce((height, row) => height + row.heading.height + row.note.height + 34, 0);
+  let y = paragraph(ctx, title, left, 379, width, 70, 4, 735, ink, serif, 60,
+    bottom - 379 - 38 - rowHeight + 25) + 38;
+  for (const [index, event] of rows.entries()) {
     if (!index || !dark) rule(ctx, left, y - 8, right, dark ? theme.bright : theme.dark);
-    y = paragraph(ctx, text, left, y + 3, measure, 56, 4, 800, dark ? theme.bright : ink, sans, flyerTypography.body) + 6;
-    y = paragraph(ctx, event.text, left, y, measure, 54, 5, 550, ink, sans, flyerTypography.body, bottom - y) + 25;
+    y = paragraph(ctx, event.label, left, y + 3, width, event.heading.size, 4, 800, dark ? theme.bright : ink, sans, flyerTypography.body) + 6;
+    y = paragraph(ctx, event.text, left, y, width, event.note.size, 5, 550, ink, sans, flyerTypography.body, bottom - y) + 25;
   }
   if (deadline) {
     const start = Math.min(Math.max(y - 16, bottom), bottom + 12);
@@ -246,23 +270,23 @@ export function drawInfographic(
   image: HTMLImageElement,
   slide: NewsSlide,
   photo?: HTMLImageElement,
+  institutionLogo?: HTMLImageElement,
 ) {
   const theme = flyer.theme;
   const dark = slide.kind === "schedule" || slide.kind === "steps" || (slide.kind === "cover" && flyer.type === "Guía");
   ctx.fillStyle = dark ? theme.dark : theme.light;
   ctx.fillRect(0, 0, flyerWidth, flyerHeight);
-  masthead(ctx, flyer.slides.indexOf(slide), theme, dark);
+  masthead(ctx, flyer.slides.indexOf(slide), theme, dark, institutionLogo);
   if (slide.kind === "cover") {
     cover(ctx, flyer, slide, photo ?? image, Boolean(photo) && !flyer.photoIllustrative);
+  } else if (slide.kind === "schedule") {
+    milestones(ctx, slide.title, slide.events, theme, true, slide.deadline);
+  } else if (slide.kind === "comparison") {
+    milestones(ctx, slide.title, slide.items, theme, false);
   } else {
-    const end = slide.kind === "schedule" || slide.kind === "comparison"
-      ? paragraph(ctx, slide.title, left, 379, width, 70, 4, 735, dark ? nearWhite : theme.dark, serif, 60)
-      : headline(ctx, slide.title, theme, dark);
-    const y = end + 38;
+    const y = headline(ctx, slide.title, theme, dark) + 38;
     switch (slide.kind) {
-      case "schedule": milestones(ctx, slide.events, theme, y, true, slide.deadline); break;
       case "highlight": highlight(ctx, slide, theme, y); break;
-      case "comparison": milestones(ctx, slide.items, theme, y, false); break;
       case "results": results(ctx, slide, theme, y); break;
       case "context": case "steps": case "eligibility": case "details": factList(ctx, slide.facts, theme, y, slide.kind); break;
     }

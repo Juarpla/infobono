@@ -1,4 +1,5 @@
 import { applyFlyerSelection } from "../../src/editorial/flyer-brief.ts";
+import { presentFlyer, presentSlide } from "../../src/editorial/flyer-content.ts";
 import { agnes } from "./agnes.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { renderInfographics } from "./render-infographics.mjs";
@@ -11,6 +12,7 @@ Elige cuatro láminas con un hilo claro: hecho principal, dato o alcance, acció
 Cada posición tiene un grupo numerado. Devuelve exactamente un ID de cada grupo y conserva el orden.
 Las opciones con el mismo número son variantes del mismo diseño. Es obligatorio elegir al menos un ID que no termine en a. Cuatro IDs terminados en a son inválidos.
 El titular de portada y la información que acompaña montos, fechas y requisitos se conservan textualmente.
+Prioriza las opciones que dejan claro qué programa o entidad interviene. La plantilla añade el logotipo oficial cuando está disponible y conserva la atribución a la fuente.
 Prioriza la opción que mantiene el contexto, las condiciones y el estado real del beneficio.
 Elige comparaciones, líneas de tiempo o cifras solo si la plantilla ya contiene hechos respaldados.
 En las láminas de acción, conserva la secuencia y privilegia lo que el lector tiene que hacer o consultar.
@@ -38,8 +40,8 @@ Responde solo {"approved":true} o {"approved":false,"position":4,"issue":"motivo
 position es el número real de la lámina que se debe sustituir, del 1 al 4.`;
 
 export async function prepareFlyer(brief, directory) {
-  const { title, type, source, date } = brief.flyer;
-  if (type === "Noticia" && Object.values(reviewedNews).some((draft) => draft.headline === title)) {
+  const { title, type, source, date, institution } = presentFlyer(brief.flyer);
+  if (type === "Noticia" && Object.values(reviewedNews).some((draft) => draft.headline === brief.flyer.title)) {
     const selection = ["1b", "2a", "3a", "4a"];
     const selected = applyFlyerSelection(brief, selection);
     const { flyer, photo, cover } = await prepareCover(selected);
@@ -63,7 +65,9 @@ export async function prepareFlyer(brief, directory) {
           !tried.some((ids) => ids.some((id, i) => id !== brief.groups[i][0].id))) return available.slice(1);
         return available.length ? available : suitable;
       });
-      const proposal = await agnes(direction, { title, type, source, date, options, feedback, tried }, 6500, "agnes-3.0-flash");
+      const namedOptions = options.map((group) => group.map(({ id, slide }) => ({ id, slide: presentSlide(slide) })));
+      const proposal = await agnes(direction, { title, type, source, date, institution: institution?.label,
+        options: namedOptions, feedback, tried }, 6500, "agnes-3.0-flash");
       selection = proposal?.selection;
       if (Array.isArray(selection)) {
         selection = selection.map((id) => typeof id === "string" ? id.trim().toLowerCase() : id);
@@ -74,7 +78,8 @@ export async function prepareFlyer(brief, directory) {
         tried.push(selection);
       }
       const flyer = applyFlyerSelection(brief, selection);
-      const audit = await agnes(review, { title, type, source, date, slides: flyer.slides }, 6500,
+      const audit = await agnes(review, { title, type, source, date, institution: institution?.label,
+        slides: flyer.slides.map(presentSlide) }, 6500,
         attempt === 2 ? "agnes-3.0-flash" : "agnes-2.5-flash");
       if (audit?.approved !== true) {
         position = Number.isInteger(audit?.position) ? audit.position - 1 : undefined;

@@ -22,6 +22,9 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       <section class="flyer-controls" aria-labelledby="flyer-title">
         <h1 id="flyer-title">Infografías para TikTok</h1>
         <p class="story-title">{flyer.title}</p>
+        {flyer.institution && flyer.institution.label !== flyer.source && !flyer.title.includes(flyer.institution.label) && (
+          <p class="flyer-institution">{flyer.institution.label}</p>
+        )}
         <p class="format">{flyer.slides.length} láminas · PNG vertical de {flyerWidth} × {flyerHeight} px</p>
         <div class="slide-picker" role="group" aria-label="Infografía para descargar">
           {flyer.slides.map((slide, index) => (
@@ -108,6 +111,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
     const filenamePrefix = `infobono-${flyer.sharePath.slice(1).replace("/", "-")}`;
     const image = new Image();
     let photo: HTMLImageElement | undefined;
+    let institutionLogo: HTMLImageElement | undefined;
     let objectUrl = "";
 
     async function select(index: number) {
@@ -119,8 +123,10 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       status.textContent = "";
       download.hidden = true;
       share.hidden = true;
-      drawInfographic(ctx, flyer, image, slide, photo);
-      canvas.setAttribute("aria-label", `${slide.title}. ${slideText(slide).join(" ")} Fuente ${flyer.source}. ${flyer.link}`);
+      drawInfographic(ctx, flyer, image, slide, photo, institutionLogo);
+      const institution = flyer.institution && flyer.institution.label !== flyer.source
+        ? `Entidad mencionada: ${flyer.institution.label}. ` : "";
+      canvas.setAttribute("aria-label", `${slide.title}. ${slideText(slide).join(" ")} ${institution}Fuente ${flyer.source}. ${flyer.link}`);
       canvas.hidden = false;
       loading.hidden = true;
       preview.setAttribute("aria-busy", "false");
@@ -164,12 +170,19 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       if (!ctx) return;
       ctx.scale(1 / 8, 1 / 8);
       choices.forEach((button, index) => {
-        drawInfographic(ctx, flyer, image, flyer.slides[index], photo);
+        drawInfographic(ctx, flyer, image, flyer.slides[index], photo, institutionLogo);
         const imageElement = new Image(45, 80);
         imageElement.alt = "";
         imageElement.src = thumbnail.toDataURL("image/webp", .85);
         button.querySelector(".slide-thumb")!.prepend(imageElement);
       });
+    }
+
+    async function loadInstitutionLogo() {
+      if (!flyer.institution?.logo) return;
+      const logo = new Image();
+      logo.src = flyer.institution.logo;
+      institutionLogo = await logo.decode().then(() => logo).catch(() => undefined);
     }
 
     image.src = flyer.image;
@@ -190,6 +203,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       document.fonts.load('800 90px "DM Sans Variable"', flyer.title).catch(() => []),
       document.fonts.load('750 90px "Fraunces Variable"', flyer.title).catch(() => []),
       loadOfficialPhoto(),
+      loadInstitutionLogo(),
     ]).then(() => {
       choices.forEach((button, index) => {
         button.disabled = false;
@@ -244,6 +258,11 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
   .format {
     margin: 15px 0 21px;
     color: var(--muted);
+  }
+  .flyer-institution {
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-weight: 650;
   }
   .slide-picker {
     display: grid;

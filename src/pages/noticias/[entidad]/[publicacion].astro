@@ -5,6 +5,7 @@ import EditorialSections from "../../../components/EditorialSections.astro";
 import EditorialText from "../../../components/EditorialText.astro";
 import Layout from "../../../layouts/Layout.astro";
 import { createGlossary } from "../../../editorial/glossary";
+import { institutionLabel, nameInstitutions, nameNewsIntro } from "../../../editorial/institutions.mjs";
 import { newsImage, newsPhotoCredit, storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
 import { getArticleBySlug } from "../../../editorial/database";
@@ -18,8 +19,12 @@ const errorTitle = "Noticia no encontrada";
 if (article && requestedPath !== article.path) {
   return Astro.redirect(article.path, 301);
 }
-const annotate = createGlossary();
-const intro = annotate(article?.intro ?? "");
+const glossary = createGlossary();
+const annotate = (text: string) => glossary(nameInstitutions(text, true));
+const title = nameInstitutions(article?.headline ?? "");
+const summary = nameNewsIntro(article?.intro ?? "");
+const agency = article ? institutionLabel(article.agency) : "";
+const intro = glossary(summary);
 const details = annotate(article?.details ?? "");
 const photoCredit = article && newsPhotoCredit(article);
 ---
@@ -27,19 +32,19 @@ const photoCredit = article && newsPhotoCredit(article);
 {article ? (
   <StoryLayout
     section="Noticias"
-    title={article.headline}
-    description={shortDescription(article.intro)}
+    {title}
+    description={shortDescription(summary)}
     path={article.path}
     sharePath={`/n/${article.share_code}`}
     source={article.url}
-    agency={article.agency}
+    {agency}
     image={newsImage(article)}
-    imageAlt={photoCredit?.alt ?? (article.image ? article.headline : "Ilustración editorial de Infobono")}
+    imageAlt={photoCredit?.alt ?? (article.image ? title : "Ilustración editorial de Infobono")}
     published={article.published}
     sourceDate={article.date}
   >
     <small class="date" slot="heading">
-      <CalendarDays size={17} /> {article.agency} publicó el{" "}
+      <CalendarDays size={17} /> {agency} ·{" "}
       <time datetime={article.date}>{labelDate(article.date)}</time>
     </small>
     <figure class="news-cover">
@@ -62,7 +67,7 @@ const photoCredit = article && newsPhotoCredit(article);
       <EditorialText segments={details} />
     </p>
     <EditorialSections
-      sections={article.sections}
+      sections={article.sections.map((section) => ({ ...section, heading: nameInstitutions(section.heading) }))}
       {annotate}
       photos={storyPhotos("news", article.id, article.guide_id ?? undefined)}
     />

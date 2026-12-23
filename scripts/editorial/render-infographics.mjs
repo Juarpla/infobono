@@ -3,28 +3,31 @@ import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { getFlyerPhoto } from "../../src/editorial/flyer-photo.ts";
+import { presentFlyer } from "../../src/editorial/flyer-content.ts";
 
 const root = new URL("../../", import.meta.url);
 const fontPath = "node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2";
 const displayFontPath = "node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2";
 const dataUrl = (data, type) => `data:${type};base64,${Buffer.from(data).toString("base64")}`;
 
-export async function renderInfographics(flyer, directory, preparedPhoto) {
+export async function renderInfographics(rawFlyer, directory, preparedPhoto) {
+  const flyer = presentFlyer(rawFlyer);
   if (flyer.slides.length !== 4 || new Set(flyer.slides.map(({ kind }) => kind)).size !== 4)
     throw new Error("Cada publicación necesita cuatro formatos de infografía distintos.");
 
-  const [source, artwork, font, display, photo] = await Promise.all([
+  const [source, artwork, font, display, photo, logo] = await Promise.all([
     readFile(new URL("src/editorial/draw-flyer.ts", root), "utf8"),
     readFile(new URL("public" + flyer.image, root)),
     readFile(new URL(fontPath, root)),
     readFile(new URL(displayFontPath, root)),
     preparedPhoto === undefined ? getFlyerPhoto(flyer.photo) : preparedPhoto,
+    flyer.institution?.logo && readFile(new URL("public" + flyer.institution.logo, root)),
   ]);
 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const { width, height, images } = await page.evaluate(async ({ flyer, renderer, artwork, font, display, officialPhoto }) => {
+    const { width, height, images } = await page.evaluate(async ({ flyer, renderer, artwork, font, display, officialPhoto, logo }) => {
       const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone, flyerTypography } = await import(renderer);
       const faces = [
         new FontFace("DM Sans Variable", `url(${font})`, { weight: "100 1000" }),
@@ -32,13 +35,19 @@ export async function renderInfographics(flyer, directory, preparedPhoto) {
       ];
       const image = new Image();
       image.src = artwork;
-      const loadPhoto = async () => {
-        if (!officialPhoto) return undefined;
-        const photo = new Image();
-        photo.src = officialPhoto;
-        return photo.decode().then(() => photo).catch(() => undefined);
+      const loadImage = async (url) => {
+        if (!url) return undefined;
+        const asset = new Image();
+        asset.src = url;
+        await asset.decode();
+        return asset;
       };
-      const [photo] = await Promise.all([loadPhoto(), image.decode(), ...faces.map((face) => face.load())]);
+      const [photo, institutionLogo] = await Promise.all([
+        loadImage(officialPhoto).catch(() => undefined),
+        loadImage(logo),
+        image.decode(),
+        ...faces.map((face) => face.load()),
+      ]);
       faces.forEach((face) => document.fonts.add(face));
 
       const canvas = document.createElement("canvas");
@@ -77,7 +86,7 @@ export async function renderInfographics(flyer, directory, preparedPhoto) {
       const images = flyer.slides.map((slide, index) => {
         textBoxes = [];
         try {
-          drawInfographic(context, flyer, image, slide, photo);
+          drawInfographic(context, flyer, image, slide, photo, institutionLogo);
         } catch (error) {
           throw new Error(`Lámina ${index + 1}: ${error.message}`);
         }
@@ -91,6 +100,7 @@ export async function renderInfographics(flyer, directory, preparedPhoto) {
       font: dataUrl(font, "font/woff2"),
       display: dataUrl(display, "font/woff2"),
       officialPhoto: photo && dataUrl(await photo.arrayBuffer(), photo.type),
+      logo: logo && dataUrl(logo, "image/png"),
     });
 
     if (width !== 1080 || height !== 1920 || new Set(images).size !== 4)
