@@ -430,6 +430,22 @@ const guideSupport = new Map<string, { steps: Fact[]; check: Fact }>([
     ],
     check: { label: "Si venció el plazo", text: "Si aún no recibes las utilidades que te corresponden, puedes denunciar el incumplimiento ante la Sunafil.", icon: "web" },
   }],
+  ["Asistencia por orfandad", {
+    steps: [
+      { label: "Paso 1", text: "Verifica la inscripción de la defunción y si hay otra pensión por la misma causa.", icon: "id" },
+      { label: "Paso 2", text: "Identifica a cada menor y adjunta los documentos de representación o cuidado.", icon: "check" },
+      { label: "Paso 3", text: "Envía la solicitud al Inabif y guarda el número del expediente.", icon: "web" },
+    ],
+    check: { label: "Confirma cómo se cobra", text: "Si el Inabif aprueba el apoyo, consulta el documento y la modalidad de cobro asignados a cada menor.", icon: "bank" },
+  }],
+  ["Consulta del Sisfoh", {
+    steps: [
+      { label: "Paso 1", text: "En Consulta Mi Hogar, ingresa tu DNI y el código de la pantalla.", icon: "web" },
+      { label: "Paso 2", text: "Ingresa el ubigeo de nacimiento y la fecha de emisión del DNI. Responde las preguntas sobre tu hogar.", icon: "id" },
+      { label: "Paso 3", text: "Descarga la constancia con la clasificación de tu hogar.", icon: "check" },
+    ],
+    check: { label: "Antes de postular", text: "Revisa en las bases del bono o la beca qué clasificación exige y en qué fecha debe estar vigente.", icon: "calendar" },
+  }],
 ]);
 
 const fenDamageSteps: Fact[] = [
