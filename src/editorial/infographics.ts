@@ -400,6 +400,37 @@ type Guide = {
   sections: { heading: string; paragraphs: string[] }[];
 };
 
+const guideSupport = new Map<string, { steps: Fact[]; check: Fact }>([
+  ["Subsidio por lactancia", {
+    steps: [
+      { label: "Consulta por el pago", text: "Verifica si EsSalud ya registró el pago sin trámite.", icon: "check" },
+      { label: "Si falta el registro", text: "Presenta el formulario 1040 y tu identificación ante EsSalud.", icon: "id" },
+    ],
+    check: { label: "Fecha límite", text: "Consulta a EsSalud por el plazo con la fecha de nacimiento. Si el parto fue múltiple, pregunta por la ampliación.", icon: "calendar" },
+  }],
+  ["SIS Gratuito", {
+    steps: [
+      { label: "Prepara tu documento", text: "Ten a mano tu DNI o carné de extranjería.", icon: "id" },
+      { label: "Solicita la afiliación", text: "Completa el trámite en el canal oficial del Seguro Integral de Salud.", icon: "web" },
+    ],
+    check: { label: "Verifica tu afiliación", text: "El primer correo confirma que la solicitud está en trámite. Después consulta si tu seguro figura activo.", icon: "check" },
+  }],
+  ["SIS Para Todos", {
+    steps: [
+      { label: "Registra tu domicilio", text: "Ingresa al servicio con tu documento y usa la dirección donde vives.", icon: "id" },
+      { label: "Ubica el centro de salud", text: "Cuando se confirme tu afiliación, consulta el establecimiento que te asignaron.", icon: "check" },
+    ],
+    check: { label: "Si te mudas", text: "Consulta al Seguro Integral de Salud cómo cambiar tu establecimiento de atención.", icon: "phone" },
+  }],
+  ["Pago de utilidades en el sector privado", {
+    steps: [
+      { label: "Consulta el cronograma", text: "Usa el último dígito del RUC de la empresa para ubicar el vencimiento en la Sunat.", icon: "calendar" },
+      { label: "Revisa tu liquidación", text: "Pide al empleador la hoja donde figura cómo calculó tu pago.", icon: "check" },
+    ],
+    check: { label: "Si venció el plazo", text: "Si aún no recibes las utilidades que te corresponden, puedes denunciar el incumplimiento ante la Sunafil.", icon: "web" },
+  }],
+]);
+
 export function guideSlides(guide: Guide): NewsSlide[] {
   const audience = excerpts(guide.who);
   const used = new Set([...audience, ...guide.steps.map((step) => firstFact(step, Infinity))]);
@@ -423,17 +454,21 @@ export function guideSlides(guide: Guide): NewsSlide[] {
     kind: "eligibility", label: "A quién aplica", title: "Quién puede acceder",
     facts: eligibility,
   };
+  const support = guideSupport.get(guide.name);
   return [
     {
       kind: "cover", label: "Resumen", title: guide.name,
       facts: [{ label: "De qué trata", text: guide.title, icon: "news" }],
     },
-    metric ?? audienceSlide,
+    support ? { ...audienceSlide, keepFacts: true } : metric ?? audienceSlide,
     {
       kind: "steps", label: "Pasos a seguir", title: "Cómo avanzar paso a paso",
-      facts: steps.length ? steps : eligibility,
+      ...(support ? { keepFacts: true, facts: support.steps } : { facts: steps.length ? steps : eligibility }),
     },
-    metric ? audienceSlide : {
+    support ? {
+      kind: "details", label: "Qué verificar", title: "Qué conviene comprobar",
+      keepFacts: true, facts: [support.check],
+    } : metric ? audienceSlide : {
       kind: "details", label: followUp.length ? "Cómo continuar" : "Antes de seguir",
       title: followUp.length ? "Cómo continuar" : "Qué conviene comprobar",
       facts: additional.length ? additional : eligibility,

@@ -48,14 +48,14 @@ function refinements(groups: ReturnType<typeof options>, source: NewsFlyerSource
       extra.push({ ...base, facts: [] });
       extra.push({ ...base, facts: [], coverMode: "image-first" });
     }
-    if (base.kind === "steps" && base.facts.length >= 2) {
+    if (base.kind === "steps" && !base.keepFacts && base.facts.length >= 2) {
       for (const omit of base.facts.keys()) {
         const facts = base.facts.filter((_, position) => omit !== position)
           .map((fact, position) => ({ ...fact, label: /^Paso \d+$/.test(fact.label) ? "Paso " + (position + 1) : fact.label }));
         extra.push({ ...base, facts });
       }
     }
-    if (base.kind === "steps" && "steps" in source) {
+    if (base.kind === "steps" && !base.keepFacts && "steps" in source) {
       const facts = base.facts.map((fact, index) => {
         const action = excerpts(source.steps[index] ?? "").find((line) =>
           /^(?:consulta|verifica|confirma|revisa|acude|pregunta|solicita|presenta|conserva|guarda|ingresa|contacta|comprueba|registra|pide|busca|prepara|envía)\b/i.test(line) && line.length <= 155,
