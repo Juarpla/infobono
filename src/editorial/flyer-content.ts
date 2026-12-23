@@ -74,7 +74,8 @@ export type Flyer = (ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer
 };
 
 export function presentSlide(slide: NewsSlide): NewsSlide {
-  const heading = { label: nameInstitutions(slide.label), title: nameInstitutions(slide.title) };
+  const title = slide.title === "Cómo avanzar paso a paso" ? "Pasos a seguir" : slide.title;
+  const heading = { label: nameInstitutions(slide.label), title: nameInstitutions(title) };
   const nameFact = <T extends { label: string; text: string }>(fact: T): T => ({
     ...fact,
     label: nameInstitutions(fact.label),

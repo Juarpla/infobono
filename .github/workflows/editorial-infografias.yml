@@ -15,6 +15,9 @@ on:
         description: "Procesar solo contenidos que todavía necesitan láminas"
         type: boolean
         default: false
+      targets:
+        description: "Rutas cortas para reintentar, separadas por comas (ej. /g/7,/n/vwik)"
+        type: string
 
 permissions:
   contents: read
@@ -52,6 +55,7 @@ jobs:
           FLYER_SCOPE: ${{ inputs.scope }}
           FLYER_PUBLISH: ${{ inputs.publish }}
           FLYER_PENDING: ${{ inputs.only_pending }}
+          INFOBONO_FLYER_TARGETS: ${{ inputs.targets }}
         run: |
           args=()
           if [[ "$FLYER_PUBLISH" == true ]]; then args+=(--publish); fi

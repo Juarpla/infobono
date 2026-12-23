@@ -10,7 +10,7 @@ const fontPath = "node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-
 const displayFontPath = "node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2";
 const dataUrl = (data, type) => `data:${type};base64,${Buffer.from(data).toString("base64")}`;
 
-export async function renderInfographics(rawFlyer, directory, preparedPhoto) {
+export async function renderInfographics(rawFlyer, directory, preparedPhoto, reviewImages) {
   const flyer = presentFlyer(rawFlyer);
   if (flyer.slides.length !== 4 || new Set(flyer.slides.map(({ kind }) => kind)).size !== 4)
     throw new Error("Cada publicación necesita cuatro formatos de infografía distintos.");
@@ -28,7 +28,7 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto) {
   try {
     const page = await browser.newPage();
     const { width, height, images } = await page.evaluate(async ({ flyer, renderer, artwork, font, display, officialPhoto, logo }) => {
-      const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone, flyerTypography } = await import(renderer);
+      const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone, flyerTypography, visibleFactLabel } = await import(renderer);
       const faces = [
         new FontFace("DM Sans Variable", `url(${font})`, { weight: "100 1000" }),
         new FontFace("Fraunces Variable", `url(${display})`, { weight: "100 900" }),
@@ -56,7 +56,30 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto) {
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Canvas no disponible.");
       const fillText = context.fillText.bind(context);
+      const stroke = context.stroke.bind(context);
+      const drawImage = context.drawImage.bind(context);
+      const fillRect = context.fillRect.bind(context);
+      const arc = context.arc.bind(context);
       let textBoxes = [];
+      let painted = [];
+      let graphic = false;
+      context.stroke = (...args) => {
+        if (context.getTransform().f >= 369) graphic = true;
+        stroke(...args);
+      };
+      context.drawImage = (asset, ...args) => {
+        if (asset !== institutionLogo) graphic = true;
+        drawImage(asset, ...args);
+      };
+      context.fillRect = (x, y, width, height) => {
+        if (y >= 369 && width >= 20 && width <= flyerSafeZone.right - flyerSafeZone.left &&
+          height >= 10 && height <= 26) graphic = true;
+        fillRect(x, y, width, height);
+      };
+      context.arc = (x, y, radius, ...args) => {
+        if (y >= 369 && radius >= 20) graphic = true;
+        arc(x, y, radius, ...args);
+      };
       context.fillText = (text, x, y, maxWidth) => {
         if (text.endsWith("…")) throw new Error(`Texto incompleto en la lámina: ${text}`);
         const metrics = context.measureText(text);
@@ -81,12 +104,33 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto) {
           throw new Error(`Dos bloques de texto se superponen: ${text}`);
         }
         textBoxes.push(box);
+        painted.push(text);
         fillText(text, x, y, maxWidth);
       };
+      const normalize = (text) => text.replace(/\s+/gu, " ").trim();
       const images = flyer.slides.map((slide, index) => {
         textBoxes = [];
+        painted = [];
+        graphic = false;
         try {
           drawInfographic(context, flyer, image, slide, photo, institutionLogo);
+          const expected = [slide.title];
+          if ("facts" in slide) {
+            for (const fact of slide.facts) {
+              expected.push(fact.text);
+              if (slide.kind !== "cover") expected.push(visibleFactLabel(fact.label));
+            }
+          }
+          if (slide.kind === "highlight") expected.push(slide.value, slide.context);
+          if (slide.kind === "schedule" || slide.kind === "comparison") {
+            for (const { label, value, text } of slide.kind === "schedule" ? slide.events : slide.items)
+              expected.push(label, value, text);
+            if (slide.kind === "schedule") expected.push(slide.caption, slide.deadline?.value ?? "");
+          }
+          const visible = normalize(painted.join(" "));
+          const missing = expected.find((value) => !visible.includes(normalize(value)));
+          if (missing) throw new Error(`Falta texto o una condición en el PNG: ${missing}`);
+          if (!graphic) throw new Error("La lámina necesita un elemento gráfico relacionado con el contenido.");
         } catch (error) {
           throw new Error(`Lámina ${index + 1}: ${error.message}`);
         }
@@ -111,6 +155,7 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto) {
       image.readUInt32BE(16) !== width || image.readUInt32BE(20) !== height))
       throw new Error("PNG inválido.");
 
+    if (reviewImages) await reviewImages(buffers);
     await mkdir(directory, { recursive: true });
     const prefix = "infobono-" + flyer.sharePath.slice(1).replace("/", "-");
     await Promise.all(buffers.map((image, index) =>

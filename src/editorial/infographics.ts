@@ -26,6 +26,7 @@ type Comparison = Heading & {
   kind: "comparison";
   items: [Milestone, Milestone];
   sequence?: true;
+  bars?: true;
 };
 type Results = Heading & {
   kind: "results";
@@ -131,7 +132,7 @@ const housingInspections: NewsSlide[] = [
     facts: [{ label: "Inspección", text: "Vivienda inspeccionó casas dañadas por las lluvias para identificar a las familias que necesitan alojamiento temporal.", icon: "news" }],
   },
   {
-    kind: "comparison", label: "Viviendas revisadas", title: "Viviendas inhabitables revisadas",
+    kind: "comparison", label: "Viviendas revisadas", title: "Viviendas inhabitables revisadas", bars: true,
     items: [
       { label: "Piura", value: "63", text: "Distrito de Veintiséis de Octubre." },
       { label: "Tumbes", value: "76", text: "Distrito de Aguas Verdes." },
@@ -431,6 +432,12 @@ const guideSupport = new Map<string, { steps: Fact[]; check: Fact }>([
   }],
 ]);
 
+const fenDamageSteps: Fact[] = [
+  { label: "Paso 1", text: "Reporta los daños a tu municipalidad y pregunta cómo se hará la evaluación.", icon: "check" },
+  { label: "Paso 2", text: "Confirma que se registraron los daños de tu hogar. Revisa los avisos oficiales sobre la lista de damnificados.", icon: "id" },
+  { label: "Paso 3", text: "Consulta el cronograma del Programa Pensión 65 antes de ir al banco.", icon: "calendar" },
+];
+
 export function guideSlides(guide: Guide): NewsSlide[] {
   const audience = excerpts(guide.who);
   const used = new Set([...audience, ...guide.steps.map((step) => firstFact(step, Infinity))]);
@@ -455,6 +462,7 @@ export function guideSlides(guide: Guide): NewsSlide[] {
     facts: eligibility,
   };
   const support = guideSupport.get(guide.name);
+  const curatedSteps = support?.steps ?? (guide.name === "Bono FEN para damnificados" ? fenDamageSteps : undefined);
   return [
     {
       kind: "cover", label: "Resumen", title: guide.name,
@@ -463,7 +471,7 @@ export function guideSlides(guide: Guide): NewsSlide[] {
     support ? { ...audienceSlide, keepFacts: true } : metric ?? audienceSlide,
     {
       kind: "steps", label: "Pasos a seguir", title: "Cómo avanzar paso a paso",
-      ...(support ? { keepFacts: true, facts: support.steps } : { facts: steps.length ? steps : eligibility }),
+      ...(curatedSteps ? { keepFacts: true, facts: curatedSteps } : { facts: steps.length ? steps : eligibility }),
     },
     support ? {
       kind: "details", label: "Qué verificar", title: "Qué conviene comprobar",

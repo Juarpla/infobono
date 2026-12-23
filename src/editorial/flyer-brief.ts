@@ -43,8 +43,7 @@ function refinements(groups: ReturnType<typeof options>, source: NewsFlyerSource
   return groups.map((group, index) => {
     const base = group[0].slide;
     const extra: NewsSlide[] = [];
-    if (base.kind === "cover" && groups.some(([item]) =>
-      item.slide.kind === "highlight" && base.facts.some(({ text }) => text === (item.slide as Extract<NewsSlide, { kind: "highlight" }>).context))) {
+    if (base.kind === "cover" && base.facts.length) {
       extra.push({ ...base, facts: [] });
       extra.push({ ...base, facts: [], coverMode: "image-first" });
     }
