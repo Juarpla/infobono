@@ -217,6 +217,10 @@ type Article = {
 
 // These data points are tied to the specific published notices, including their qualifiers.
 const editorialLeads: Record<string, Schedule | Comparison | Highlight> = {
+  "1489187": {
+    kind: "highlight", label: "Total en dos pagos", title: "El total del bono",
+    value: "S/ 1 500", context: "Por pescador. Son dos pagos de S/750 cada uno.", icon: "bank",
+  },
   "1488476": {
     kind: "highlight", label: "Hogares incluidos", title: "Cuántos hogares incluye el adelanto",
     value: "736 963 hogares",
@@ -360,6 +364,7 @@ export function newsSlides(article: Article): NewsSlide[] {
   if (article.id === "1485833") return housingInspections;
 
   const fen = isFenReliefNotice(article.id);
+  const fishingReport = article.id === "1489187";
   const lead: Schedule | Comparison | Highlight | undefined = fen ? {
     kind: "highlight",
     label: "Monto total",
@@ -412,6 +417,12 @@ export function newsSlides(article: Article): NewsSlide[] {
       { label: "Jefe de hogar", text: "Debe ser mayor de edad y tener DNI.", icon: "id" },
       { label: "Daños registrados", text: "La familia debe figurar como damnificada en la EDAN.", icon: "check" },
     ],
+  } : fishingReport ? {
+    kind: "eligibility", label: "Requisitos de cobro", title: "Antes de ir al banco", keepFacts: true,
+    facts: [
+      { label: "Padrón oficial", text: "Confirma que figuras en la consulta del Ministerio de la Producción.", icon: "web" },
+      { label: "DNI vigente", text: "Preséntalo en una agencia del Banco de la Nación.", icon: "id" },
+    ],
   } : {
     kind: useEligibility ? "eligibility" : "steps",
     label: useEligibility ? "A quién aplica" : actionFacts.length ? "Qué hacer" : "Puntos clave",
@@ -435,7 +446,7 @@ export function newsSlides(article: Article): NewsSlide[] {
     title: "Qué más debes saber",
     facts: additional.length ? additional : [context],
   };
-  if (fourth.kind === "details" && article.id === "1489187") {
+  if (fourth.kind === "details" && fishingReport) {
     fourth.label = "Fechas de cobro";
     fourth.title = "Cuándo cobrar";
     fourth.keepFacts = true;
