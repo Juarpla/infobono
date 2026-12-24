@@ -1,7 +1,7 @@
 import { labelDate } from "../feed.ts";
 import { siteUrl } from "../seo.ts";
 import { guideSlides, newsSlides, type NewsSlide } from "./infographics.ts";
-import { infographicInstitution, institutionLabel, nameInstitutions } from "./institutions.mjs";
+import { infographicInstitution, institutionLabel, nameInstitutions, shortInstitutionLabel } from "./institutions.mjs";
 
 export type MediaKind = "n" | "g";
 type NewsContent = Parameters<typeof newsSlides>[0] & { date: string; agency: string; image?: string };
@@ -69,6 +69,7 @@ export function guideFlyer(code: string, guide: GuideContent) {
 }
 
 export type Flyer = (ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer>) & {
+  sourceShort?: string;
   photoIllustrative?: boolean;
   institution?: ReturnType<typeof infographicInstitution>;
   stepArtwork?: string;
@@ -113,6 +114,7 @@ export function presentFlyer(flyer: Flyer): Flyer {
     ...flyer,
     institution: infographicInstitution(flyer.source, flyer.title),
     source: institutionLabel(flyer.source),
+    sourceShort: shortInstitutionLabel(flyer.source),
     title: nameInstitutions(flyer.title),
     summary: nameInstitutions(flyer.summary, true),
     slides: flyer.slides.map((slide) => presentSlide(slide, flyer.sharePath)),

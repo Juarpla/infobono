@@ -1,23 +1,43 @@
 import { appendFile } from "node:fs/promises";
+import { siteUrl } from "../../src/seo.ts";
 import { editorialRequest } from "./editorial-api.mjs";
 import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
+import { renderInfographics } from "./render-infographics.mjs";
 
 const scope = process.argv[2];
 const kinds = { todas: ["g", "n"], guias: ["g"], noticias: ["n"] }[scope];
 const publish = process.argv.includes("--publish");
 const pending = process.argv.includes("--pending");
+const publishedOnly = process.argv.includes("--published-only");
 const directory = process.env.INFOBONO_FLYER_OUTPUT;
 if (!kinds || !directory) throw new Error("Indica un catálogo y el directorio de PNG.");
 const targets = new Set((process.env.INFOBONO_FLYER_TARGETS ?? "").split(",").map((path) => path.trim()).filter(Boolean));
 if ([...targets].some((path) => !/^\/[gn]\/[a-z0-9]{1,12}$/.test(path) || !kinds.includes(path[1])))
   throw new Error("Cada ruta corta debe corresponder al catálogo seleccionado.");
 
-const summary = ["## Regeneración de infografías", publish ? "Publicación en D1." : "Simulación."];
+const summary = ["## Regeneración de infografías",
+  publishedOnly ? "Exportación de las series publicadas." : publish ? "Publicación en D1." : "Simulación.",
+];
 let succeeded = 0;
 let failed = 0;
+
+async function exportPublished(flyer) {
+  let photo;
+  if (flyer.photoIllustrative) {
+    const url = new URL(flyer.sharePath + "/foto?ilustracion", siteUrl);
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(12000) });
+    if (!response.ok || response.headers.get("Content-Type") !== "image/webp")
+      throw new Error("No se pudo recuperar la portada ilustrada publicada.");
+    photo = await response.blob();
+  }
+  await renderInfographics(flyer, directory, photo);
+}
+
 try {
   const catalog = (await Promise.all(kinds.map((tipo) =>
-    editorialRequest("infografias", { params: { tipo, pendientes: String(pending) } }),
+    editorialRequest("infografias", {
+      params: { tipo, pendientes: String(pending), publicadas: String(publishedOnly) },
+    }),
   ))).flat();
   const briefs = targets.size ? catalog.filter(({ flyer }) => targets.has(flyer.sharePath)) : catalog;
   if (targets.size && briefs.length !== targets.size)
@@ -28,6 +48,11 @@ try {
     const rows = await Promise.all(briefs.slice(offset, offset + 5).map(async (brief) => {
       const link = `[Ver ${brief.flyer.type.toLowerCase()}](https://${brief.flyer.link}/media)`;
       try {
+        if (publishedOnly) {
+          await exportPublished(brief.flyer);
+          succeeded++;
+          return `- ${link} · cuatro PNG aprobados`;
+        }
         const result = await prepareFlyer(brief, directory);
         if (publish) await publishFlyer(result);
         succeeded++;

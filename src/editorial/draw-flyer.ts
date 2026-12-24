@@ -165,9 +165,45 @@ function masthead(ctx: Canvas, index: number, theme: Theme, dark: boolean, insti
 
 function footer(ctx: Canvas, flyer: Flyer, dark: boolean, compact: boolean) {
   const ink = dark ? nearWhite : flyer.theme.dark;
-  rule(ctx, left, compact ? 1239 : 1222, right, dark ? flyer.theme.bright : flyer.theme.dark);
-  paragraph(ctx, `${flyer.source} · ${flyer.date}`, left, compact ? 1244 : 1231, width, 42, 2, 640, ink, sans, flyerTypography.metadata);
-  paragraph(ctx, flyer.link, left, compact ? 1336 : 1319, width, compact ? 42 : 54, 1, 800, ink, sans, flyerTypography.metadata);
+  const divider = compact ? 1239 : 1222;
+  rule(ctx, left, divider, right, ink);
+  const attribution = `${flyer.sourceShort ?? flyer.source} · ${flyer.date}`;
+  paragraph(ctx, attribution, left, divider + 9, width, 42, 1, 640, ink, sans, flyerTypography.metadata);
+
+  const edge = 2;
+  const boxX = left + edge;
+  const boxY = 1305;
+  const boxHeight = 79;
+  const linkSize = 52;
+  const linkWeight = 760;
+  font(ctx, linkSize, linkWeight);
+  const boxWidth = Math.min(width - 2 * edge, Math.ceil(ctx.measureText(flyer.link).width) + 125);
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 18);
+  ctx.stroke();
+  ctx.restore();
+  paragraph(ctx, flyer.link, boxX + 25, boxY + 10, boxWidth - 98, linkSize, 1, linkWeight,
+    ink, sans, flyerTypography.metadata);
+
+  ctx.save();
+  ctx.translate(boxX + boxWidth - 63, boxY + 19);
+  ctx.scale(1.7, 1.7);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D("M5 19L19 5M7 5H19V17"));
+  ctx.restore();
+  return {
+    left: boxX - edge,
+    right: boxX + boxWidth + edge,
+    top: boxY - edge,
+    bottom: boxY + boxHeight + edge,
+  };
 }
 
 function headline(ctx: Canvas, text: string, theme: Theme, dark: boolean, dense: boolean) {
@@ -175,7 +211,7 @@ function headline(ctx: Canvas, text: string, theme: Theme, dark: boolean, dense:
     735, dark ? nearWhite : theme.dark, serif, 60, 455);
 }
 
-function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unknown }>, image: HTMLImageElement, official: boolean) {
+function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unknown }>, image: HTMLImageElement) {
   const dark = flyer.type === "Guía";
   const ink = dark ? nearWhite : flyer.theme.dark;
   const text = slide.facts.map((fact, index) => index === 0 && slide.facts.length > 1
@@ -184,8 +220,7 @@ function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unk
   const start = 375;
   const titleGap = 18;
   const imageGap = 18;
-  const captionSpace = official ? 0 : 46;
-  const available = contentBottom - start - titleGap - imageGap - captionSpace;
+  const available = contentBottom - start - titleGap - imageGap;
   const minimumTitle = textLayout(ctx, slide.title, width, 60, 745, serif, 60, 465, 7);
   if (!minimumTitle) throw new Error("La portada requiere un titular más breve.");
   const note = text ? textLayout(ctx, text, width, 58, 560, sans, flyerTypography.body,
@@ -198,9 +233,6 @@ function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unk
   const placeImage = () => {
     shot(ctx, image, left, y, width, photoHeight);
     y += photoHeight;
-    if (!official) {
-      y = paragraph(ctx, "Imagen ilustrativa", left, y + 4, width, 42, 1, 650, ink, sans, flyerTypography.metadata);
-    }
     y += imageGap;
   };
   if (!showPhoto) {
@@ -258,7 +290,7 @@ function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "con
     const height = fitted.reduce((sum, row) => sum + row.height, 0) + format.gap * Math.max(0, rows.length - 1);
     return { ...format, rows: fitted, height, measure };
   });
-  const minimumIllustrationBand = 194;
+  const minimumIllustrationBand = 148;
   const illustrated = illustration && layouts.find((format) => format && !format.compact &&
     y + format.height + format.gap + minimumIllustrationBand <= contentBottom);
   const plan = illustrated || layouts.find((format) => format && y + format.height <= (format.compact ? 1230 : contentBottom));
@@ -285,9 +317,8 @@ function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "con
     y += row.height + plan.gap;
   }
   if (illustration && illustrated) {
-    const height = Math.min(290, contentBottom - y - 46);
+    const height = Math.min(290, contentBottom - y);
     shot(ctx, illustration, left, y, width, height);
-    paragraph(ctx, "Imagen ilustrativa", left, y + height + 4, width, 42, 1, 650, ink, sans, flyerTypography.metadata);
   }
   return Boolean(plan.compact);
 }
@@ -458,7 +489,7 @@ export function drawInfographic(
   let compactFooter = false;
   let coverImageHeight = 0;
   if (slide.kind === "cover") {
-    coverImageHeight = cover(ctx, flyer, slide, photo ?? image, Boolean(photo) && !flyer.photoIllustrative);
+    coverImageHeight = cover(ctx, flyer, slide, photo ?? image);
   } else if (slide.kind === "schedule" || slide.kind === "comparison") {
     milestones(ctx, slide, theme);
   } else if (slide.kind === "calendar-table") {
@@ -477,6 +508,6 @@ export function drawInfographic(
         break;
     }
   }
-  footer(ctx, flyer, dark, compactFooter);
-  return { coverImageHeight };
+  const linkBounds = footer(ctx, flyer, dark, compactFooter);
+  return { coverImageHeight, linkBounds };
 }

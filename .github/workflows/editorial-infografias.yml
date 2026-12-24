@@ -18,6 +18,10 @@ on:
       targets:
         description: "Rutas cortas para reintentar, separadas por comas (ej. /g/7,/n/vwik)"
         type: string
+      published_only:
+        description: "Volver a exportar las láminas y portadas publicadas con el diseño actual"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,10 +60,12 @@ jobs:
           FLYER_PUBLISH: ${{ inputs.publish }}
           FLYER_PENDING: ${{ inputs.only_pending }}
           INFOBONO_FLYER_TARGETS: ${{ inputs.targets }}
+          FLYER_PUBLISHED_ONLY: ${{ inputs.published_only }}
         run: |
           args=()
           if [[ "$FLYER_PUBLISH" == true ]]; then args+=(--publish); fi
           if [[ "$FLYER_PENDING" == true ]]; then args+=(--pending); fi
+          if [[ "$FLYER_PUBLISHED_ONLY" == true ]]; then args+=(--published-only); fi
           node scripts/editorial/regenerate-flyers.mjs "$FLYER_SCOPE" "${args[@]}"
       - name: Guardar los PNG aprobados
         if: ${{ !cancelled() }}

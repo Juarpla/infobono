@@ -67,7 +67,8 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
       let graphic = false;
       let picture = false;
       context.stroke = (...args) => {
-        if (context.getTransform().f >= 369) graphic = true;
+        const y = context.getTransform().f;
+        if (y >= 369 && y < 1222) graphic = true;
         stroke(...args);
       };
       context.drawImage = (asset, ...args) => {
@@ -87,7 +88,7 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
       context.fillText = (text, x, y, maxWidth) => {
         if (text.endsWith("…")) throw new Error(`Texto incompleto en la lámina: ${text}`);
         const metrics = context.measureText(text);
-        const secondary = y < 352 || y > 1215 || text === "Imagen ilustrativa" ||
+        const secondary = y < 352 || y > 1215 ||
           (x < 140 && /^\d+$/.test(text));
         const min = secondary ? flyerTypography.metadata : flyerTypography.body;
         const size = Number(context.font.match(/(\d+)px/)?.[1]);
@@ -118,12 +119,15 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
         graphic = false;
         picture = false;
         try {
-          const { coverImageHeight } = drawInfographic(context, flyer, image, slide, photo, institutionLogo, stepArtwork);
+          const { coverImageHeight, linkBounds } = drawInfographic(context, flyer, image, slide, photo, institutionLogo, stepArtwork);
+          if (linkBounds.left < flyerSafeZone.left || linkBounds.right > flyerSafeZone.right ||
+            linkBounds.top < flyerSafeZone.top || linkBounds.bottom > flyerSafeZone.bottom)
+            throw new Error("El recuadro del enlace sale de la zona segura.");
           if (slide.kind === "cover" && (!picture || coverImageHeight < minimumCoverImageHeight))
             throw new Error("La portada necesita una foto o ilustración visible. Elige una variante con menos texto.");
           if (slide.kind === "steps" && stepArtwork && !picture)
             throw new Error("La ilustración de los pasos no cabe completa.");
-          const expected = [slide.title];
+          const expected = [slide.title, `${flyer.sourceShort ?? flyer.source} · ${flyer.date}`, flyer.link];
           if ("facts" in slide) {
             for (const fact of slide.facts) {
               expected.push(fact.text);

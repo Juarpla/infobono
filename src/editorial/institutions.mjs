@@ -5,7 +5,7 @@ const institutions = [
   { label: "Programa Contigo", aliases: ["Contigo"], logo: "contigo" },
   { label: "Programa Cuna Más", aliases: ["Cuna Más", "Programa Nacional Cuna Más"], logo: "cuna-mas" },
   { label: "Programa para el Bienestar Familiar", aliases: ["Inabif", "Programa Integral Nacional para el Bienestar Familiar"], logo: "inabif" },
-  { label: "Ministerio de Vivienda", aliases: ["Vivienda", "MVCS", "Ministerio de Vivienda, Construcción y Saneamiento"] },
+  { label: "Ministerio de Vivienda", shortLabel: "MVCS", aliases: ["Vivienda", "MVCS", "Ministerio de Vivienda, Construcción y Saneamiento"] },
   { label: "Ministerio de Desarrollo e Inclusión Social", aliases: ["Midis"], logo: "midis" },
   { label: "Ministerio de la Producción", aliases: ["Produce"] },
   { label: "Ministerio de Energía y Minas", aliases: ["Minem"], logo: "minem" },
@@ -30,6 +30,11 @@ const publishers = new Set(["andina", "el peruano", "tvperú noticias"]);
 
 export function institutionLabel(agency) {
   return byName.get(aliasKey(agency))?.label ?? agency;
+}
+
+export function shortInstitutionLabel(agency) {
+  const institution = byName.get(aliasKey(agency));
+  return institution?.shortLabel ?? institution?.aliases[0] ?? agency;
 }
 
 // These are capitalized references in editorial copy. Ordinary nouns and verbs

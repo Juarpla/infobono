@@ -1,7 +1,9 @@
 import type { APIRoute } from "astro";
 import { editorialIdentity } from "../../../editorial/editorial-auth";
 import { applyFlyerSelection } from "../../../editorial/flyer-brief";
-import { loadFlyerBriefs, pendingFlyers, storeFlyer, type CoverDecision } from "../../../editorial/flyer-store";
+import {
+  loadFlyerBriefs, pendingFlyers, publishedCover, storedFlyer, storeFlyer, type CoverDecision,
+} from "../../../editorial/flyer-store";
 import { limaDay } from "../../../feed";
 
 function json(body: unknown, status = 200) {
@@ -24,7 +26,13 @@ export const GET: APIRoute = async ({ request, url }) => {
   const scope = url.searchParams.get("tipo");
   if (scope !== "n" && scope !== "g") return json({ error: "Tipo inválido" }, 422);
   const briefs = await loadFlyerBriefs(scope, limaDay());
-  return json(url.searchParams.get("pendientes") === "true" ? await pendingFlyers(briefs) : briefs);
+  const selected = url.searchParams.get("pendientes") === "true" ? await pendingFlyers(briefs) : briefs;
+  if (url.searchParams.get("publicadas") !== "true") return json(selected);
+  const catalog = await Promise.all(selected.map(async (brief) => {
+    const flyer = await storedFlyer(brief);
+    return { flyer: scope === "n" ? await publishedCover(flyer) : flyer };
+  }));
+  return json(catalog);
 };
 
 export const POST: APIRoute = async ({ request }) => {
