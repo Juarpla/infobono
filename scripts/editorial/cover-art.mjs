@@ -58,7 +58,10 @@ ${JSON.stringify({ title, summary })}`,
 
 export async function prepareCover(flyer) {
   const editorial = editorialCover(flyer);
-  if (flyer.type !== "Noticia" || editorial !== flyer) return { flyer: editorial, photo: null };
+  if (flyer.type !== "Noticia") return { flyer: editorial, photo: null };
+  if (editorial !== flyer) {
+    return { flyer: editorial, photo: editorial.photo ? await getFlyerPhoto(editorial.photo) : null };
+  }
   const original = await getFlyerPhoto(flyer.photo);
   if (original) {
     try {

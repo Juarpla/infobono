@@ -122,7 +122,7 @@ export function presentFlyer(flyer: Flyer): Flyer {
 export function editorialCover(flyer: Flyer): Flyer {
   if (flyer.sharePath === "/n/vyot")
     return {
-      ...flyer, photo: "",
+      ...flyer,
       image: "/media/onp-pensiones-2027.webp",
       stepArtwork: "/media/onp-consulta-2027.webp",
     };
