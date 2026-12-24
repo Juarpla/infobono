@@ -71,9 +71,24 @@ export function guideFlyer(code: string, guide: GuideContent) {
 export type Flyer = (ReturnType<typeof newsFlyer> | ReturnType<typeof guideFlyer>) & {
   photoIllustrative?: boolean;
   institution?: ReturnType<typeof infographicInstitution>;
+  stepArtwork?: string;
 };
 
-export function presentSlide(slide: NewsSlide): NewsSlide {
+const coverCopy: Record<string, { title: string; note: string }> = {
+  "/n/vw8d": { title: "ONP reprograma el pago al 18 de diciembre", note: "Para pensionistas del Decreto Ley 18846." },
+  "/n/vvx6": { title: "Beca Bicentenario: acepta hasta el 21 de diciembre", note: "Convocatoria extraordinaria 2026 para posgrados en el extranjero." },
+  "/n/vx2b": { title: "Más de 18 mil pescadores cobraron el bono", note: "El primer pago fue de S/750 el 15 de diciembre." },
+  "/n/vwqe": { title: "S/20 millones para bonos de alquiler", note: "Para hogares que perdieron su vivienda por desastres." },
+  "/n/vu54": { title: "Becas en Chile hasta el 8 de enero", note: "Para escolares peruanos de quinto de secundaria entre los cuatro mejores promedios de su colegio." },
+  "/n/vm1h": { title: "Bono de S/200 para pensionistas", note: "Pago único autorizado para pensionistas elegibles del Sistema Nacional de Pensiones." },
+};
+
+export function presentSlide(slide: NewsSlide, sharePath?: string): NewsSlide {
+  const copy = slide.kind === "cover" && sharePath ? coverCopy[sharePath] : undefined;
+  if (copy && slide.kind === "cover") return {
+    ...slide, title: copy.title,
+    facts: slide.facts.length ? [{ label: "Qué pasó", text: copy.note, icon: "news" }] : [],
+  };
   const title = slide.title === "Cómo avanzar paso a paso" ? "Pasos a seguir" : slide.title;
   const heading = { label: nameInstitutions(slide.label), title: nameInstitutions(title) };
   const nameFact = <T extends { label: string; text: string }>(fact: T): T => ({
@@ -100,11 +115,17 @@ export function presentFlyer(flyer: Flyer): Flyer {
     source: institutionLabel(flyer.source),
     title: nameInstitutions(flyer.title),
     summary: nameInstitutions(flyer.summary, true),
-    slides: flyer.slides.map(presentSlide),
+    slides: flyer.slides.map((slide) => presentSlide(slide, flyer.sharePath)),
   };
 }
 
 export function editorialCover(flyer: Flyer): Flyer {
+  if (flyer.sharePath === "/n/vyot")
+    return {
+      ...flyer, photo: "",
+      image: "/media/onp-pensiones-2027.webp",
+      stepArtwork: "/media/onp-consulta-2027.webp",
+    };
   if (flyer.sharePath === "/n/vw8d")
     return { ...flyer, photo: "", image: "/media/onp-calendario.webp" };
   return flyer;

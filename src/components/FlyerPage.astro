@@ -112,6 +112,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
     const image = new Image();
     let photo: HTMLImageElement | undefined;
     let institutionLogo: HTMLImageElement | undefined;
+    let stepArtwork: HTMLImageElement | undefined;
     let objectUrl = "";
 
     async function select(index: number) {
@@ -123,7 +124,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       status.textContent = "";
       download.hidden = true;
       share.hidden = true;
-      drawInfographic(ctx, flyer, image, slide, photo, institutionLogo);
+      drawInfographic(ctx, flyer, image, slide, photo, institutionLogo, stepArtwork);
       const institution = flyer.institution && flyer.institution.label !== flyer.source
         ? `Entidad mencionada: ${flyer.institution.label}. ` : "";
       canvas.setAttribute("aria-label", `${slide.title}. ${slideText(slide).join(" ")} ${institution}Fuente ${flyer.source}. ${flyer.link}`);
@@ -170,12 +171,19 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       if (!ctx) return;
       ctx.scale(1 / 8, 1 / 8);
       choices.forEach((button, index) => {
-        drawInfographic(ctx, flyer, image, flyer.slides[index], photo, institutionLogo);
+        drawInfographic(ctx, flyer, image, flyer.slides[index], photo, institutionLogo, stepArtwork);
         const imageElement = new Image(45, 80);
         imageElement.alt = "";
         imageElement.src = thumbnail.toDataURL("image/webp", .85);
         button.querySelector(".slide-thumb")!.prepend(imageElement);
       });
+    }
+
+    async function loadStepArtwork() {
+      if (!flyer.stepArtwork) return;
+      const illustration = new Image();
+      illustration.src = flyer.stepArtwork;
+      stepArtwork = await illustration.decode().then(() => illustration).catch(() => undefined);
     }
 
     async function loadInstitutionLogo() {
@@ -204,6 +212,7 @@ const safeInset = `${flyerSafeZone.top / flyerHeight * 100}% ${(flyerWidth - fly
       document.fonts.load('750 90px "Fraunces Variable"', flyer.title).catch(() => []),
       loadOfficialPhoto(),
       loadInstitutionLogo(),
+      loadStepArtwork(),
     ]).then(() => {
       choices.forEach((button, index) => {
         button.disabled = false;

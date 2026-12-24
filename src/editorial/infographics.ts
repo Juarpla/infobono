@@ -34,7 +34,54 @@ type Results = Heading & {
   daily: number[];
   regions: { name: string; value: number }[];
 };
-export type NewsSlide = Standard | Schedule | Highlight | Comparison | Results;
+type CalendarTable = Heading & {
+  kind: "calendar-table";
+  groups: string[];
+  rows: { month: string; days: number[] }[];
+};
+type VisitWindows = Heading & {
+  kind: "visit-windows";
+  rows: { month: string; start: number; end: number }[];
+};
+export type NewsSlide = Standard | Schedule | Highlight | Comparison | Results | CalendarTable | VisitWindows;
+
+// Anexo 03, R.V.M. 0012-2026-EF/11.01: https://busquedas.elperuano.pe/dispositivo/NL/2585714-1
+const onp2027 = [
+  { month: "Ene", days: [11, 12, 13, 14], start: 16, end: 25 },
+  { month: "Feb", days: [5, 8, 9, 10], start: 11, end: 20 },
+  { month: "Mar", days: [5, 8, 9, 10], start: 11, end: 20 },
+  { month: "Abr", days: [7, 8, 9, 12], start: 13, end: 22 },
+  { month: "May", days: [7, 10, 11, 12], start: 13, end: 22 },
+  { month: "Jun", days: [8, 9, 10, 11], start: 14, end: 23 },
+  { month: "Jul", days: [7, 8, 9, 12], start: 13, end: 24 },
+  { month: "Ago", days: [9, 10, 11, 12], start: 14, end: 23 },
+  { month: "Set", days: [7, 8, 9, 10], start: 13, end: 22 },
+  { month: "Oct", days: [7, 11, 12, 13], start: 14, end: 23 },
+  { month: "Nov", days: [8, 9, 10, 11], start: 13, end: 22 },
+  { month: "Dic", days: [7, 10, 13, 14], start: 14, end: 24 },
+];
+
+const pensionCalendar: NewsSlide[] = [
+  {
+    kind: "cover", label: "Portada", title: "Pensiones ONP 2027",
+    facts: [{ label: "Régimen", text: "Calendario del régimen 19990", icon: "calendar" }],
+  },
+  {
+    kind: "calendar-table", label: "Abono en cuenta", title: "Abonos en cuenta 2027",
+    groups: ["A–C", "D–L", "M–Q", "R–Z"], rows: onp2027,
+  },
+  {
+    kind: "visit-windows", label: "Pago a domicilio", title: "A domicilio en 2027",
+    rows: onp2027,
+  },
+  {
+    kind: "steps", label: "Cómo leer las fechas", title: "Ubica tu fecha", keepFacts: true,
+    facts: [
+      { label: "En cuenta", text: "Cruza el mes con la inicial de tu apellido paterno.", icon: "bank" },
+      { label: "A domicilio", text: "Si ya tienes el servicio, confirma tu visita con la ONP.", icon: "calendar" },
+    ],
+  },
+];
 
 export function slideText(slide: NewsSlide): string[] {
   const eventText = ({ label, value, text }: Milestone) => `${label}. ${value}. ${text}`;
@@ -44,6 +91,15 @@ export function slideText(slide: NewsSlide): string[] {
   ];
   if (slide.kind === "highlight") return [`${slide.value}. ${slide.context}`];
   if (slide.kind === "comparison") return slide.items.map(eventText);
+  if (slide.kind === "calendar-table") return [
+    "Abonos de 2027 por inicial del apellido paterno.",
+    ...slide.rows.map(({ month, days }) => `${month}: ${days.map((day, index) => `${slide.groups[index]} día ${day}`).join(", ")}.`),
+  ];
+  if (slide.kind === "visit-windows") return [
+    "Periodos de visitas de 2027.",
+    ...slide.rows.map(({ month, start, end }) => `${month}: del ${start} al ${end}.`),
+    "Consulta a la ONP para confirmar tu visita.",
+  ];
   if (slide.kind === "results") return [
     `Beneficiarios registrados: ${slide.total}.`,
     ...slide.daily.map((value, index) => `Cobros del día ${index + 1}: ${value}.`),
@@ -298,6 +354,7 @@ export function sectionFacts(
 }
 
 export function newsSlides(article: Article): NewsSlide[] {
+  if (article.id === "1491293") return pensionCalendar;
   // The amounts, dates and series come from this specific December report.
   if (article.id === "1489994") return fishermen;
   if (article.id === "1485833") return housingInspections;

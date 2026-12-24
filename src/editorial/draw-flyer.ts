@@ -5,6 +5,7 @@ export const flyerWidth = 1080;
 export const flyerHeight = 1920;
 export const flyerSafeZone = { left: 104, right: 848, top: 276, bottom: 1390 };
 export const flyerTypography = { body: 54, metadata: 42, mobileWidth: 360 };
+export const minimumCoverImageHeight = 168;
 const contentBottom = 1207;
 const { left, right, top } = flyerSafeZone;
 const width = right - left;
@@ -180,24 +181,27 @@ function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unk
   const text = slide.facts.map((fact, index) => index === 0 && slide.facts.length > 1
     ? `${fact.label}. ${fact.text}` : fact.text).join(" ");
   const isImageFirst = slide.coverMode === "image-first" || (dark && slide.coverMode !== "title-first");
-  // Reserve room for the full headline before choosing the size of its supporting text.
+  const start = 375;
+  const titleGap = 18;
+  const imageGap = 18;
+  const captionSpace = official ? 0 : 46;
+  const available = contentBottom - start - titleGap - imageGap - captionSpace;
   const minimumTitle = textLayout(ctx, slide.title, width, 60, 745, serif, 60, 465, 7);
   if (!minimumTitle) throw new Error("La portada requiere un titular más breve.");
   const note = text ? textLayout(ctx, text, width, 58, 560, sans, flyerTypography.body,
-    contentBottom - 398 - minimumTitle.height, 10) : null;
+    available - minimumTitle.height - minimumCoverImageHeight, 12, width, 1.07) : null;
   const title = textLayout(ctx, slide.title, width, 74, 745, serif, 60,
-    Math.min(465, contentBottom - 398 - (note?.height ?? 0)), 7) ?? minimumTitle;
-  const descriptionSpace = official ? 0 : 55;
-  const photoHeight = Math.min(375, contentBottom - 375 - title.height - (note?.height ?? 0) - descriptionSpace - 90);
-  const showPhoto = photoHeight >= 140 && (!text || note);
-  let y = 375;
+    Math.min(465, available - (note?.height ?? 0) - minimumCoverImageHeight), 7) ?? minimumTitle;
+  const photoHeight = Math.min(418, available - title.height - (note?.height ?? 0));
+  const showPhoto = photoHeight >= minimumCoverImageHeight && (!text || note);
+  let y = start;
   const placeImage = () => {
     shot(ctx, image, left, y, width, photoHeight);
     y += photoHeight;
     if (!official) {
       y = paragraph(ctx, "Imagen ilustrativa", left, y + 4, width, 42, 1, 650, ink, sans, flyerTypography.metadata);
     }
-    y += 24;
+    y += imageGap;
   };
   if (!showPhoto) {
     const compact = textLayout(ctx, slide.title, width, 64, 745, serif, 60,
@@ -208,31 +212,34 @@ function cover(ctx: Canvas, flyer: Flyer, slide: Extract<NewsSlide, { facts: unk
     pictogram(ctx, topicIcon ?? (slide.facts[0] ? factIcon(slide.facts[0]) : "news"),
       left + 10, y + 10, 36, flyer.theme.dark);
     paintLines(ctx, compact, left, y, 745, ink, serif, 76);
-    y += compact.height + 18;
+    y += compact.height + titleGap;
   } else {
     if (isImageFirst) placeImage();
-    y = paragraph(ctx, slide.title, left, y, width, title.size, 7, 745, ink, serif, 60) + 20;
+    y = paragraph(ctx, slide.title, left, y, width, title.size, 7, 745, ink, serif, 60) + titleGap;
     if (!isImageFirst) placeImage();
   }
   if (text) {
-    const summary = textLayout(ctx, text, width, note?.size ?? 54, 560, sans, 54,
-      contentBottom - y, 13, width, showPhoto ? 1.12 : 1.05);
+    const summary = showPhoto ? note : textLayout(ctx, text, width, 54, 560, sans, 54,
+      contentBottom - y, 13, width, 1.05);
     if (!summary) throw new Error("El resumen no cabe completo en la portada.");
     paintLines(ctx, summary, left, y, 560, ink, sans);
   }
+  return showPhoto ? photoHeight : 0;
 }
 
-function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "context" | "steps" | "eligibility" | "details") {
+function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "context" | "steps" | "eligibility" | "details",
+  illustration?: HTMLImageElement) {
   const numbered = kind === "steps";
   const ink = numbered ? nearWhite : theme.dark;
   const rail = left + 27;
-  const plan = [
+  const formats = [
     { inset: 78, size: 58, gap: 33, separate: true },
     { inset: 68, size: 54, gap: 25, separate: true },
     { inset: 68, size: 54, gap: 21, separate: false },
     { inset: 68, size: 54, gap: 17, separate: false, wrap: true },
     { inset: 68, size: 54, gap: 12, separate: false, wrap: true, compact: true },
-  ].map((format) => {
+  ];
+  const layouts = formats.map((format) => {
     const measure = format.wrap ? width : width - format.inset;
     const rows = facts.map((fact) => {
       const label = visibleFactLabel(fact.label);
@@ -250,7 +257,11 @@ function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "con
     const fitted = rows.flatMap((row) => row ? [row] : []);
     const height = fitted.reduce((sum, row) => sum + row.height, 0) + format.gap * Math.max(0, rows.length - 1);
     return { ...format, rows: fitted, height, measure };
-  }).find((format) => format && y + format.height <= (format.compact ? 1230 : contentBottom));
+  });
+  const minimumIllustrationBand = 194;
+  const illustrated = illustration && layouts.find((format) => format && !format.compact &&
+    y + format.height + format.gap + minimumIllustrationBand <= contentBottom);
+  const plan = illustrated || layouts.find((format) => format && y + format.height <= (format.compact ? 1230 : contentBottom));
   if (!plan || !facts.length) throw new Error("Los datos necesitan una variante más breve; deben verse todos completos.");
 
   const x = left + plan.inset;
@@ -272,6 +283,11 @@ function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "con
       ? paragraph(ctx, row.heading, x, y, plan.measure, row.headingFit.size, 3, 820, ink) + 12 : y;
     paintLines(ctx, row.bodyFit, plan.wrap ? left : x, bodyTop, 560, ink, sans, plan.wrap ? plan.inset : 0);
     y += row.height + plan.gap;
+  }
+  if (illustration && illustrated) {
+    const height = Math.min(290, contentBottom - y - 46);
+    shot(ctx, illustration, left, y, width, height);
+    paragraph(ctx, "Imagen ilustrativa", left, y + height + 4, width, 42, 1, 650, ink, sans, flyerTypography.metadata);
   }
   return Boolean(plan.compact);
 }
@@ -376,6 +392,55 @@ function results(ctx: Canvas, slide: Extract<NewsSlide, { kind: "results" }>, th
   }
 }
 
+function calendarTable(ctx: Canvas, slide: Extract<NewsSlide, { kind: "calendar-table" }>, theme: Theme) {
+  const titleEnd = paragraph(ctx, slide.title, left, 370, width, 60, 1, 735, theme.dark, serif, 60);
+  const header = paragraph(ctx, "Inicial del apellido paterno", left, titleEnd + 7, width, 54, 1, 560, theme.dark) + 8;
+  const monthWidth = 158;
+  const cellWidth = (width - monthWidth) / slide.groups.length;
+  const rowHeight = 55;
+  const cell = (label: string, column: number, y: number, weight: number) => {
+    const x = left + monthWidth + column * cellWidth;
+    font(ctx, 54, weight);
+    const padding = (cellWidth - ctx.measureText(label).width) / 2;
+    paragraph(ctx, label, x + padding, y, cellWidth - padding, 54, 1, weight, theme.dark);
+  };
+  ctx.fillStyle = theme.bright;
+  ctx.fillRect(left, header, width, rowHeight);
+  paragraph(ctx, "Mes", left + 12, header, monthWidth - 12, 54, 1, 750, theme.dark);
+  slide.groups.forEach((group, index) => cell(group, index, header, 750));
+  for (const [index, { month, days }] of slide.rows.entries()) {
+    const y = header + (index + 1) * rowHeight;
+    if (index % 2 === 0) {
+      ctx.fillStyle = "#ffffff84";
+      ctx.fillRect(left, y, width, rowHeight);
+    }
+    paragraph(ctx, month, left + 12, y, monthWidth - 12, 54, 1, 660, theme.dark);
+    days.forEach((day, column) => cell(String(day), column, y, 670));
+  }
+  rule(ctx, left + monthWidth, header + rowHeight, right, theme.dark);
+}
+
+function visitWindows(ctx: Canvas, slide: Extract<NewsSlide, { kind: "visit-windows" }>, theme: Theme) {
+  const titleEnd = paragraph(ctx, slide.title, left, 370, width, 60, 1, 735, theme.dark, serif, 60);
+  const axis = paragraph(ctx, "Periodo de visitas", left, titleEnd + 7, width, 54, 1, 560, theme.dark) + 6;
+  const plotLeft = left + 356;
+  const scale = (right - plotLeft) / 31;
+  const rowHeight = 54;
+  for (const day of [1, 15, 31]) {
+    const x = day === 31 ? right - 65 : plotLeft + (day - 1) * scale;
+    paragraph(ctx, String(day), x, axis, right - x, 54, 1, 690, theme.dark);
+  }
+  slide.rows.forEach(({ month, start, end }, index) => {
+    const y = axis + 58 + index * rowHeight;
+    paragraph(ctx, month, left, y, 138, 54, 1, 660, theme.dark);
+    paragraph(ctx, `${start}–${end}`, left + 142, y, 200, 54, 1, 810, theme.dark);
+    ctx.fillStyle = theme.bright;
+    ctx.fillRect(plotLeft, y + 29, right - plotLeft, 12);
+    ctx.fillStyle = theme.dark;
+    ctx.fillRect(plotLeft + (start - 1) * scale, y + 26, (end - start + 1) * scale, 18);
+  });
+}
+
 export function drawInfographic(
   ctx: Canvas,
   flyer: Flyer,
@@ -383,6 +448,7 @@ export function drawInfographic(
   slide: NewsSlide,
   photo?: HTMLImageElement,
   institutionLogo?: HTMLImageElement,
+  stepArtwork?: HTMLImageElement,
 ) {
   const theme = flyer.theme;
   const dark = slide.kind === "schedule" || slide.kind === "steps" || (slide.kind === "cover" && flyer.type === "Guía");
@@ -390,19 +456,27 @@ export function drawInfographic(
   ctx.fillRect(0, 0, flyerWidth, flyerHeight);
   masthead(ctx, flyer.slides.indexOf(slide), theme, dark, institutionLogo);
   let compactFooter = false;
+  let coverImageHeight = 0;
   if (slide.kind === "cover") {
-    cover(ctx, flyer, slide, photo ?? image, Boolean(photo) && !flyer.photoIllustrative);
+    coverImageHeight = cover(ctx, flyer, slide, photo ?? image, Boolean(photo) && !flyer.photoIllustrative);
   } else if (slide.kind === "schedule" || slide.kind === "comparison") {
     milestones(ctx, slide, theme);
+  } else if (slide.kind === "calendar-table") {
+    calendarTable(ctx, slide, theme);
+    compactFooter = true;
+  } else if (slide.kind === "visit-windows") {
+    visitWindows(ctx, slide, theme);
+    compactFooter = true;
   } else {
     const y = headline(ctx, slide.title, theme, dark, "facts" in slide) + ("facts" in slide ? 20 : 38);
     switch (slide.kind) {
       case "highlight": highlight(ctx, slide, theme, y); break;
       case "results": results(ctx, slide, theme, y); break;
       case "context": case "steps": case "eligibility": case "details":
-        compactFooter = factList(ctx, slide.facts, theme, y, slide.kind);
+        compactFooter = factList(ctx, slide.facts, theme, y, slide.kind, slide.kind === "steps" ? stepArtwork : undefined);
         break;
     }
   }
   footer(ctx, flyer, dark, compactFooter);
+  return { coverImageHeight };
 }

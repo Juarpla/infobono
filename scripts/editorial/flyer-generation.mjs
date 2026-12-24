@@ -79,7 +79,7 @@ export async function prepareFlyer(brief, directory) {
         return available.length ? available : group;
       });
       const namedOptions = options.map((group) => group.map(({ id, slide }) => {
-        const visible = presentSlide(slide);
+        const visible = presentSlide(slide, brief.flyer.sharePath);
         return { id, kind: visible.kind, title: visible.title, text: slideText(visible),
           ...("coverMode" in visible && { coverMode: visible.coverMode }) };
       }));
@@ -102,7 +102,7 @@ export async function prepareFlyer(brief, directory) {
       }
       const flyer = applyFlyerSelection(brief, selection);
       const audit = await agnes(review, { title, type, source, date, institution: institution?.label,
-        slides: flyer.slides.map(presentSlide) }, 6500,
+        slides: flyer.slides.map((slide) => presentSlide(slide, flyer.sharePath)) }, 6500,
         attempt === 2 ? "agnes-3.0-flash" : "agnes-2.5-flash");
       if (audit?.approved !== true) {
         position = Number.isInteger(audit?.position) ? audit.position - 1 : undefined;

@@ -15,20 +15,21 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
   if (flyer.slides.length !== 4 || new Set(flyer.slides.map(({ kind }) => kind)).size !== 4)
     throw new Error("Cada publicación necesita cuatro formatos de infografía distintos.");
 
-  const [source, artwork, font, display, photo, logo] = await Promise.all([
+  const [source, artwork, font, display, photo, logo, stepsImage] = await Promise.all([
     readFile(new URL("src/editorial/draw-flyer.ts", root), "utf8"),
     readFile(new URL("public" + flyer.image, root)),
     readFile(new URL(fontPath, root)),
     readFile(new URL(displayFontPath, root)),
     preparedPhoto === undefined ? getFlyerPhoto(flyer.photo) : preparedPhoto,
     flyer.institution?.logo && readFile(new URL("public" + flyer.institution.logo, root)),
+    flyer.stepArtwork && readFile(new URL("public" + flyer.stepArtwork, root)),
   ]);
 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const { width, height, images } = await page.evaluate(async ({ flyer, renderer, artwork, font, display, officialPhoto, logo }) => {
-      const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone, flyerTypography, visibleFactLabel } = await import(renderer);
+    const { width, height, images } = await page.evaluate(async ({ flyer, renderer, artwork, font, display, officialPhoto, logo, stepsImage }) => {
+      const { drawInfographic, flyerWidth, flyerHeight, flyerSafeZone, flyerTypography, visibleFactLabel, minimumCoverImageHeight } = await import(renderer);
       const faces = [
         new FontFace("DM Sans Variable", `url(${font})`, { weight: "100 1000" }),
         new FontFace("Fraunces Variable", `url(${display})`, { weight: "100 900" }),
@@ -42,9 +43,10 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
         await asset.decode();
         return asset;
       };
-      const [photo, institutionLogo] = await Promise.all([
+      const [photo, institutionLogo, stepArtwork] = await Promise.all([
         loadImage(officialPhoto).catch(() => undefined),
         loadImage(logo),
+        loadImage(stepsImage),
         image.decode(),
         ...faces.map((face) => face.load()),
       ]);
@@ -63,17 +65,19 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
       let textBoxes = [];
       let painted = [];
       let graphic = false;
+      let picture = false;
       context.stroke = (...args) => {
         if (context.getTransform().f >= 369) graphic = true;
         stroke(...args);
       };
       context.drawImage = (asset, ...args) => {
-        if (asset !== institutionLogo) graphic = true;
+        if (asset !== institutionLogo) graphic = picture = true;
         drawImage(asset, ...args);
       };
       context.fillRect = (x, y, width, height) => {
-        if (y >= 369 && width >= 20 && width <= flyerSafeZone.right - flyerSafeZone.left &&
-          height >= 10 && height <= 26) graphic = true;
+        const safeWidth = flyerSafeZone.right - flyerSafeZone.left;
+        if (y >= 369 && ((width >= 20 && width <= safeWidth && height >= 10 && height <= 26) ||
+          (width === safeWidth && height === 55))) graphic = true;
         fillRect(x, y, width, height);
       };
       context.arc = (x, y, radius, ...args) => {
@@ -112,8 +116,13 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
         textBoxes = [];
         painted = [];
         graphic = false;
+        picture = false;
         try {
-          drawInfographic(context, flyer, image, slide, photo, institutionLogo);
+          const { coverImageHeight } = drawInfographic(context, flyer, image, slide, photo, institutionLogo, stepArtwork);
+          if (slide.kind === "cover" && (!picture || coverImageHeight < minimumCoverImageHeight))
+            throw new Error("La portada necesita una foto o ilustración visible. Elige una variante con menos texto.");
+          if (slide.kind === "steps" && stepArtwork && !picture)
+            throw new Error("La ilustración de los pasos no cabe completa.");
           const expected = [slide.title];
           if ("facts" in slide) {
             for (const fact of slide.facts) {
@@ -127,6 +136,11 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
               expected.push(label, value, text);
             if (slide.kind === "schedule") expected.push(slide.caption, slide.deadline?.value ?? "");
           }
+          if (slide.kind === "calendar-table") {
+            expected.push(slide.groups.join(" "), ...slide.rows.map(({ month, days }) => [month, ...days].join(" ")));
+          }
+          if (slide.kind === "visit-windows")
+            expected.push(...slide.rows.map(({ month, start, end }) => `${month} ${start}–${end}`));
           const visible = normalize(painted.join(" "));
           const missing = expected.find((value) => !visible.includes(normalize(value)));
           if (missing) throw new Error(`Falta texto o una condición en el PNG: ${missing}`);
@@ -145,6 +159,7 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
       display: dataUrl(display, "font/woff2"),
       officialPhoto: photo && dataUrl(await photo.arrayBuffer(), photo.type),
       logo: logo && dataUrl(logo, "image/png"),
+      stepsImage: stepsImage && dataUrl(stepsImage, "image/webp"),
     });
 
     if (width !== 1080 || height !== 1920 || new Set(images).size !== 4)
