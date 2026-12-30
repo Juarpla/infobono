@@ -25,6 +25,7 @@ import { agnes } from "./agnes.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
 import { groupNews, sameNews } from "./news-queue.mjs";
+import { newsReportPrompt, reportNews, verifiedNewsReport } from "./news-report.mjs";
 import { reviewedNews } from "./reviewed-news.mjs";
 
 const kind = process.argv[2];
@@ -51,7 +52,7 @@ ni trámites. Distingue anuncio, evaluación, convocatoria abierta y pago confir
 ${institutionWritingRule}
 Los ejemplos hipotéticos deben estar explícitamente marcados y explicar solo lo sustentado.
 No sugieras que el lector puede cobrar solo por pertenecer a un distrito. Devuelve
-{"skip":true} cuando la evidencia no permite aclarar el hecho central para el lector.
+{"skip":true,"reason":"motivo concreto en una frase"} cuando la evidencia no permite aclarar el hecho central para el lector.
 Si un detalle secundario es incierto, omítelo. No copies pasajes del original.
 Usa cifras solo si son necesarias y aparecen expresamente en la fuente. Conserva su
 notación original. Evita numerar apartados, crear ejemplos con números nuevos o añadir
@@ -118,7 +119,7 @@ async function writeAndVerify(sources, target, current, correction, reviewedDraf
     editorialRules +
     "\nEstructura: " +
     format +
-    '\nRepite en sections el patrón {"heading":"título descriptivo","paragraphs":["primer párrafo","segundo párrafo"]} para cada sección. Nunca pongas cadenas directamente en sections.' +
+    '\nRepite en sections el patrón {"heading":"título descriptivo","paragraphs":["primer párrafo","segundo párrafo","tercer párrafo"]} para cada sección. Nunca pongas cadenas directamente en sections.' +
     (news
       ? "\nUn calendario recién publicado, una convocatoria o un pago en curso merecen cobertura cuando la fuente permite explicar a quién va dirigido, dónde comprobar el acceso o qué plazo tener en cuenta. El calendario o el padrón confirmado son información práctica por sí mismos aunque no haya una cifra total. Distingue un anuncio ya realizado de un desembolso pendiente. En las noticias de varios desembolsos explica el importe y la condición que inicia el plazo de cada uno."
       : current
@@ -131,7 +132,11 @@ async function writeAndVerify(sources, target, current, correction, reviewedDraf
       priority: "Para los plazos prevalece el artículo 7 del decreto. El primer desembolso se hace una vez aprobado el padrón. El comunicado menciona diez días hábiles, pero la norma no fija ese plazo. Omítelo.",
     }) };
   const raw = reviewedDraft ?? await agnes(prompt, evidence, 14000, model);
-  if (raw?.skip === true) return { reason: "la fuente no justifica publicar" };
+  const skipped = (response) => ({
+    reason: "La fuente no justifica publicar.",
+    findings: typeof response.reason === "string" ? [response.reason] : [],
+  });
+  if (raw?.skip === true) return skipped(raw);
   let parsed = parseDraft(raw);
   const feedback = draftFeedback(parsed, sources, correction);
   if (feedback) {
@@ -157,8 +162,7 @@ de 70 a 90 palabras cada uno. Si no hay un ángulo útil, devuelve {"skip":true}
       14000,
       model,
     );
-    if (revised?.skip === true)
-      return { reason: "la fuente no justifica publicar" };
+    if (revised?.skip === true) return skipped(revised);
     parsed = parseDraft(
       canExpand && parsed.success
         ? { ...parsed.data, sections: [...parsed.data.sections, revised] }
@@ -167,7 +171,11 @@ de 70 a 90 palabras cada uno. Si no hay un ángulo útil, devuelve {"skip":true}
   }
   if (!parsed.success) {
     const fields = [...new Set(parsed.error.issues.map(({ path }) => path[0] ?? "raíz"))];
-    return { reason: `formato editorial inválido en ${fields.join(", ")}` };
+    return {
+      reason: `Formato editorial inválido en ${fields.join(", ")}.`,
+      findings: parsed.error.issues.slice(0, 5).map(({ path, message }) =>
+        `${path.join(".") || "raíz"}: ${message}`),
+    };
   }
   const draft = parsed.data;
   if (!meetsEditorialLength(draft))
@@ -175,7 +183,7 @@ de 70 a 90 palabras cada uno. Si no hay un ángulo útil, devuelve {"skip":true}
       reason: `extensión insuficiente o excesiva (${wordCount(draft)} palabras)`,
     };
   if (unsupportedNumbers(draft, sources).length)
-    return { reason: "cifras ausentes de las fuentes" };
+    return { reason: "Cifras ausentes de las fuentes.", findings: [draftFeedback(parsed, sources, correction)] };
   if (correction && draftFeedback(parsed, sources, correction))
     return { reason: "el borrador contradice el cronograma que establece el decreto" };
 
@@ -198,9 +206,13 @@ Devuelve solo el JSON.`;
   };
   const audit = await review(draft);
   if (audit?.approved === true) return { draft };
-  const findings = Array.isArray(audit?.findings)
-    ? audit.findings.filter((item) => typeof item === "string").slice(0, 5)
+  const auditFindings = (result) => Array.isArray(result?.findings)
+    ? result.findings.filter((item) => typeof item === "string").slice(0, 5)
     : [];
+  const findings = auditFindings(audit);
+  const reason = audit?.approved === false
+    ? "La revisión de fuentes no aprobó el borrador."
+    : "El verificador no devolvió una aprobación válida.";
   if (findings.length) {
     const corrected = parseDraft(
       await agnes(
@@ -210,15 +222,15 @@ Devuelve solo el JSON.`;
         model,
       ),
     );
-    if (
-      corrected.success &&
-      !draftFeedback(corrected, sources, correction) &&
-      (await review(corrected.data))?.approved === true
-    ) {
-      return { draft: corrected.data };
+    const correctionFeedback = draftFeedback(corrected, sources, correction);
+    if (!corrected.success || correctionFeedback) {
+      return { reason, findings: [...findings.slice(0, 3), "La corrección no pasó la validación: " + correctionFeedback] };
     }
+    const secondAudit = await review(corrected.data);
+    if (secondAudit?.approved === true) return { draft: corrected.data };
+    return { reason, findings: [...new Set([...auditFindings(secondAudit), ...findings])].slice(0, 5) };
   }
-  return { reason: "la revisión de fuentes no aprobó el borrador" };
+  return { reason, findings };
 }
 
 const maxNewsTopics = 12;
@@ -236,10 +248,16 @@ async function draftNews([entry, ...related], inventory) {
       : [],
   );
   const [main, ...corroboration] = verified;
-  if (!main) return { url: entry.url, reason: "página insuficiente, inaccesible o fuera de la ventana" };
+  if (!main) return {
+    primary: sources.find((outcome) => outcome.status === "fulfilled")?.value.article ?? entry,
+    reason: "No se pudo verificar una fuente dentro de la ventana editorial.",
+    findings: sources.map((outcome) => outcome.status === "fulfilled"
+      ? `La fecha de la fuente (${outcome.value.article.date}) queda fuera de la ventana editorial de 15 días.`
+      : outcome.reason?.message ?? "La fuente no se pudo leer."),
+  };
   const { candidate, article: primary } = main;
   if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item)))
-    return { url: primary.url, reason: "ya cubierta" };
+    return { primary, reason: "La noticia ya está cubierta en Infobono." };
 
   const additional = await Promise.allSettled((candidate.background ?? [])
     .slice(0, 2 - corroboration.length).map(readNews));
@@ -247,10 +265,16 @@ async function draftNews([entry, ...related], inventory) {
     ...additional.flatMap((outcome) => outcome.status === "fulfilled" ? [outcome.value] : [])];
   const correction = isFenReliefNotice(candidate.id) ? fenRelief : undefined;
   if (correction) evidence.unshift(await readFenReliefDecree());
-  const { draft, reason } = await writeAndVerify(
-    evidence, "Noticia de beneficio en Perú", undefined, correction, reviewedNews[candidate.id],
-  );
-  return draft ? { candidate, primary, draft } : { url: primary.url, reason };
+  const [writing, reporting] = await Promise.allSettled([
+    writeAndVerify(evidence, "Noticia de beneficio en Perú", undefined, correction, reviewedNews[candidate.id]),
+    agnes(newsReportPrompt, { title: primary.title, body: primary.body, published: primary.date }, 2400, "agnes-3.0-flash"),
+  ]);
+  const report = reporting.status === "fulfilled" ? verifiedNewsReport(reporting.value, primary) : undefined;
+  const result = writing.status === "fulfilled" ? writing.value : {
+    reason: "Error durante la redacción o la revisión.",
+    findings: [writing.reason?.message ?? "El servicio editorial no respondió."],
+  };
+  return { ...result, candidate, primary, report };
 }
 
 async function runNews(inventory) {
@@ -260,35 +284,50 @@ async function runNews(inventory) {
     discoverNews(today, seenIds),
   ]);
   const discovered = new Map([...extra, ...automatic].map((item) => [item.id, item]));
-  const candidates = [...discovered.values()].filter(
-    (item) => (!item.date || isRecentNews(item.date, today)) &&
-      !inventory.some((previous) => sameNews(item, previous)),
-  );
+  const candidates = [];
+  const excluded = [];
+  for (const item of discovered.values()) {
+    if (item.date && !isRecentNews(item.date, today))
+      excluded.push({ primary: item, decision: "Fecha del artículo fuera de la ventana editorial de 15 días." });
+    else if (inventory.some((previous) => sameNews(item, previous))) {
+      excluded.push({ primary: item, decision: "La noticia ya está cubierta en Infobono." });
+    } else candidates.push(item);
+  }
   summary.push(`Candidatos nuevos por verificar: ${candidates.length}.`);
   const groups = groupNews(candidates);
   const queue = groups.slice(0, maxNewsTopics);
   summary.push(`Temas distintos: ${groups.length}. Límite de revisión: ${maxNewsTopics}. Límite de publicación: ${maxNewsPublications}.`);
   let reviewed = 0;
   let completed = 0;
-  for (let index = 0; index < queue.length && completed < maxNewsPublications; index += newsBatchSize) {
+  let index = 0;
+  for (; index < queue.length && completed < maxNewsPublications; index += newsBatchSize) {
     const batch = queue.slice(index, index + newsBatchSize);
     reviewed += batch.length;
     const results = await Promise.allSettled(batch.map((group) => draftNews(group, inventory)));
-    for (let pos = 0; pos < results.length && completed < maxNewsPublications; pos++) {
+    for (let pos = 0; pos < results.length; pos++) {
       const result = results[pos];
+      const [entry] = batch[pos];
+      const record = (details) => summary.push(reportNews({ related: batch[pos], ...details }, today));
       if (result.status === "rejected") {
-        summary.push(`- [Fuente candidata](${batch[pos][0].url}) · error editorial: ${result.reason.message}.`);
+        record({ primary: entry, decision: "Error al preparar la evidencia.", findings: [result.reason?.message] });
         continue;
       }
       const article = result.value;
       if (!article.draft) {
-        summary.push(`- [Fuente candidata](${article.url}) · ${article.reason}.`);
+        record({ ...article, decision: article.reason });
         continue;
       }
+      if (completed >= maxNewsPublications) {
+        record({ ...article, decision: "Borrador verificado. Quedó pendiente por el límite de 3 publicaciones por ejecución." });
+        continue;
+      }
+      let output;
       try {
         const { candidate, primary, draft } = article;
-        if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item)))
+        if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item))) {
+          record({ ...article, decision: "El tema ya se cubrió en esta ejecución." });
           continue;
+        }
         let media;
         if (infographicOutput) {
           const brief = await buildFlyerBrief("n", await newsShareCode(candidate.id), {
@@ -300,7 +339,7 @@ async function runNews(inventory) {
           });
           media = await prepareFlyer(brief, infographicOutput);
         }
-        const output = publish
+        output = publish
           ? await editorialApi({
               ...draft,
               source: primary.url,
@@ -312,15 +351,30 @@ async function runNews(inventory) {
           : { path: candidate.path, changed: false };
         if (!publish || output.changed) completed++;
         inventory.push({ id: candidate.id, path: candidate.path, date: primary.date, title: primary.title });
-        summary.push(
-          `- ${publish ? (output.changed ? "Publicada" : "Ya registrada") : "Validada en simulación"} · [${draft.headline}](${publish && output.changed ? "https://infobono.com" + output.path : primary.url}) · ${wordCount(draft)} palabras.`,
-        );
         if (output.changed && media) await publishFlyer(media);
-        if (media) summary.push(`4 infografías comprobadas para ${draft.headline}.`);
+        record({
+          ...article,
+          decision: publish ? (output.changed ? "Publicada." : "Ya registrada.") : "Validada en simulación.",
+          findings: [media ? "Cuatro infografías comprobadas." : ""].filter(Boolean),
+          publication: output.changed ? output.path : undefined,
+        });
       } catch (error) {
-        summary.push(`- [Fuente candidata](${article.primary.url}) · error de infografías o publicación: ${error.message}.`);
+        record({
+          ...article,
+          decision: output?.changed ? "Noticia publicada. Falló el registro de sus infografías." : "Error de infografías o publicación.",
+          findings: [error.message],
+          publication: output?.changed ? output.path : undefined,
+        });
       }
     }
+  }
+  for (const [primary, ...related] of queue.slice(index))
+    summary.push(reportNews({ primary, related, decision: "Pendiente de revisión. Se alcanzó el límite de publicaciones." }, today));
+  for (const [primary, ...related] of groups.slice(maxNewsTopics))
+    summary.push(reportNews({ primary, related, decision: "Pendiente de revisión. Se alcanzó el límite de temas por ejecución." }, today));
+  if (excluded.length) {
+    summary.push(`## Fuentes filtradas antes de redactar (${excluded.length})`);
+    for (const entry of excluded) summary.push(reportNews(entry, today));
   }
   summary.push(`Temas revisados: ${reviewed}. ${publish ? "Noticias publicadas" : "Noticias aprobadas en simulación"}: ${completed}.`);
 }
