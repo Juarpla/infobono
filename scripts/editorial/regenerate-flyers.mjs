@@ -41,8 +41,10 @@ try {
     }),
   ))).flat();
   const briefs = targets.size ? catalog.filter(({ flyer }) => targets.has(flyer.sharePath)) : catalog;
-  if (targets.size && briefs.length !== targets.size)
+  if (!pending && targets.size && briefs.length !== targets.size)
     throw new Error("Alguna ruta solicitada no está en el catálogo vigente de esta ejecución.");
+  if (pending && targets.size > briefs.length)
+    summary.push(`${targets.size - briefs.length} series ya resueltas o fuera del periodo vigente.`);
   const counts = Object.fromEntries(kinds.map((kind) => [kind, briefs.filter(({ flyer }) => flyer.sharePath.startsWith(`/${kind}/`)).length]));
   summary.push(`Catálogo seleccionado: ${counts.g ?? 0} guías y ${counts.n ?? 0} noticias de los últimos 15 días.`);
   for (let offset = 0; offset < briefs.length; offset += 5) {

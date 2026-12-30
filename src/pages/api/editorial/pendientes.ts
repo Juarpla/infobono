@@ -5,6 +5,7 @@ import schema from "../../../../migrations/0005_news_pending.sql?raw";
 import { editorialIdentity } from "../../../editorial/editorial-auth";
 import { firstNewsDay, isRecentNews } from "../../../editorial/news-window.mjs";
 import { newsReference } from "../../../editorial/publication.mjs";
+import { firstEligibleReviewDay, reviewState, savePendingSql, syncPendingSql } from "../../../editorial/retry-policy.mjs";
 import { limaDay } from "../../../feed";
 
 const source = z.string().refine(value => newsReference(value)?.url === value);
@@ -28,18 +29,28 @@ function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export const GET: APIRoute = async ({ request }) => {
+export const GET: APIRoute = async ({ request, url }) => {
   if (await editorialIdentity(request) !== "noticias") return json({ error: "No autorizado" }, 401);
   const db = env.DB;
   // Workers Builds deploys the Worker independently of the local D1 migrations.
   await db.prepare(schema).run();
+  const today = limaDay();
+  const history = url.searchParams.get("history") === "true";
   const { results } = await db.prepare(
-    `SELECT payload, attempts FROM news_pending
-     WHERE archived IS NULL AND source_date >= ?
+    `SELECT CASE WHEN archived IS NULL THEN payload ELSE json_remove(payload, '$.draft') END AS payload,
+       attempts, archived FROM news_pending
+     WHERE (archived IS NULL OR archived = 'exhausted') AND source_date >= ?
        AND NOT EXISTS (SELECT 1 FROM news_articles a WHERE a.id = news_pending.id)
      ORDER BY updated, source_date, id`,
-  ).bind(firstNewsDay(limaDay())).all<{ payload: string; attempts: number }>();
-  return json(results.map(row => ({ ...JSON.parse(row.payload), attempts: row.attempts })));
+  ).bind(firstNewsDay(today)).all<{ payload: string; attempts: number; archived: string | null }>();
+  return json(results.flatMap(row => {
+    const item = { ...JSON.parse(row.payload), attempts: row.attempts, archived: row.archived };
+    const state = reviewState(item, today);
+    if (state === "ready") return [{ ...item, reviewState: state }];
+    if (!history) return [];
+    return [{ source: item.source, title: item.title, date: item.date, related: item.related,
+      background: [], attempts: row.attempts, reviewState: state }];
+  }));
 };
 
 export const POST: APIRoute = async ({ request }) => {
@@ -58,11 +69,7 @@ export const POST: APIRoute = async ({ request }) => {
   const today = limaDay();
   if (op.action === "sync") {
     await db.prepare(schema).run();
-    const result = await db.prepare(
-      `UPDATE news_pending SET archived = CASE WHEN source_date < ?1 THEN 'expired' ELSE 'covered' END
-       WHERE archived IS NULL AND (source_date < ?1 OR EXISTS
-         (SELECT 1 FROM news_articles a WHERE a.id = news_pending.id))`,
-    ).bind(firstNewsDay(today)).run();
+    const result = await db.prepare(syncPendingSql).bind(firstNewsDay(today), firstEligibleReviewDay(today)).run();
     return json({ archived: result.meta.changes });
   }
   if (op.action === "close") {
@@ -74,14 +81,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (!isRecentNews(item.date, today)) return json({ error: "Fecha fuera de plazo" }, 422);
   const id = newsReference(item.source)!.id;
   const attempted = item.status === "pending" ? 0 : 1;
-  await db.prepare(
-    `INSERT INTO news_pending (id, source_date, state, payload, attempts, last_run, updated)
-     SELECT ?1, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM news_articles WHERE id = ?1)
-     ON CONFLICT(id) DO UPDATE SET
-       state = excluded.state, payload = excluded.payload, source_date = excluded.source_date,
-       attempts = news_pending.attempts + excluded.attempts, last_run = excluded.last_run,
-       updated = excluded.updated, archived = NULL
-     WHERE news_pending.last_run <> excluded.last_run AND excluded.state <> 'pending'`,
-  ).bind(id, item.date, item.status, JSON.stringify(item), attempted, run, Date.now()).run();
-  return json({ saved: true });
+  const result = await db.prepare(savePendingSql)
+    .bind(id, item.date, item.status, JSON.stringify(item), attempted, run, Date.now(), today, firstEligibleReviewDay(today))
+    .run();
+  return json({ saved: result.meta.changes === 1 });
 };

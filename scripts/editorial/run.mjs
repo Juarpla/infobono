@@ -3,12 +3,14 @@ import { limaDay } from "../../src/feed.ts";
 import { buildFlyerBrief } from "../../src/editorial/flyer-brief.ts";
 import { fenRelief, isFenReliefNotice } from "../../src/editorial/fen-relief.mjs";
 import { isRecentNews } from "../../src/editorial/news-window.mjs";
+import { reviewLabel, reviewState } from "../../src/editorial/retry-policy.mjs";
 import { institutionWritingRule } from "../../src/editorial/institutions.mjs";
 import {
   bodyParagraphs,
   guideDraft,
   guideTopics,
   meetsEditorialLength,
+  newsShareCode,
   wordCount,
 } from "../../src/editorial/publication.mjs";
 import {
@@ -249,9 +251,12 @@ async function publishArticle(candidate, retries, body) {
 }
 
 async function runNews(inventory) {
-  const pending = await loadPending(publish);
-  const seenIds = new Set([...inventory, ...pending].map(({ id }) => id));
-  const [extra, automatic] = recovery ? [[], pending] : await Promise.all([
+  const history = await loadPending(publish);
+  const stateOf = entry => entry.pending.reviewState ?? reviewState(entry.pending, today);
+  const pending = history.filter(entry => ["ready", "waiting"].includes(stateOf(entry)));
+  const ready = pending.filter(entry => stateOf(entry) === "ready");
+  const seenIds = new Set([...inventory, ...history].map(({ id }) => id));
+  const [extra, automatic] = recovery ? [[], ready] : await Promise.all([
     readExtraNews(process.env.EXTRA_NEWS_SOURCES),
     discoverNews(today, seenIds),
   ]);
@@ -266,6 +271,9 @@ async function runNews(inventory) {
       if (existing) {
         excluded.push({ primary: item, status: "duplicate", existing: existing.path, decision: "Tema ya cubierto." });
         if (publish && item.pending) await closePending(item, "covered");
+      } else if (!recovery && history.some(row => ["expired", "exhausted"].includes(stateOf(row)) &&
+          (sameNews(row, item) || row.pending.related.includes(item.url)))) {
+        excluded.push({ primary: item, status: "exhausted", decision: "El tema agotó sus revisiones o el plazo para recuperarlo." });
       } else if (!recovery && pending.some(row => sameNews(row, item) || row.pending.related.includes(item.url))) {
         excluded.push({ primary: item, status: "queued", decision: "Ya reservado para la revisión de las 12:30." });
       } else candidates.push(item);
@@ -284,7 +292,8 @@ async function runNews(inventory) {
       const result = results[pos];
       const [entry] = batch[pos];
       const record = async (details) => {
-        const row = { related: batch[pos], retries: retries[pos], ...details };
+        const row = { related: batch[pos], retries: retries[pos],
+          review: reviewLabel(entry.pending?.attempts ?? 0), ...details };
         topics.push(row);
         if (publish) {
           if (["published", "duplicate"].includes(row.status)) {
@@ -314,6 +323,7 @@ async function runNews(inventory) {
         const output = publish
           ? await publishArticle(candidate, retries[pos], {
               ...draft,
+              recovery,
               source: primary.url,
               date: primary.date,
               sourceTitle: primary.title,
@@ -328,6 +338,7 @@ async function runNews(inventory) {
           decision: publish && !output.changed ? "Ya registrada en Infobono." :
             `Texto verificado · ${wordCount(draft)} palabras.` + (output.changed ? " Infografías por separado." : ""),
           publication: output.changed ? output.path : undefined,
+          sharePath: output.changed ? "/n/" + await newsShareCode(candidate.id) : undefined,
         };
       } catch (error) {
         outcome = {
@@ -345,12 +356,20 @@ async function runNews(inventory) {
     topics.push(row);
     if (publish && !recovery) await savePending(primary, row, today);
   }
-  if (process.env.GITHUB_OUTPUT && publish && topics.some(row => row.status === "published"))
-    await appendFile(process.env.GITHUB_OUTPUT, "published=true\n");
-  const remaining = publish ? await loadPending(true) : pending;
+  const targets = topics.flatMap(row => row.sharePath ? [row.sharePath] : []);
+  if (process.env.GITHUB_OUTPUT && publish && targets.length)
+    await appendFile(process.env.GITHUB_OUTPUT, "targets=" + targets.join(",") + "\n");
+  const after = publish ? await loadPending(true) : history;
+  const remaining = after.filter(entry => ["ready", "waiting"].includes(stateOf(entry)));
+  const archived = after.filter(entry => ["expired", "exhausted"].includes(stateOf(entry)));
+  const waiting = remaining.filter(entry => stateOf(entry) === "waiting").length;
+  for (const row of topics) {
+    const entry = after.find(entry => entry.url === row.related[0]?.url);
+    if (entry && ["expired", "exhausted"].includes(stateOf(entry))) row.review += " · Archivada";
+  }
   summary.push(reportNews({
     today, publish, discovered: discovered.size, excluded, topics, maxNewsTopics, maxCorrections, newsModel,
-    recovery, remaining: remaining.length,
+    recovery, remaining: remaining.length, archived, waiting,
   }));
 }
 

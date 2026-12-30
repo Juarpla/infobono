@@ -1,7 +1,9 @@
 name: Regenerar infografías
 on:
   schedule:
-    - cron: "30 15,19 * * *"
+    - cron: "30 10 * * *"
+      timezone: "America/Lima"
+    - cron: "30 15 * * *"
       timezone: "America/Lima"
   workflow_dispatch:
     inputs:
@@ -48,21 +50,30 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Consultar el turno pendiente en D1
+        id: retry
+        if: github.event_name == 'schedule'
+        env:
+          FLYER_SLOT: ${{ github.event.schedule == '30 10 * * *' && '10:30' || '15:30' }}
+        run: node scripts/editorial/claim-flyers.mjs
       - name: Instalar Impeccable y revisar el diseño
+        if: github.event_name != 'schedule' || steps.retry.outputs.targets != ''
         run: |
           npm exec --no -- impeccable install --providers=codex --scope=project --no-hooks --yes
           test -f .agents/skills/impeccable/SKILL.md
           npm exec --no -- impeccable detect --github src/components/FlyerPage.astro src/editorial/draw-flyer.ts
       - name: Instalar Chromium
+        if: github.event_name != 'schedule' || steps.retry.outputs.targets != ''
         run: npm exec --no -- playwright install --with-deps --only-shell chromium
       - name: Preparar, revisar y exportar las láminas
+        if: github.event_name != 'schedule' || steps.retry.outputs.targets != ''
         env:
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias
           FLYER_SCOPE: ${{ inputs.scope || 'noticias' }}
           FLYER_PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
           FLYER_PENDING: ${{ github.event_name == 'schedule' || inputs.only_pending }}
-          INFOBONO_FLYER_TARGETS: ${{ inputs.targets }}
+          INFOBONO_FLYER_TARGETS: ${{ steps.retry.outputs.targets || inputs.targets }}
           FLYER_PUBLISHED_ONLY: ${{ inputs.published_only }}
         run: |
           args=()

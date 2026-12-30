@@ -11,7 +11,7 @@ const request = body => retryTransient(() => editorialRequest("pendientes", { bo
 
 export async function loadPending(publish) {
   if (publish) await request({ action: "sync" });
-  const rows = await request();
+  const rows = await retryTransient(() => editorialRequest("pendientes", { params: { history: "true" } }));
   if (!Array.isArray(rows)) throw new Error("D1 no devolvió la cola de pendientes.");
   return rows.map(row => ({
     ...newsReference(row.source), date: row.date, title: row.title, pending: row,

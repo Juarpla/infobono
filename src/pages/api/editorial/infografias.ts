@@ -4,6 +4,11 @@ import { applyFlyerSelection } from "../../../editorial/flyer-brief";
 import {
   loadFlyerBriefs, pendingFlyers, publishedCover, storedFlyer, storeFlyer, type CoverDecision,
 } from "../../../editorial/flyer-store";
+import { env } from "cloudflare:workers";
+import retrySchema from "../../../../migrations/0006_news_flyer_retries.sql?raw";
+import planSchema from "../../../../migrations/0003_infographics.sql?raw";
+import { claimFlyersSql } from "../../../editorial/retry-policy.mjs";
+import { firstNewsDay } from "../../../editorial/news-window.mjs";
 import { limaDay } from "../../../feed";
 
 function json(body: unknown, status = 200) {
@@ -41,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!request.headers.get("Content-Type")?.startsWith("application/json"))
     return json({ error: "Se requiere JSON" }, 415);
 
-  let body: { path?: unknown; revision?: unknown; selection?: unknown; cover?: unknown };
+  let body: { action?: unknown; slot?: unknown; run?: unknown; path?: unknown; revision?: unknown; selection?: unknown; cover?: unknown };
   try {
     const raw = await request.text();
     if (raw.length > 182000) return json({ error: "Cuerpo demasiado largo" }, 413);
@@ -49,6 +54,19 @@ export const POST: APIRoute = async ({ request }) => {
     if (!body || typeof body !== "object") return json({ error: "JSON incorrecto" }, 400);
   } catch {
     return json({ error: "JSON incorrecto" }, 400);
+  }
+  if (body.action === "claim") {
+    if (identity !== "infografias") return json({ error: "No autorizado" }, 401);
+    if ((body.slot !== "10:30" && body.slot !== "15:30") ||
+      typeof body.run !== "string" || !/^\d+-\d+$/.test(body.run))
+      return json({ error: "Turno inválido" }, 422);
+    const today = limaDay();
+    await env.DB.prepare(retrySchema).run();
+    await env.DB.prepare(planSchema).run();
+    const { results } = await env.DB.prepare(claimFlyersSql)
+      .bind(body.run, today, body.slot, body.run, firstNewsDay(today), today)
+      .all<{ share_path: string }>();
+    return json(results.map(row => row.share_path));
   }
   const match = typeof body.path === "string" && /^\/([gn])\/([a-z0-9]{1,12})$/.exec(body.path);
   if (!match || typeof body.revision !== "string") return json({ error: "Identificador inválido" }, 422);

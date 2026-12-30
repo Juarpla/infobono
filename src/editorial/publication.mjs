@@ -167,6 +167,7 @@ const date = z
     );
   });
 export const newsSubmission = newsDraft.extend({
+  recovery: z.boolean().optional(),
   source: z.string().refine((value) => newsReference(value)?.url === value),
   agency: z
     .string()

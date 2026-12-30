@@ -2,6 +2,8 @@ import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { editorialIdentity } from "../../../editorial/editorial-auth";
 import { isRecentNews } from "../../../editorial/news-window.mjs";
+import retrySchema from "../../../../migrations/0006_news_flyer_retries.sql?raw";
+import { flyerSlot, queueFlyerSql } from "../../../editorial/retry-policy.mjs";
 import { limaDay } from "../../../feed";
 import {
   guideSubmission,
@@ -64,7 +66,8 @@ export const POST: APIRoute = async ({ request, params }) => {
     return json({ error: "JSON incorrecto" }, 400);
   }
 
-  const today = limaDay();
+  const now = new Date();
+  const today = limaDay(now);
   if (kind === "noticias") {
     const parsed = newsSubmission.safeParse(body);
     if (!parsed.success || !meetsEditorialLength(parsed.data)) {
@@ -75,7 +78,7 @@ export const POST: APIRoute = async ({ request, params }) => {
     if (!isRecentNews(article.date, today)) {
       return json({ error: "Fecha fuera de la ventana editorial" }, 422);
     }
-    const { meta } = await env.DB.prepare(
+    const insert = env.DB.prepare(
       `INSERT INTO news_articles (id, path, share_code, agency, date, source_title, url, image, headline, published, intro, details, sections)
        SELECT ?1, ?2, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
        WHERE NOT EXISTS (SELECT 1 FROM news_aliases WHERE path = ?2)
@@ -95,8 +98,16 @@ export const POST: APIRoute = async ({ request, params }) => {
         article.intro,
         article.details,
         JSON.stringify(article.sections),
-      )
-      .run();
+      );
+    const time = new Intl.DateTimeFormat("es-PE", {
+      timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).format(now);
+    const [day, slot] = flyerSlot(today, time, article.recovery === true);
+    await env.DB.prepare(retrySchema).run();
+    const [{ meta }] = await env.DB.batch([
+      insert,
+      env.DB.prepare(queueFlyerSql).bind(day, slot, source.id, today),
+    ]);
     return json({ changed: meta.changes === 1, path: source.path });
   }
 

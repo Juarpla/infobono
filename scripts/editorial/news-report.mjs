@@ -111,8 +111,9 @@ function topicRow(row, today) {
     : decision;
   const brief = reason.length > 175 ? reason.slice(0, 172).replace(/\s+\S*$/, "") + "…" : reason;
   const sources = [primary, ...related.filter(source => source.url !== primary.url)];
+  const review = row.review ? "<br>" + markdown(row.review) : "";
   const recovered = row.corrections ? `<br>Correcciones · ${row.corrections}` : "";
-  return `| ${title}<br>${sources.map(sourceLink).join("<br>")} | ${deadlines.join("<br>")} | **${result}**${recovered} | ${markdown(brief)} |`;
+  return `| ${title}<br>${sources.map(sourceLink).join("<br>")} | ${deadlines.join("<br>")} | **${result}**${review}${recovered} | ${markdown(brief)} |`;
 }
 
 function topicDetails({ primary, draft, report, related = [], findings = [], decision, retries = [], supplements = [], notes = [] }) {
@@ -146,7 +147,7 @@ const sections = [
   ["Pendientes por límite de la ejecución", ["pending"]],
 ];
 
-export function reportNews({ today, publish, discovered, excluded, topics, maxNewsTopics, maxCorrections, newsModel, recovery, remaining }) {
+export function reportNews({ today, publish, discovered, excluded, topics, maxNewsTopics, maxCorrections, newsModel, recovery, remaining, archived = [], waiting = 0 }) {
   const published = topics.filter(row => row.status === "published").length;
   const simulated = topics.filter(row => row.status === "simulation").length;
   const pending = topics.filter(row => row.status === "pending").length;
@@ -154,6 +155,7 @@ export function reportNews({ today, publish, discovered, excluded, topics, maxNe
   const candidates = discovered - excluded.length;
   const grouped = candidates - topics.length;
   const queued = excluded.filter(row => row.status === "queued").length;
+  const exhausted = excluded.filter(row => row.status === "exhausted").length;
   const covered = excluded.filter(row => row.status === "duplicate").length;
   const recovered = topics.filter(row => row.corrections && ["published", "simulation"].includes(row.status)).length;
   const reasons = new Map();
@@ -173,14 +175,16 @@ export function reportNews({ today, publish, discovered, excluded, topics, maxNe
   if (!publish)
     lines.push(`| Aprobadas en simulación | ${simulated} | Pasaron las comprobaciones de esta prueba. |`);
   lines.push(
-    `| ${recovery ? "Pendientes recuperados de D1" : "Artículos encontrados"} | ${discovered} | ${recovery ? "Temas que seguían dentro del periodo de 15 días." : "Artículos distintos que llegaron al filtro editorial."} |`,
-    `| Excluidos antes de redactar | ${excluded.length} | Ya cubiertos en Infobono · ${covered}. En cola · ${queued}. Fuera del periodo · ${excluded.length - covered - queued}. |`,
+    `| ${recovery ? "Pendientes recuperados de D1" : "Artículos encontrados"} | ${discovered} | ${recovery ? "Temas con revisión disponible hoy." : "Artículos distintos que llegaron al filtro editorial."} |`,
+    `| Excluidos antes de redactar | ${excluded.length} | Ya cubiertos en Infobono · ${covered}. En cola · ${queued}. Archivados · ${exhausted}. Fuera del periodo · ${excluded.length - covered - queued - exhausted}. |`,
     `| Artículos para evaluar | ${candidates} | ${discovered} encontrados menos ${excluded.length} excluidos. |`,
     `| Temas distintos | ${topics.length} | ${candidates} artículos menos ${grouped} que repetían un tema. |`,
     `| Temas revisados | ${reviewed} | Pendientes de revisión · ${pending}. |`,
     `| ${publish ? "Revisados sin publicar" : "Sin aprobación final"} | ${reviewed - published - simulated} | ${breakdown || "—"} |`,
     `| Aprobadas tras corrección | ${recovered} | Con ajustes en esta ejecución. |`,
     `| Pendientes en D1 | ${remaining} | ${publish ? "Se revisan a las 12:30 de Lima mientras estén vigentes." : "La simulación conserva la cola."} |`,
+    `| En espera hasta mañana | ${waiting} | Incluidos en los pendientes. Ya tuvieron su recuperación de hoy. |`,
+    `| Fuera de la cola por límite de recuperación | ${archived.length} | Dentro de la ventana de 15 días. Sin más revisiones automáticas. |`,
     `| Límite de revisión | ${maxNewsTopics} | ${publish ? "Se publican todos los temas aprobados." : "Se comprueban todos los temas seleccionados."} |`,
     `| Redacción y revisión | — | ${newsModel} · Hasta ${maxCorrections} correcciones por tema. |`,
   );
@@ -200,6 +204,12 @@ export function reportNews({ today, publish, discovered, excluded, topics, maxNe
         const link = existing ? ` [Ver en Infobono](<https://infobono.com${existing}>)` : "";
         return `| ${markdown(primary.title) || "Titular por confirmar"} | ${sourceLink(primary)} | ${markdown(decision)}${link} |`;
       }));
+  }
+  if (archived.length) {
+    lines.push("", "<details><summary>Temas que agotaron el plazo o los intentos</summary>", "",
+      ...archived.map(({ title, url, pending }) =>
+        `- [${markdown(title)}](<${url}>) · ${pending.attempts} revisiones registradas`),
+      "", "</details>");
   }
   const details = topics.map(topicDetails).filter(Boolean);
   if (details.length) lines.push("", "### Detalle de las comprobaciones", "", details.join("\n\n"));

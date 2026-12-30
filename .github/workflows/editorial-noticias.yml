@@ -34,7 +34,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      published: ${{ steps.news.outputs.published }}
+      targets: ${{ steps.news.outputs.targets }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -62,7 +62,7 @@ jobs:
 
   infografias:
     needs: editorial
-    if: needs.editorial.outputs.published == 'true'
+    if: ${{ !cancelled() && needs.editorial.outputs.targets != '' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -72,4 +72,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run editorial-infografias.yml --ref main -f scope=noticias -f publish=true -f only_pending=true
+          TARGETS: ${{ needs.editorial.outputs.targets }}
+        run: gh workflow run editorial-infografias.yml --ref main -f scope=noticias -f publish=true -f only_pending=true -f targets="$TARGETS"
