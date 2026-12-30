@@ -74,6 +74,14 @@ export async function prepareFlyer(brief, directory) {
     try {
       const options = brief.groups.map((group, index) => {
         const available = group.filter(({ id }) => !rejected.has(id));
+        // Ambas composiciones usan el mismo resumen. Si no cabe, cambiar
+        // solamente el orden entre foto y texto vuelve a producir el error.
+        if (type === "Noticia" && index === requireNewCover) {
+          const compact = available.filter(({ slide }) => slide.kind === "cover" && !slide.facts.length);
+          const long = group.some(({ slide }) => slide.kind === "cover" &&
+            slide.title.length + (slide.facts[0]?.text.length ?? 0) > 155);
+          if (compact.length && (long || group.some(({ id }) => rejected.has(id)))) return compact;
+        }
         if (attempt > 1 && index === requireNewCover && available.length > 1 &&
           !tried.some((ids) => ids.some((id, i) => id !== brief.groups[i][0].id))) return available.slice(1);
         return available.length ? available : group;

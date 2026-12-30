@@ -230,7 +230,7 @@ async function draftNews([entry, ...related], inventory, retries) {
   if (correction) evidence.unshift(await retryTransient(readFenReliefDecree, reason => retries.push("Decreto · " + reason)));
   const checkpoint = {};
   const [writing, reporting] = await Promise.allSettled([
-    writeNews({ sources: evidence, today, correction, reviewedDraft: reviewedNews[candidate.id], maxCorrections, retries, pending: entry.pending, checkpoint }),
+    writeNews({ sources: evidence, primary, today, correction, reviewedDraft: reviewedNews[candidate.id], maxCorrections, retries, pending: entry.pending, checkpoint }),
     retryTransient(() => agnes(newsReportPrompt, { title: primary.title, body: primary.body, published: primary.date }, 2400, newsModel), reason => retries.push("Plazos · " + reason), 2),
   ]);
   const report = reporting.status === "fulfilled" ? verifiedNewsReport(reporting.value, primary) : undefined;

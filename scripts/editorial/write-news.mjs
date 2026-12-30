@@ -12,8 +12,8 @@ const skill = readFileSync(new URL("../../.agents/skills/infobono-noticias/SKILL
 const instructions = skill + "\n" + institutionWritingRule;
 const write = instructions + `
 Entrega el objeto completo {"headline":"titular","intro":"resumen","details":"hechos","sections":[{"heading":"encabezado","paragraphs":["párrafo","párrafo","párrafo"]}]}.
-Usa texto plano sin enlaces. Titular hasta 130 caracteres, intro hasta 500, details hasta 750.
-Escribe 7 secciones distintas, cada una con encabezado de 12 a 130 caracteres y 3 párrafos de 55 a 60 palabras.
+Usa texto plano sin enlaces. Intro hasta 500, details hasta 750.
+Para la portada usa un titular directo de hasta 85 caracteres y una primera oración breve. Escribe 7 secciones distintas, cada una con encabezado de 12 a 130 caracteres y 3 párrafos de 55 a 60 palabras.
 El objetivo es de 1150 a 1400 palabras en total. Usa solo cifras presentes en las fuentes.`;
 const repair = instructions + `
 El borrador contiene campos identificados por clave. Devuelve solo un objeto JSON plano con las claves exactas que cambias y su texto completo corregido.
@@ -75,7 +75,7 @@ async function fixDraft(draft, feedback, retries) {
   };
 }
 
-function validate(raw, sources, correction) {
+function validate(raw, sources, correction, primary) {
   const parsed = newsDraft.safeParse(correction && raw
     ? { ...raw, headline: correction.headline, details: correction.details }
     : raw);
@@ -95,6 +95,11 @@ function validate(raw, sources, correction) {
   }
   const draft = parsed.data;
   const findings = numberCorrections(fieldsOf(draft), sources);
+  if (primary) {
+    for (const issue of numberCorrections({ headline: draft.headline }, [primary])) {
+      if (!findings.includes(issue)) findings.push(issue + " El titular solo puede usar cifras de la noticia principal.");
+    }
+  }
   const hasUnsupportedNumbers = findings.length > 0;
   if (correction && /\b(?:10|diez)\s+(?:\(10\)\s+)?dias habiles\b/.test(normalize(bodyParagraphs(draft).join(" "))))
     findings.push("El decreto no fija diez días hábiles para el primer desembolso. Elimina ese plazo.");
@@ -108,10 +113,14 @@ function validate(raw, sources, correction) {
     reason: findings[0], findings };
 }
 
-export async function writeNews({ sources, today, correction, reviewedDraft, maxCorrections, retries, pending, checkpoint }) {
+export async function writeNews({ sources, today, correction, reviewedDraft, maxCorrections, retries, pending, primary, checkpoint }) {
   const evidence = { today, sources };
   if (correction) evidence.priority = "Prevalece el artículo 7 del decreto. El primer desembolso depende de aprobar el padrón. Omite el plazo de diez días hábiles.";
   const object = value => value && typeof value === "object" && !Array.isArray(value);
+  if (pending && primary) {
+    evidence.mainStory = { title: primary.title, date: primary.date, url: primary.url };
+    evidence.focus = "El titular y la entrada deben contar el hecho de mainStory, con su grupo, fecha y canal. Los demás comunicados solo aportan contexto atribuido. No cambies de noticia ni mezcles etapas de una convocatoria. Si hay diferentes cortes de un padrón, atribuye cada cifra a su fecha u omite el dato secundario.";
+  }
   let prompt = write;
   const input = { ...evidence };
   if (pending) {
@@ -120,7 +129,11 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
     input.previousDraft = pending.draft;
     input.previousIssues = pending.findings;
   }
-  let raw = reviewedDraft ?? await request(prompt, input, 14000, "Redacción", retries, object);
+  // Una incidencia posterior a la revisión no obliga a volver a escribir la nota.
+  // Se conservan todas las validaciones y una auditoría con las fuentes actualizadas.
+  const resume = ["media", "publication"].includes(pending?.status) && newsDraft.safeParse(pending.draft).success
+    ? pending.draft : undefined;
+  let raw = reviewedDraft ?? resume ?? await request(prompt, input, 14000, "Redacción", retries, object);
   let failure;
   let unchanged;
   for (let round = 0; round <= maxCorrections; round++) {
@@ -129,10 +142,10 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
       return failure ? { ...failure, findings: [...failure.findings, reason] } : { status: "skip", reason };
     }
     if (checkpoint) checkpoint.draft = raw;
-    const result = unchanged ?? validate(raw, sources, correction);
+    const result = unchanged ?? validate(raw, sources, correction, pending && primary);
     unchanged = undefined;
     if (!result.status) {
-      const audit = await request(auditPrompt + "\nResume el primer hallazgo en 160 caracteres. Identifica el campo o sección y qué contradice la evidencia.",
+      const audit = await request(auditPrompt + "\nSi hay mainStory, rechaza cualquier sustitución del hecho central por el de otra fuente. Resume el primer hallazgo en 160 caracteres. Identifica el campo o sección y qué contradice la evidencia.",
         { ...evidence, draft: result.draft }, 9000, "Auditoría", retries,
         value => typeof value?.approved === "boolean" && (value.approved ||
           (Array.isArray(value.findings) && value.findings.some(f => typeof f === "string" && f.trim()))));
