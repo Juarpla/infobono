@@ -332,7 +332,9 @@ function factList(ctx: Canvas, facts: Facts, theme: Theme, y: number, kind: "con
 
 function highlight(ctx: Canvas, slide: Extract<NewsSlide, { kind: "highlight" }>, theme: Theme, y: number) {
   const cadence = /^(.*?)\s+(al mes|por mes|mensuales?)$/iu.exec(slide.value);
-  const note = textLayout(ctx, slide.context, width, 58, 580, sans, flyerTypography.body, 550, 9);
+  const reserved = cadence ? 239 : 176;
+  const note = textLayout(ctx, slide.context, width, 58, 580, sans, flyerTypography.body,
+    Math.min(550, contentBottom - y - reserved), 9);
   if (!note) throw new Error("La cifra necesita una explicación completa y más breve.");
   const value = cadence?.[1] ?? slide.value;
   const budget = Math.min(255, contentBottom - y - note.height - (cadence ? 179 : 116));
@@ -506,7 +508,8 @@ export function drawInfographic(
     visitWindows(ctx, slide, theme);
     compactFooter = true;
   } else {
-    const y = headline(ctx, slide.title, theme, dark, "facts" in slide) + ("facts" in slide ? 20 : 38);
+    const dense = "facts" in slide || (slide.kind === "highlight" && slide.context.length > 115);
+    const y = headline(ctx, slide.title, theme, dark, dense) + (dense ? 20 : 38);
     switch (slide.kind) {
       case "highlight": highlight(ctx, slide, theme, y); break;
       case "results": results(ctx, slide, theme, y); break;

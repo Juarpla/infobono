@@ -19,7 +19,7 @@ Cuerpo obligatorio de 1000 a 1600 palabras, sin contar títulos. Apunta a 1100�
 const repair = instructions + `
 El borrador contiene campos identificados por clave. Devuelve solo un objeto JSON plano con las claves exactas que cambias y su texto completo corregido.
 Ejemplo de formato {"intro":"Resumen corregido","s2p1":"Párrafo completo corregido"}.
-Respeta las claves del borrador. Omite los campos que ya están bien. Para eliminar un párrafo problemático devuelve su clave con texto vacío.
+Respeta las claves del borrador. Omite los campos que ya están bien. Para eliminar un párrafo problemático devuelve su clave con texto vacío. Si una sección entera se repite, vacía sus párrafos y conserva al menos cinco secciones.
 Corrige cada aparición del error. Conserva los datos verificados y la extensión. No agregues información nueva al reparar un error factual.`;
 
 const expand = instructions + `
@@ -72,7 +72,7 @@ async function fixDraft(draft, feedback, retries) {
     sections: draft.sections.map((section, i) => ({
       heading: field(`s${i}`),
       paragraphs: section.paragraphs.map((_, j) => field(`s${i}p${j}`)).filter(Boolean),
-    })),
+    })).filter(section => section.paragraphs.length),
   };
 }
 
@@ -138,7 +138,6 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
     ? pending.draft : undefined;
   let raw = reviewedDraft ?? resume ?? await request(prompt, input, 14000, "Redacción", retries, object);
   let failure;
-  let unchanged;
   for (let round = 0; round <= maxCorrections; round++) {
     if (raw?.skip === true) {
       const reason = typeof raw.reason === "string" ? raw.reason : "La evidencia es insuficiente para explicar el hecho central.";
@@ -150,8 +149,7 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
       raw = normalized;
     }
     if (checkpoint) checkpoint.draft = raw;
-    const result = unchanged ?? validate(raw, sources, correction, correction ? undefined : primary);
-    unchanged = undefined;
+    const result = validate(raw, sources, correction, correction ? undefined : primary);
     if (!result.status) {
       const audit = await request(auditPrompt + "\nComprueba que cada antecedente se atribuya con fecha y entidad, sin trasladar sus condiciones a la noticia. Si hay mainStory, rechaza cualquier sustitución del hecho central por el de otra fuente. Resume el primer hallazgo en 160 caracteres. Identifica el campo o sección y qué contradice la evidencia.",
         { ...evidence, draft: result.draft }, 9000, "Auditoría", retries,
@@ -181,12 +179,14 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
       }
       return { ...problem, findings: [...problem.findings, fixed.reason] };
     }
-    const check = newsDraft.safeParse(normalizeDraft(fixed));
-    if (!check.success && !(check.error.issues.every(issue => issue.path.join(".") === "sections" && issue.code === "too_small") && fixed.sections.length > draft.sections.length)) {
-      retries.push("Se descartó una corrección que dañaba el formato.");
-      unchanged = result;
+    const adjusted = normalizeDraft(fixed);
+    const check = newsDraft.safeParse(adjusted);
+    if (!check.success && !check.error.issues.every(issue => issue.path.join(".") === "sections" && issue.code === "too_small")) {
+      retries.push("Se descartó el ajuste inválido y se solicitó una versión completa.");
+      raw = await request(write + "\nReorganiza la nota completa. Suprime contenido duplicado y mantén el hecho principal.",
+        { ...feedback, previousDraft: draft }, 14000, "Reestructuración", retries, object);
       continue;
     }
-    raw = check.success ? check.data : fixed;
+    raw = check.success ? check.data : adjusted;
   }
 }

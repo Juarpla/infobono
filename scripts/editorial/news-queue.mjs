@@ -23,10 +23,25 @@ function eventKey(article) {
   return "";
 }
 
+// Compare a rounded count only when the source explicitly says it is approximate.
+function laborAgreements(title) {
+  const text = normalize(title);
+  if (!/\b(?:mtpe|ministerio de trabajo)\b/.test(text) || !/acuerdos?/.test(text)) return;
+  const match = text.match(/(cerca de |aproximadamente )?(\d{1,3}(?:[,. ]\d{3})*|\d+)\s*(mil )?trabajadores/);
+  if (!match) return;
+  return { count: Number(match[2].replace(/\D/g, "")) * (match[3] ? 1000 : 1), rounded: Boolean(match[1] && match[3]) };
+}
+
 export function sameNews(first, second) {
   if (first.id === second.id || (first.path && first.path === second.path)) return true;
   if (!first.date || !second.date || !first.title || !second.title ||
       Math.abs(Date.parse(first.date) - Date.parse(second.date)) > newsWindowMs) return false;
+  if (Math.abs(Date.parse(first.date) - Date.parse(second.date)) <= 2 * 86400000) {
+    const a = laborAgreements(first.title);
+    const b = laborAgreements(second.title);
+    if (a && b && (a.count === b.count || ((a.rounded || b.rounded) &&
+      Math.round(a.count / 1000) === Math.round(b.count / 1000)))) return true;
+  }
   const key = eventKey(first);
   return Boolean(key && key === eventKey(second)) || nearDuplicate(first.title, second.title);
 }

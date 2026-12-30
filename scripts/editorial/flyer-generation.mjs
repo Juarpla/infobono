@@ -77,7 +77,15 @@ export async function prepareFlyer(brief, directory) {
         return { path: flyer.sharePath, revision: brief.revision, selection, cover: cover.cover, attempt };
       }
       const options = brief.groups.map((group, index) => {
-        const available = group.filter(({ id }) => !rejected.has(id));
+        let available = group.filter(({ id }) => !rejected.has(id));
+        if (type === "Noticia" && ["eligibility", "details", "context"].includes(group[0].slide.kind)) {
+          const compact = available.filter(({ slide }) => {
+            const text = slide.facts.map(fact => fact.label + " " + fact.text).join(" ");
+            return text.length <= 215 && !/\S{26,}/.test(text) &&
+              new Set(slide.facts.map(fact => fact.label)).size === slide.facts.length;
+          });
+          if (compact.length) available = compact;
+        }
         // Ambas composiciones usan el mismo resumen. Si no cabe, cambiar
         // solamente el orden entre foto y texto vuelve a producir el error.
         if (type === "Noticia" && index === requireNewCover) {
@@ -97,22 +105,30 @@ export async function prepareFlyer(brief, directory) {
       }));
       const proposal = await agnes(direction, { title, type, source, date, institution: institution?.label,
         options: namedOptions, feedback, tried }, 6500, "agnes-3.0-flash");
-      selection = proposal?.selection;
-      if (Array.isArray(selection)) {
-        selection = selection.map((id) => typeof id === "string" ? id.trim().toLowerCase() : id);
-        if (selection.some((id, index) => !options[index]?.some((option) => option.id === id)))
-          throw new Error("Usa solamente los identificadores que siguen disponibles en cada grupo.");
-        if (!selection.some((id) => typeof id === "string" && !id.endsWith("a")) ||
-          tried.some((plan) => plan.join(",") === selection.join(","))) {
-          const proposals = options.reduce((plans, group) =>
-            plans.flatMap((plan) => group.map(({ id }) => [...plan, id])), [[]]);
-          selection = proposals.find((plan) =>
-            plan.some((id) => !id.endsWith("a")) && !tried.some((prior) => prior.join(",") === plan.join(",")));
-          if (!selection) throw new Error("Se agotaron las combinaciones de variantes compatibles.");
+      const ids = Array.isArray(proposal?.selection) ? proposal.selection : [];
+      // Prefer Agnes' choices, then fill invalid or exhausted positions with
+      // compatible variants. The full selection still needs both audits.
+      const ordered = options.map((group, i) => {
+        const preferred = typeof ids[i] === "string" ? ids[i].trim().toLowerCase() : "";
+        const rank = option => option.id === preferred ? -1 : slideText(option.slide).join(" ").length;
+        return [...group].sort((a, b) => rank(a) - rank(b));
+      });
+      function choose(plan) {
+        if (plan.length === ordered.length) {
+          if (tried.some(previous => previous.join() === plan.join())) return;
+          try { return { flyer: applyFlyerSelection(brief, plan), plan }; }
+          catch { return; }
         }
-        tried.push(selection);
+        for (const { id } of ordered[plan.length]) {
+          const match = choose([...plan, id]);
+          if (match) return match;
+        }
       }
-      const flyer = applyFlyerSelection(brief, selection);
+      const choice = choose([]);
+      if (!choice) throw new Error("Se agotaron las combinaciones de variantes compatibles.");
+      selection = choice.plan;
+      tried.push(selection);
+      const flyer = choice.flyer;
       const audit = await agnes(review, { title, type, source, date, institution: institution?.label,
         slides: flyer.slides.map((slide) => presentSlide(slide, flyer.sharePath)) }, 6500,
         attempt === 2 ? "agnes-3.0-flash" : "agnes-2.5-flash");

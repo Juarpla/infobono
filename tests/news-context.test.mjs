@@ -60,3 +60,11 @@ test("Dos coberturas del mismo balance comparten una sola consulta de Apify", ()
   const second = contextPlan({ title: "Ministerio de Trabajo presenta resultados de gestión y apoyo a trabajadores" });
   assert.equal(first.query, second.query);
 });
+
+test("El balance de acuerdos del MTPE puede aparecer con una cifra aproximada en otro medio", async () => {
+  const { sameNews } = await import("../scripts/editorial/news-queue.mjs");
+  const a = { id: "a", date: "2026-12-28", title: "Ministerio de Trabajo fortalece la concertación laboral y alcanza acuerdos en beneficio de cerca de 69 mil trabajadores" };
+  const b = { id: "b", date: "2026-12-29", title: "El MTPE alcanza acuerdos en beneficio de 68,995 trabajadores" };
+  assert.equal(sameNews(a, b), true);
+  assert.equal(sameNews(a, { ...b, title: "El MTPE alcanza acuerdos para 55,000 trabajadores" }), false);
+});
