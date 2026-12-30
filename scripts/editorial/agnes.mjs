@@ -28,7 +28,12 @@ export async function agnes(system, data, maxTokens, model = "agnes-2.5-flash", 
       signal: AbortSignal.timeout(100000),
     },
   );
-  if (!response.ok) throw new Error(`Agnes HTTP ${response.status}.`);
+  if (!response.ok) {
+    const error = new Error(`Agnes HTTP ${response.status}.`);
+    const retry = response.headers.get("retry-after");
+    if (retry) error.retryAfterMs = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
+    throw error;
+  }
   const result = await response.json();
   const choice = result.choices?.[0];
   if (choice?.finish_reason === "length") {

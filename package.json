@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "editorial:noticias": "node scripts/editorial/run.mjs noticias",
     "start": "astro preview",
     "build": "astro build",
     "deploy": "cf deploy",

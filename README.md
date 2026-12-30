@@ -81,10 +81,12 @@ Al habilitar anuncios, conserva la separación y usa bloques manuales identifica
 
 ## Automatización editorial
 
-- **Noticias diarias** consulta Gob.pe a las 7:19 a. m., hora de Lima. Apify ayuda a detectar publicaciones oficiales y se detiene si la ejecución alcanza su límite de USD 0,05. Se aplica una ventana de diez días y se excluyen notas duplicadas por su enlace o por similitud con títulos recientes.
+- **Noticias diarias** consulta Gob.pe a las 7:19 a. m., hora de Lima. Apify ayuda a detectar publicaciones oficiales y se detiene si la ejecución alcanza su límite de USD 0,05. Se aplica una ventana de 15 días y se excluyen notas duplicadas por su enlace o por similitud con títulos recientes.
 - **Revisión de guías** se ejecuta los lunes y jueves a las 8:37 a. m., hora de Lima. Prioriza guías faltantes y revisa las del catálogo editorial que tengan al menos 30 días desde su última revisión. Los temas y sus fuentes autorizadas están en `src/editorial/publication.mjs`.
 
-Cada ejecución puede publicar hasta una pieza tras verificar el comunicado original, la extensión y las cifras, y pasar una segunda revisión con Agnes. Las publicaciones pasan a D1. Los resultados descartados y el motivo se pueden consultar en el resumen de GitHub Actions. La ejecución manual usa modo de simulación por defecto y permite habilitar la publicación.
+Noticias diarias revisa hasta 12 temas distintos y publica en D1 todos los aprobados. El comando `npm run editorial:noticias -- --max-corrections=3` usa las instrucciones de `.agents/skills/infobono-noticias/SKILL.md` con Agnes 3.0 Flash. Ante fallos técnicos puede recurrir a 2.5 Flash. Cada corrección vuelve a pasar los controles de formato, extensión, cifras y evidencia. GitHub agrupa las decisiones por resultado y detalla los reintentos por tema.
+
+El comando requiere la identidad OIDC del workflow. El horario automático activa `--publish`. Al iniciarlo desde GitHub, la publicación es opcional y la simulación es el modo predeterminado. El workflow de guías trabaja una guía por ejecución.
 
 La publicación de noticias admite los últimos 15 días calendario, incluido el día actual en Lima. Esa misma ventana se aplica al regenerar sus láminas. Las noticias anteriores siguen disponibles en el archivo. El workflow de guías usa 30 días desde la última revisión para volver a trabajar el texto de una guía existente; el catálogo completo de guías se puede regenerar sin ese plazo.
 

@@ -1,0 +1,155 @@
+import { readFileSync } from "node:fs";
+import { newsDraft, bodyParagraphs, meetsEditorialLength, wordCount } from "../../src/editorial/publication.mjs";
+import { institutionWritingRule } from "../../src/editorial/institutions.mjs";
+import { auditPrompt, numberCorrections } from "./check-draft.mjs";
+import { normalize } from "./sources.mjs";
+import { agnes } from "./agnes.mjs";
+import { retryTransient } from "./retry.mjs";
+
+export const newsModel = "agnes-3.0-flash";
+const skill = readFileSync(new URL("../../.agents/skills/infobono-noticias/SKILL.md", import.meta.url), "utf8")
+  .split("---\n").at(-1).trim();
+const instructions = skill + "\n" + institutionWritingRule;
+const write = instructions + `
+Entrega el objeto completo {"headline":"titular","intro":"resumen","details":"hechos","sections":[{"heading":"encabezado","paragraphs":["párrafo","párrafo","párrafo"]}]}.
+Usa texto plano sin enlaces. Titular hasta 130 caracteres, intro hasta 500, details hasta 750.
+Escribe 7 secciones distintas, cada una con encabezado de 12 a 130 caracteres y 3 párrafos de 55 a 60 palabras.
+El objetivo es de 1150 a 1400 palabras en total. Usa solo cifras presentes en las fuentes.`;
+const repair = instructions + `
+El borrador contiene campos identificados por clave. Devuelve solo un objeto JSON plano con las claves exactas que cambias y su texto completo corregido.
+Ejemplo de formato {"intro":"Resumen corregido","s2p1":"Párrafo completo corregido"}.
+Respeta las claves del borrador. Omite los campos que ya están bien. Para eliminar un párrafo problemático devuelve su clave con texto vacío.
+Corrige cada aparición del error. Conserva los datos verificados y la extensión. No agregues información nueva al reparar un error factual.`;
+
+const expand = instructions + `
+Amplía el borrador solo con información útil de las fuentes que aún no se ha explicado.
+Devuelve únicamente las nuevas secciones en {"append":[{"heading":"encabezado","paragraphs":["párrafo completo","otro párrafo completo"]}]}.
+Cada encabezado usa de 12 a 130 caracteres. Cada sección lleva tres párrafos de unas 60 palabras. Respeta la cantidad de secciones solicitada.`;
+
+async function request(prompt, data, tokens, stage, retries, isValid) {
+  return retryTransient(async attempt => {
+    const model = attempt === 1 ? newsModel : "agnes-2.5-flash";
+    const response = await agnes(prompt, data, tokens, model);
+    if (!isValid(response)) {
+      if (attempt === 1) {
+        retries.push(stage + " · Respuesta incompleta. Se usó agnes-2.5-flash.");
+        const fallback = await agnes(prompt, data, tokens, "agnes-2.5-flash");
+        if (isValid(fallback)) return fallback;
+      }
+      throw new Error(stage + " · Agnes no devolvió una respuesta válida.");
+    }
+    return response;
+  }, reason => retries.push(stage + " · " + reason), 2);
+}
+
+function fieldsOf(draft) {
+  const { headline, intro, details } = draft;
+  const fields = { headline, intro, details };
+  draft.sections.forEach(({ heading, paragraphs }, i) => {
+    fields[`s${i}`] = heading;
+    paragraphs.forEach((paragraph, j) => { fields[`s${i}p${j}`] = paragraph; });
+  });
+  return fields;
+}
+
+async function fixDraft(draft, feedback, retries) {
+  const words = wordCount(draft);
+  const fields = fieldsOf(draft);
+  if ((draft.sections.length < 5 || (words < 1000 && feedback.problems.length === 1)) && draft.sections.length < 12) {
+    const count = Math.min(12 - draft.sections.length, Math.max(5 - draft.sections.length, Math.ceil((1150 - words) / 180)));
+    const changes = await request(expand, { ...feedback, fields, count }, 9000, "Ampliación", retries,
+      value => value?.skip === true || (Array.isArray(value?.append) && value.append.length > 0));
+    if (changes.skip === true) return changes;
+    return { ...draft, sections: [...draft.sections, ...changes.append.slice(0, count)] };
+  }
+  const changes = await request(repair, { ...feedback, fields, words }, 9000, "Corrección", retries,
+    value => value?.skip === true || Object.keys(fields).some(key => typeof value?.[key] === "string" && value[key] !== fields[key]));
+  if (changes.skip === true) return changes;
+  const field = key => typeof changes[key] === "string" ? changes[key].trim() : fields[key];
+  return {
+    headline: field("headline"), intro: field("intro"), details: field("details"),
+    sections: draft.sections.map((section, i) => ({
+      heading: field(`s${i}`),
+      paragraphs: section.paragraphs.map((_, j) => field(`s${i}p${j}`)).filter(Boolean),
+    })),
+  };
+}
+
+function validate(raw, sources, correction) {
+  const parsed = newsDraft.safeParse(correction && raw
+    ? { ...raw, headline: correction.headline, details: correction.details }
+    : raw);
+  if (!parsed.success) {
+    if (Array.isArray(raw?.sections) && raw.sections.length > 0 && raw.sections.length < 5 &&
+        parsed.error.issues.every(issue => issue.code === "too_small" && issue.path.join(".") === "sections")) {
+      return { draft: raw, status: "format", reason: "El borrador quedó incompleto.",
+        findings: ["Añade las secciones que faltan para completar la noticia."] };
+    }
+    const fields = { headline: "titular", intro: "introducción", details: "detalles", sections: "secciones" };
+    const problems = parsed.error.issues;
+    const labels = new Set(problems.map(({ path }) => fields[path[0]] ?? "estructura"));
+    return {
+      status: "format", reason: "Revisar el formato de " + [...labels].join(", ") + ".",
+      findings: problems.slice(0, 6).map(issue => (issue.path.join(".") || "JSON") + " · " + issue.message),
+    };
+  }
+  const draft = parsed.data;
+  const findings = numberCorrections(fieldsOf(draft), sources);
+  const hasUnsupportedNumbers = findings.length > 0;
+  if (correction && /\b(?:10|diez)\s+(?:\(10\)\s+)?dias habiles\b/.test(normalize(bodyParagraphs(draft).join(" "))))
+    findings.push("El decreto no fija diez días hábiles para el primer desembolso. Elimina ese plazo.");
+  if (!meetsEditorialLength(draft)) {
+    const words = wordCount(draft);
+    const change = words < 1000 ? "Añade" : "Recorta";
+    findings.push(`El texto tiene ${words} palabras. ${change} unas ${Math.abs(1200 - words)} para llegar a 1200.`);
+  }
+  if (!findings.length) return { draft };
+  return { draft, status: hasUnsupportedNumbers ? "numbers" : meetsEditorialLength(draft) ? "audit" : "length",
+    reason: findings[0], findings };
+}
+
+export async function writeNews({ sources, today, correction, reviewedDraft, maxCorrections, retries }) {
+  const evidence = { today, sources };
+  if (correction) evidence.priority = "Prevalece el artículo 7 del decreto. El primer desembolso depende de aprobar el padrón. Omite el plazo de diez días hábiles.";
+  const object = value => value && typeof value === "object" && !Array.isArray(value);
+  let raw = reviewedDraft ?? await request(write, evidence, 14000, "Redacción", retries, object);
+  let failure;
+  let unchanged;
+  for (let round = 0; round <= maxCorrections; round++) {
+    if (raw?.skip === true) {
+      const reason = typeof raw.reason === "string" ? raw.reason : "La evidencia es insuficiente para explicar el hecho central.";
+      return failure ? { ...failure, findings: [...failure.findings, reason] } : { status: "skip", reason };
+    }
+    const result = unchanged ?? validate(raw, sources, correction);
+    unchanged = undefined;
+    if (!result.status) {
+      const audit = await request(auditPrompt + "\nResume el primer hallazgo en 160 caracteres. Identifica el campo o sección y qué contradice la evidencia.",
+        { ...evidence, draft: result.draft }, 9000, "Auditoría", retries,
+        value => typeof value?.approved === "boolean" && (value.approved ||
+          (Array.isArray(value.findings) && value.findings.some(f => typeof f === "string" && f.trim()))));
+      if (audit.approved) return { draft: result.draft, corrections: round };
+      result.status = "audit";
+      result.reason = "El borrador contiene afirmaciones sin respaldo.";
+      result.findings = audit.findings.filter(f => typeof f === "string" && f.trim()).slice(0, 5);
+    }
+    const { draft, ...problem } = result;
+    failure = problem;
+    if (round === maxCorrections) return failure;
+    retries.push(`Corrección ${round + 1} · ${problem.findings[0].slice(0, 240)}`);
+    const feedback = { ...evidence, problems: problem.findings };
+    if (!draft) {
+      raw = await request(write + "\nGenera una versión completa corrigiendo los problemas indicados.",
+        { ...feedback, previousDraft: raw }, 14000, "Reescritura", retries, object);
+      continue;
+    }
+    const fixed = await fixDraft(draft, feedback, retries);
+    if (fixed.skip === true) return { ...problem, findings: [...problem.findings, fixed.reason] };
+    const check = newsDraft.safeParse(fixed);
+    if (!check.success) {
+      retries.push("Se descartó una corrección que dañaba el formato.");
+      unchanged = result;
+      continue;
+    }
+    raw = check.data;
+  }
+}

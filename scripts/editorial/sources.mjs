@@ -5,7 +5,7 @@ import { firstNewsDay } from "../../src/editorial/news-window.mjs";
 import { fenRelief } from "../../src/editorial/fen-relief.mjs";
 import { discoverPress, readPressArticle } from "./press.mjs";
 
-const officialAgencies = {
+export const officialAgencies = {
   ...agencies,
   mef: "MEF",
   sunafil: "Sunafil",
