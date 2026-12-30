@@ -166,18 +166,20 @@ function masthead(ctx: Canvas, index: number, theme: Theme, dark: boolean, insti
 function footer(ctx: Canvas, flyer: Flyer, dark: boolean, compact: boolean) {
   const ink = dark ? nearWhite : flyer.theme.dark;
   const divider = compact ? 1239 : 1222;
-  rule(ctx, left, divider, right, ink);
   const attribution = `${flyer.sourceShort ?? flyer.source} · ${flyer.date}`;
-  paragraph(ctx, attribution, left, divider + 9, width, 42, 1, 640, ink, sans, flyerTypography.metadata);
-
   const edge = 2;
   const boxX = left + edge;
-  const boxY = 1305;
-  const boxHeight = 79;
   const linkSize = 52;
   const linkWeight = 760;
   font(ctx, linkSize, linkWeight);
   const boxWidth = Math.min(width - 2 * edge, Math.ceil(ctx.measureText(flyer.link).width) + 125);
+  const standardLink = textLayout(ctx, flyer.link, boxWidth - 98, linkSize, linkWeight, sans, flyerTypography.metadata, Infinity, 1);
+  const wideLink = standardLink ?? textLayout(ctx, flyer.link, boxWidth - 73, linkSize, linkWeight, sans, flyerTypography.metadata, Infinity, 1);
+  const twoLines = !wideLink;
+  const boxY = twoLines ? 1293 : 1305;
+  const boxHeight = twoLines ? 93 : 79;
+  rule(ctx, left, divider, right, ink);
+  paragraph(ctx, attribution, left, divider + (twoLines ? 3 : 9), width, 42, 1, 640, ink, sans, flyerTypography.metadata);
   ctx.save();
   ctx.strokeStyle = ink;
   ctx.lineWidth = 3;
@@ -186,11 +188,16 @@ function footer(ctx: Canvas, flyer: Flyer, dark: boolean, compact: boolean) {
   ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 18);
   ctx.stroke();
   ctx.restore();
-  paragraph(ctx, flyer.link, boxX + 25, boxY + 10, boxWidth - 98, linkSize, 1, linkWeight,
-    ink, sans, flyerTypography.metadata);
+  if (wideLink) {
+    paintLines(ctx, wideLink, boxX + (standardLink ? 25 : 15), boxY + 10, linkWeight, ink, sans);
+  } else {
+    const split = flyer.link.lastIndexOf("/") + 1;
+    for (const [index, part] of [flyer.link.slice(0, split), flyer.link.slice(split)].entries())
+      paragraph(ctx, part, boxX + 25, boxY + 1 + index * 42, boxWidth - 98, 42, 1, linkWeight, ink, sans, 42);
+  }
 
   ctx.save();
-  ctx.translate(boxX + boxWidth - 63, boxY + 19);
+  ctx.translate(boxX + boxWidth - (standardLink ? 63 : 50), boxY + (twoLines ? 26 : 19));
   ctx.scale(1.7, 1.7);
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.2;

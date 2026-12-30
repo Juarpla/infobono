@@ -145,7 +145,9 @@ export async function renderInfographics(rawFlyer, directory, preparedPhoto, rev
           }
           if (slide.kind === "visit-windows")
             expected.push(...slide.rows.map(({ month, start, end }) => `${month} ${start}–${end}`));
-          const visible = normalize(painted.join(" "));
+          const visible = normalize(painted.join(" ")).replace(
+            flyer.link.replace(/\/([^/]+)$/, "/ $1"), flyer.link,
+          );
           const missing = expected.find((value) => !visible.includes(normalize(value)));
           if (missing) throw new Error(`Falta texto o una condición en el PNG: ${missing}`);
           if (!graphic) throw new Error("La lámina necesita un elemento gráfico relacionado con el contenido.");

@@ -66,13 +66,17 @@ cuerpo con el resumen o los pasos debe sumar entre 1150 y 1500 palabras. Usa de 
 130 caracteres por heading. Evita relleno, repetición, URLs, tablas y Markdown.`;
 
 function numericClaims(text) {
-  const numbers = text.match(/\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*/g) ?? [];
-  return numbers.map((number) =>
-    number
+  const numbers = text.matchAll(/(\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}\b))*)(?:\s+(mil millones|mill[oó]n(?:es)?|mil)\b)?/gi);
+  const scales = { mil: 1_000, "millon": 1_000_000, "millones": 1_000_000, "mil millones": 1_000_000_000 };
+  return Array.from(numbers, ([, number, magnitude]) => {
+    const value = number
       .replace(/[ \u00a0\u202f]/g, "")
       .replace(/(?<=\d)[.,](?=\d{3}(?:\D|$))/g, "")
-      .replace(",", "."),
-  );
+      .replace(",", ".");
+    if (!magnitude) return value;
+    const scaled = Number(value) * scales[normalize(magnitude)];
+    return Number.isFinite(scaled) ? String(Number(scaled.toPrecision(15))) : value;
+  });
 }
 
 function unsupportedNumbers(draft, sources) {

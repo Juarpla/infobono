@@ -12,7 +12,11 @@ function eventKey(article) {
   if (/huancavelica|ascension/.test(title) && /bonos?/.test(title) &&
     /viviendas? temporales/.test(title)) return "apoyo-ascension-" + article.date;
   if (/cronograma/.test(title) && /pago/.test(title) && /pension/.test(title) &&
-    /\b2027\b/.test(title)) return "cronograma-pensiones-2027-" + article.date;
+    /\b2027\b/.test(title)) {
+    if (/\b(?:onp|19990)\b/.test(title) && !/reprogram|cambio|actualiz/.test(title))
+      return "cronograma-onp-2027";
+    return "cronograma-pensiones-2027-" + article.date;
+  }
   return "";
 }
 
