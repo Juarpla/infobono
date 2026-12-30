@@ -6,7 +6,7 @@ const primary = { title: "Pago para 337 mil personas", date: "2026-12-27", body:
 const sources = [primary, { title: "Pago para 989 mil personas", date: "2026-12-30", body: "Otra modalidad." }];
 const draft = {
   headline: primary.title, intro: "Novedades de hoy", details: "Información publicada recientemente",
-  sections: Array(7).fill({ heading: "Acceso y novedades", paragraphs: Array(3).fill("palabra ".repeat(53)) }),
+  sections: Array(7).fill({ heading: "Acceso y novedades", paragraphs: ["Inicio", "Desarrollo", "Conclusión"].map(label => label + " " + "palabra ".repeat(53)) }),
 };
 const retry = article => writeNews({
   primary, sources, pending: { status: "media", draft: article }, today: "2026-12-30",

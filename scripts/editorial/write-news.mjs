@@ -133,7 +133,8 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
   }
   // Una incidencia posterior a la revisión no obliga a volver a escribir la nota.
   // Se conservan todas las validaciones y una auditoría con las fuentes actualizadas.
-  const resume = ["media", "publication"].includes(pending?.status) && newsDraft.safeParse(pending.draft).success
+  const resume = ["media", "publication", "audit", "length", "format"].includes(pending?.status) &&
+    newsDraft.safeParse(normalizeDraft(pending.draft)).success
     ? pending.draft : undefined;
   let raw = reviewedDraft ?? resume ?? await request(prompt, input, 14000, "Redacción", retries, object);
   let failure;

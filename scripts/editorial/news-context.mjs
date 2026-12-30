@@ -48,6 +48,9 @@ export function contextPlan({ title, body = "", agencyId }) {
     return sector(farming, "midagri", "agricultores " + (/credito/.test(headline) ? "créditos" : "apoyo agrícola"));
   if (fishing.test(headline)) return sector(fishing, "produce", /bono/.test(headline) ? "bono pescadores" : "pesca artesanal");
 
+  if (/\b(?:mtpe|ministerio de trabajo)\b/.test(headline) && /resultados.*gestion/.test(headline))
+    return plan("mtpe", "resultados gestión trabajadores", t =>
+      /trabajadores|laborales/.test(t) && /gestion|resultados|acuerdos|dialogo/.test(t));
   for (const [pattern, org, name] of programs) {
     const match = headline.match(pattern);
     if (match) {

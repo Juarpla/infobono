@@ -31,7 +31,9 @@ export function normalizeDraft(input) {
     let paragraphs = item.paragraphs ?? item.content;
     if (typeof paragraphs === "string") paragraphs = paragraphs.split(/\n+/);
     if (!Array.isArray(paragraphs) || !paragraphs.every(p => typeof p === "string")) return item;
-    paragraphs = paragraphs.map(clean).filter(Boolean).flatMap(p => splitAtSentence(p, 1250));
+    // Solo copias literales dentro de la misma sección. No fusionar cifras parecidas.
+    const unique = new Set(paragraphs.map(clean).filter(Boolean));
+    paragraphs = [...unique].flatMap(p => splitAtSentence(p, 1250));
     return { ...item, heading, paragraphs };
   });
   const [intro, extraIntro] = splitAtSentence(draft.intro, 700);

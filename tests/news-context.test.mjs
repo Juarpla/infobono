@@ -30,11 +30,12 @@ test("Sectores y programas conservan su identidad y se excluyen montos ajenos", 
 test("Reorganizar el formato mantiene las frases completas y las cifras", () => {
   const sentence = "Se revisó el registro de 42 solicitudes en el distrito.";
   const details = (sentence + " ").repeat(22).trim();
+  const facts = ["Uno", "Dos", "Tres", "Cuatro", "Cinco"].map(label => label + ". " + sentence);
   const input = { headline: "Anuncio del programa", intro: "Resumen de la noticia", details,
-    sections: Array.from({ length: 5 }, () => ({ title: "## Ámbito del programa", content: Array(5).fill(sentence).join("\n") })) };
+    sections: Array.from({ length: 5 }, () => ({ title: "## Ámbito del programa", content: facts.join("\n") })) };
   const fixed = normalizeDraft(input);
   assert.ok(newsDraft.safeParse(fixed).success);
-  assert.equal(bodyParagraphs(fixed).join(" "), [input.intro, details, ...Array(25).fill(sentence)].join(" "));
+  assert.equal(bodyParagraphs(fixed).join(" "), [input.intro, details, ...Array(5).fill(facts).flat()].join(" "));
   assert.deepEqual(normalizeDraft(fixed), fixed);
   assert.equal(meetsEditorialLength(fixed), false);
 });
@@ -44,4 +45,18 @@ test("El rango de palabras es inclusivo y no se cuenta el título", () => {
     assert.equal(meetsEditorialLength({ headline: "Título largo", intro: "palabra ".repeat(count), details: "", sections: [] }),
       count >= 1000 && count <= 1600);
   }
+});
+
+test("Se elimina un párrafo idéntico y se conserva una cifra diferente para auditoría", () => {
+  const original = "El primer grupo incluye a 500 personas.";
+  const different = "El primer grupo incluye a 501 personas.";
+  const draft = { sections: [{ heading: "Alcance del pago", paragraphs: [original, original, different] }] };
+  assert.deepEqual(normalizeDraft(draft).sections[0].paragraphs, [original, different]);
+  assert.equal(draft.sections[0].paragraphs.length, 3);
+});
+
+test("Dos coberturas del mismo balance comparten una sola consulta de Apify", () => {
+  const first = contextPlan({ title: "MTPE presenta resultados de una gestión basada en el diálogo" });
+  const second = contextPlan({ title: "Ministerio de Trabajo presenta resultados de gestión y apoyo a trabajadores" });
+  assert.equal(first.query, second.query);
 });
