@@ -84,7 +84,7 @@ export function reportNews({ primary, draft, report, decision, findings = [], re
   if (topic) lines.push(`- **En breve** · ${markdown(topic)}`);
   const dates = report?.dates ?? [];
   for (const date of dates)
-    lines.push(`- **${deadlineKinds[date.kind]}** · ${date.date} · ${markdown(date.action)}. ${dateDecision(date, today)}`);
+    lines.push(`- **${deadlineKinds[date.kind]}** · ${date.date} · ${markdown(date.action).replace(/\.$/, "")}. ${dateDecision(date, today)}`);
   if (!dates.some(({ kind }) => kind === "cierre"))
     lines.push("- **Vencimiento** · Sin fecha límite verificada en esta ejecución.");
   for (const finding of findings)
