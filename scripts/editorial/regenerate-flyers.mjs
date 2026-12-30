@@ -1,5 +1,6 @@
 import { appendFile } from "node:fs/promises";
 import { siteUrl } from "../../src/seo.ts";
+import { retryTransient } from "./retry.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
 import { renderInfographics } from "./render-infographics.mjs";
@@ -54,7 +55,7 @@ try {
           return `- ${link} · cuatro PNG aprobados`;
         }
         const result = await prepareFlyer(brief, directory);
-        if (publish) await publishFlyer(result);
+        if (publish) await retryTransient(() => publishFlyer(result));
         succeeded++;
         return `- ${link} · cuatro PNG aprobados · intento ${result.attempt}`;
       } catch (error) {

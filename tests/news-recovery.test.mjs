@@ -38,3 +38,26 @@ test("Tras un fallo de láminas se audita el borrador guardado sin redactarlo de
   assert.equal(result.draft.headline, draft.headline);
   assert.equal(network.mock.callCount(), 1);
 });
+
+test("Agnes revisa el formato reparado antes de autorizar la publicación", async t => {
+  const previous = process.env.AGNES_API_KEY;
+  process.env.AGNES_API_KEY = "test";
+  t.after(() => {
+    if (previous === undefined) delete process.env.AGNES_API_KEY;
+    else process.env.AGNES_API_KEY = previous;
+  });
+  const network = t.mock.method(globalThis, "fetch", async (_, options) => {
+    const input = JSON.parse(JSON.parse(options.body).messages[1].content);
+    assert.equal(input.draft.sections[0].heading, "Acceso y novedades");
+    assert.equal(input.draft.sections[0].paragraphs.length, 3);
+    return Response.json({ choices: [{ message: { content: JSON.stringify({
+      approved: false, findings: ["No está documentado."],
+    }) } }] });
+  });
+  const result = await writeNews({ primary, sources, maxCorrections: 0, retries: [],
+    reviewedDraft: { ...draft, sections: draft.sections.map(({heading, paragraphs}) =>
+      ({ title: heading, content: paragraphs.join("\n") })) } });
+  assert.equal(result.status, "audit");
+  assert.equal(result.draft, undefined);
+  assert.equal(network.mock.callCount(), 1);
+});

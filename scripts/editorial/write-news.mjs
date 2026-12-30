@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { newsDraft, bodyParagraphs, meetsEditorialLength, wordCount } from "../../src/editorial/publication.mjs";
 import { institutionWritingRule } from "../../src/editorial/institutions.mjs";
 import { auditPrompt, numberCorrections } from "./check-draft.mjs";
+import { normalizeDraft } from "./news-format.mjs";
 import { normalize } from "./sources.mjs";
 import { agnes } from "./agnes.mjs";
 import { retryTransient } from "./retry.mjs";
@@ -13,8 +14,8 @@ const instructions = skill + "\n" + institutionWritingRule;
 const write = instructions + `
 Entrega el objeto completo {"headline":"titular","intro":"resumen","details":"hechos","sections":[{"heading":"encabezado","paragraphs":["párrafo","párrafo","párrafo"]}]}.
 Usa texto plano sin enlaces. Intro hasta 500, details hasta 750.
-Para la portada usa un titular directo de hasta 85 caracteres y una primera oración breve. Escribe 7 secciones distintas, cada una con encabezado de 12 a 130 caracteres y 3 párrafos de 55 a 60 palabras.
-El objetivo es de 1150 a 1400 palabras en total. Usa solo cifras presentes en las fuentes.`;
+Para la portada usa un titular directo de hasta 85 caracteres y una primera oración breve. Escribe entre 5 y 7 secciones distintas con encabezados de 12 a 130 caracteres. Para una noticia breve usa 5 secciones de 3 párrafos de unas 70 palabras. Para una completa, 7 secciones con 3 párrafos de unas 55 palabras.
+Cuerpo obligatorio de 1000 a 1600 palabras, sin contar títulos. Apunta a 1100–1300. Usa solo cifras presentes en las fuentes.`;
 const repair = instructions + `
 El borrador contiene campos identificados por clave. Devuelve solo un objeto JSON plano con las claves exactas que cambias y su texto completo corregido.
 Ejemplo de formato {"intro":"Resumen corregido","s2p1":"Párrafo completo corregido"}.
@@ -117,17 +118,18 @@ export async function writeNews({ sources, today, correction, reviewedDraft, max
   const evidence = { today, sources };
   if (correction) evidence.priority = "Prevalece el artículo 7 del decreto. El primer desembolso depende de aprobar el padrón. Omite el plazo de diez días hábiles.";
   const object = value => value && typeof value === "object" && !Array.isArray(value);
-  if (pending && primary) {
+  if (primary) {
     evidence.mainStory = { title: primary.title, date: primary.date, url: primary.url };
     evidence.focus = "El titular y la entrada deben contar el hecho de mainStory, con su grupo, fecha y canal. Los demás comunicados solo aportan contexto atribuido. No cambies de noticia ni mezcles etapas de una convocatoria. Si hay diferentes cortes de un padrón, atribuye cada cifra a su fecha u omite el dato secundario.";
   }
   let prompt = write;
   const input = { ...evidence };
   if (pending) {
-    prompt += `\nSegunda edición. Contrasta la fuente principal con los documentos complementarios. Replantea la noticia alrededor de un hecho comprobable. Si los antecedentes tratan otra convocatoria, omítelos.
+    prompt += `\nSegunda edición. Contrasta la fuente principal con los documentos complementarios. Replantea la noticia alrededor de un hecho comprobable. Usa los antecedentes verificados para explicar la entidad o cómo se ejecutó un apoyo similar, siempre en una sección separada con entidad y fecha. Nunca traslades sus condiciones al caso actual.
 El borrador previo y los errores solo orientan la revisión. Nunca son evidencia. Resuelve los errores, conserva datos verificados y devuelve la nota completa. Si falta un dato secundario, acota el titular y explica solo la etapa conocida.`;
     input.previousDraft = pending.draft;
     input.previousIssues = pending.findings;
+    prompt += "\nSi una observación anterior es errónea, descártala y comprueba directamente las fuentes. No rechaces la nota por un fallo anterior.";
   }
   // Una incidencia posterior a la revisión no obliga a volver a escribir la nota.
   // Se conservan todas las validaciones y una auditoría con las fuentes actualizadas.
@@ -141,11 +143,16 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
       const reason = typeof raw.reason === "string" ? raw.reason : "La evidencia es insuficiente para explicar el hecho central.";
       return failure ? { ...failure, findings: [...failure.findings, reason] } : { status: "skip", reason };
     }
+    const normalized = normalizeDraft(raw);
+    if (JSON.stringify(normalized) !== JSON.stringify(raw)) {
+      retries.push("Formato ajustado por código. Se mantienen los controles y la auditoría de Agnes.");
+      raw = normalized;
+    }
     if (checkpoint) checkpoint.draft = raw;
-    const result = unchanged ?? validate(raw, sources, correction, pending && primary);
+    const result = unchanged ?? validate(raw, sources, correction, correction ? undefined : primary);
     unchanged = undefined;
     if (!result.status) {
-      const audit = await request(auditPrompt + "\nSi hay mainStory, rechaza cualquier sustitución del hecho central por el de otra fuente. Resume el primer hallazgo en 160 caracteres. Identifica el campo o sección y qué contradice la evidencia.",
+      const audit = await request(auditPrompt + "\nComprueba que cada antecedente se atribuya con fecha y entidad, sin trasladar sus condiciones a la noticia. Si hay mainStory, rechaza cualquier sustitución del hecho central por el de otra fuente. Resume el primer hallazgo en 160 caracteres. Identifica el campo o sección y qué contradice la evidencia.",
         { ...evidence, draft: result.draft }, 9000, "Auditoría", retries,
         value => typeof value?.approved === "boolean" && (value.approved ||
           (Array.isArray(value.findings) && value.findings.some(f => typeof f === "string" && f.trim()))));
@@ -165,13 +172,20 @@ El borrador previo y los errores solo orientan la revisión. Nunca son evidencia
       continue;
     }
     const fixed = await fixDraft(draft, feedback, retries);
-    if (fixed.skip === true) return { ...problem, findings: [...problem.findings, fixed.reason] };
-    const check = newsDraft.safeParse(fixed);
-    if (!check.success) {
+    if (fixed.skip === true) {
+      if (round + 1 < maxCorrections) {
+        raw = await request(write + "\nReplantea la estructura desde las fuentes. Resuelve los errores indicados sin copiar el borrador anterior.",
+          feedback, 14000, "Nueva redacción", retries, object);
+        continue;
+      }
+      return { ...problem, findings: [...problem.findings, fixed.reason] };
+    }
+    const check = newsDraft.safeParse(normalizeDraft(fixed));
+    if (!check.success && !(check.error.issues.every(issue => issue.path.join(".") === "sections" && issue.code === "too_small") && fixed.sections.length > draft.sections.length)) {
       retries.push("Se descartó una corrección que dañaba el formato.");
       unchanged = result;
       continue;
     }
-    raw = check.data;
+    raw = check.success ? check.data : fixed;
   }
 }

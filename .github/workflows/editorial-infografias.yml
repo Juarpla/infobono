@@ -1,5 +1,8 @@
 name: Regenerar infografías
 on:
+  schedule:
+    - cron: "30 15,19 * * *"
+      timezone: "America/Lima"
   workflow_dispatch:
     inputs:
       scope:
@@ -56,9 +59,9 @@ jobs:
         env:
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias
-          FLYER_SCOPE: ${{ inputs.scope }}
-          FLYER_PUBLISH: ${{ inputs.publish }}
-          FLYER_PENDING: ${{ inputs.only_pending }}
+          FLYER_SCOPE: ${{ inputs.scope || 'noticias' }}
+          FLYER_PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+          FLYER_PENDING: ${{ github.event_name == 'schedule' || inputs.only_pending }}
           INFOBONO_FLYER_TARGETS: ${{ inputs.targets }}
           FLYER_PUBLISHED_ONLY: ${{ inputs.published_only }}
         run: |

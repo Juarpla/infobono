@@ -3,7 +3,8 @@ import { isRecentNews } from "../../src/editorial/news-window.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { retryTransient } from "./retry.mjs";
 import { readAgency } from "../../src/feed.ts";
-import { apifySearch, normalize, readNews, officialAgencies } from "./sources.mjs";
+import { apifySearch, readNews, officialAgencies } from "./sources.mjs";
+import { contextPlan } from "./news-context.mjs";
 
 const run = [process.env.GITHUB_RUN_ID, process.env.GITHUB_RUN_ATTEMPT].join("-");
 const request = body => retryTransient(() => editorialRequest("pendientes", { body }));
@@ -43,29 +44,23 @@ export async function savePending(entry, row, today) {
   await request({ action: "save", item, run });
 }
 
-function topic(title) {
-  const text = normalize(title);
-  if (/\bbeca 18\b/.test(text)) return "Beca 18";
-  if (/pescador/.test(text) && /bono|fen/.test(text)) return "bono pescador";
-  if (/arrendamiento|bono de alquiler/.test(text)) return "bono arrendamiento vivienda";
-  if (/bono/.test(text) && /\bfen\b|el nino/.test(text))
-    return /\b500\b/.test(text) ? "bono damnificados 500" : "bono preventivo 200";
-  if (/agricultura|agricultores/.test(text) && /piura/.test(text)) return "agricultura Piura";
-  return (text.match(/[a-z]{5,}/g) ?? []).slice(0, 6).join(" ");
-}
-
 // Share searches across related cases and respect the USD 0.05 budget per run.
-export function supplementalSearch(today) {
+export function supplementalSearch(today, queue) {
+  // Reserve the five searches for distinct subjects, prioritising missing context.
+  const priority = entry => ({ format: 0, length: 0, skip: 1, audit: 2, numbers: 2 }[entry.pending?.status] ?? 3);
+  const reserved = new Set([...queue].sort((a, b) => priority(a) - priority(b))
+    .map(entry => contextPlan(entry).query).filter(Boolean));
+  const selected = new Set([...reserved].slice(0, 5));
   const searches = new Map();
   const listings = new Map();
-  async function search(query, notes) {
+  async function search(query, notes, entry) {
     if (!process.env.APIFY_TOKEN) {
       notes.push("Apify sin configurar. Se revisaron las fuentes disponibles.");
       return [];
     }
     if (!searches.has(query)) {
-      if (searches.size >= 5) {
-        notes.push("Apify alcanzó el presupuesto de búsquedas de esta ejecución.");
+      if (searches.size >= 5 || !selected.has(contextPlan(entry).query)) {
+        notes.push(`Apify · Sin cupo para «${query}». Se consultan fuentes directas.`);
         return [];
       }
       searches.set(query, apifySearch("site:gob.pe/institucion " + query, true));
@@ -80,30 +75,29 @@ export function supplementalSearch(today) {
     }
   }
 
-  return async (entry, known, notes) => {
-    const query = topic(entry.title);
+  return async (entry, primary, known, notes) => {
+    const { query, agency, score } = contextPlan({ ...primary, agencyId: newsReference(primary.url)?.agencyId });
     if (!query) return [];
-    const words = normalize(query).split(" ");
-    const matches = title => {
-      const value = normalize(title);
-      return words.filter(word => value.includes(word)).length >= Math.min(words.length, Math.max(2, Math.ceil(words.length / 2)));
-    };
-    const agency = /vivienda|arrendamiento/.test(query) ? "vivienda" :
-      /pescador/.test(query) ? "produce" : entry.agencyId;
     if (Object.hasOwn(officialAgencies, agency) && !listings.has(agency))
       listings.set(agency, readAgency(agency, officialAgencies[agency]).catch(() => []));
-    const [links, direct] = await Promise.all([search(query, notes), listings.get(agency) ?? []]);
+    const [links, direct] = await Promise.all([search(query, notes, entry), listings.get(agency) ?? []]);
     const refs = new Map();
-    for (const link of [...links, ...direct]) {
+    for (const link of [...links, ...direct, ...(entry.background ?? [])]) {
       const ref = newsReference(link.url);
-      if (ref && !known.has(ref.url) && matches(link.title || "")) refs.set(ref.id, ref);
+      if (!ref || !Object.hasOwn(officialAgencies, ref.agencyId) || known.has(ref.url)) continue;
+      const rank = link.title ? score({ ...ref, title: link.title }) : 1;
+      if (rank && !refs.has(ref.id)) refs.set(ref.id, { ref, rank });
     }
-    const results = await Promise.allSettled([...refs.values()].slice(0, 6).map(readNews));
-    return results.flatMap(result => {
+    const candidates = [...refs.values()].sort((a, b) => b.rank - a.rank).slice(0, 8);
+    const results = await Promise.allSettled(candidates.map(({ ref }) => readNews(ref)));
+    return results.flatMap((result, index) => {
       if (result.status !== "fulfilled") return [];
       const article = result.value;
-      if (article.date > today || Date.parse(today) - Date.parse(article.date) > 60 * 86400000) return [];
-      return matches(article.title) ? [article] : [];
-    }).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2);
+      const age = Date.parse(today) - Date.parse(article.date);
+      if (!Number.isFinite(age) || age < 0 || age > 365 * 86400000) return [];
+      const rank = score({ ...article, agencyId: candidates[index].ref.agencyId });
+      return rank ? [{ article, rank }] : [];
+    }).sort((a, b) => b.rank - a.rank || b.article.date.localeCompare(a.article.date))
+      .slice(0, 2).map(({ article }) => article);
   };
 }

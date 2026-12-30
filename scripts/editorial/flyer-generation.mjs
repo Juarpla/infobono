@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { setTimeout as delay } from "node:timers/promises";
 import { applyFlyerSelection } from "../../src/editorial/flyer-brief.ts";
 import { presentFlyer, presentSlide } from "../../src/editorial/flyer-content.ts";
 import { flyerSafeZone } from "../../src/editorial/draw-flyer.ts";
@@ -56,22 +57,25 @@ async function reviewGraphics(buffers, title, slides) {
 
 export async function prepareFlyer(brief, directory) {
   const { title, type, source, date, institution } = presentFlyer(brief.flyer);
-  if (type === "Noticia" && Object.values(reviewedNews).some((draft) => draft.headline === brief.flyer.title)) {
-    const selection = ["1b", "2a", "3a", "4a"];
-    const selected = applyFlyerSelection(brief, selection);
-    const { flyer, photo, cover } = await prepareCover(selected);
-    await renderInfographics(flyer, directory, photo, (buffers) => reviewGraphics(buffers, title, flyer.slides));
-    return { path: flyer.sharePath, revision: brief.revision, selection, cover, attempt: 1 };
-  }
+  const curated = type === "Noticia" && Object.values(reviewedNews).some((draft) => draft.headline === brief.flyer.title);
   let cover;
   const tried = [];
   let feedback = "";
   const requireNewCover = brief.groups.findIndex((group) => group.some(({ slide }) => slide.kind === "cover"));
   const rejected = new Set();
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  const waits = [0, 5000, 15000, 45000];
+  for (let attempt = 1; attempt <= waits.length; attempt++) {
+    if (attempt > 1) await delay(waits[attempt - 1]);
     let selection;
     let position;
     try {
+      if (curated) {
+        selection = ["1b", "2a", "3a", "4a"];
+        cover ??= await prepareCover(applyFlyerSelection(brief, selection));
+        const { flyer, photo } = cover;
+        await renderInfographics(flyer, directory, photo, (buffers) => reviewGraphics(buffers, title, flyer.slides));
+        return { path: flyer.sharePath, revision: brief.revision, selection, cover: cover.cover, attempt };
+      }
       const options = brief.groups.map((group, index) => {
         const available = group.filter(({ id }) => !rejected.has(id));
         // Ambas composiciones usan el mismo resumen. Si no cabe, cambiar
@@ -129,7 +133,7 @@ export async function prepareFlyer(brief, directory) {
       const rejectable = (index) => brief.groups[index]?.some(({ id }) => id !== selection[index] && !rejected.has(id));
       const support = brief.groups.findLastIndex((group, index) => rejectable(index) && group[0].slide.kind !== "cover");
       const target = rejectable(position) ? position : support;
-      if (target >= 0) rejected.add(selection[target]);
+      if (target >= 0 && brief.groups[target].some(({ id }) => id === selection[target])) rejected.add(selection[target]);
     }
   }
   throw new Error(`Agnes no aprobó las láminas después de cuatro intentos. ${feedback}`);

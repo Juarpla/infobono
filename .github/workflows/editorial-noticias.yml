@@ -33,6 +33,8 @@ jobs:
   editorial:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.news.outputs.published }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -43,29 +45,31 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Instalar el skill Impeccable y revisar el diseño
-        run: |
-          npm exec --no -- impeccable install --providers=codex --scope=project --no-hooks --yes
-          test -f .agents/skills/impeccable/SKILL.md
-          npm exec --no -- impeccable detect --github src/components/FlyerPage.astro src/components/StoryLayout.astro src/editorial/draw-flyer.ts
-      - name: Instalar Chromium para exportar PNG
-        run: npm exec --no -- playwright install --with-deps --only-shell chromium
+      - name: Verificar reglas editoriales
+        run: node --test tests/*.test.mjs
       - name: Comprobar fuentes y redactar
+        id: news
         env:
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           NEWS_MODE: ${{ github.event.schedule == '30 12 * * *' && 'pendientes' || inputs.mode || 'nuevas' }}
           PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
           EXTRA_NEWS_SOURCES: ${{ inputs.extra_sources }}
-          INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias
         run: |
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
           npm run editorial:noticias -- --max-corrections=3 "${args[@]}"
-      - name: Guardar las infografías de las noticias
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: infografias-noticias
-          path: ${{ runner.temp }}/infografias/*.png
-          if-no-files-found: ignore
+
+  infografias:
+    needs: editorial
+    if: needs.editorial.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Solicitar las infografías pendientes de las noticias publicadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run editorial-infografias.yml --ref main -f scope=noticias -f publish=true -f only_pending=true
