@@ -148,18 +148,22 @@ export async function readExtraNews(input) {
   return articles;
 }
 
-function relevance(title) {
+export function relevance(title) {
   const t = normalize(title);
+  if (/\b(bonos? soberanos?|estafas?|sorteo|www)\b/.test(t)) return false;
+  const program = /\b(pension 65|juntos|contigo|techo propio|mivivienda|fonavi|onp|beca\w*|pronabec|vale de gas|tarifa social|sis gratuito|pensionistas?|aportantes?|damnificados?|trabajadores?|pescadores?|agricultores?)\b/;
+  const event = /\b(amplia\w*|prorrog\w*|venc\w*|plazo\w*|convoc\w*|inscrip\w*|postul\w*|vacantes?|preselecci\w*|seleccionad\w*|resultados?|ganadores?|padron\w*|lista\w*|cobrar?\w*|abono\w*|paga\w*|pagos?|deposit\w*|reintegro\w*|retiro\w*|descuent\w*|devoluci\w*|cronograma\w*|reprogram\w*|exonera\w*|benefici\w*|transferencias?|increment\w*|reajust\w*)\b/;
+  if (program.test(t) && event.test(t)) return true;
+  if (/\b(asignacion familiar|licencia por (maternidad|paternidad)|seguro de desempleo|devolucion de (impuestos|renta)|reparto de utilidades|pension minima|remuneracion minima)\b/.test(t)) return true;
   return (
-    (/\b(cts|gratificaciones?|aguinaldos?|utilidades|fonavi|subsidios?|bonos?|fise|bonogas|fose|bonificacion|indemnizacion)\b/.test(
+    /\b(cts|gratificaciones?|aguinaldos?|utilidades|fonavi|subsidios?|bonos?|fise|bonogas|fose|bonificacion|indemnizacion)\b/.test(
       t,
     ) ||
       /\b(pago|cobro|abono|cronograma|devolucion|beneficio)\b.*\b(pension\w*|aport\w*|asegurad\w*|familias|beneficiari\w*)\b/.test(
         t,
       ) ||
       (/\bbecas?\b/.test(t) &&
-        /\b(convocatoria|inscri\w*|postul\w*|ganador\w*|resultado\w*|preseleccion\w*|plazo|vacantes)\b/.test(t))) &&
-    !/\b(www|sorteo|estafa|estafas|bonos? soberanos?)\b/.test(t)
+        /\b(convocatoria|inscri\w*|postul\w*|ganador\w*|resultado\w*|preseleccion\w*|plazo|vacantes)\b/.test(t))
   );
 }
 
@@ -212,7 +216,7 @@ function backgroundNotes(article, candidates) {
     .map(({ candidate }) => candidate);
 }
 
-async function apifyDiscover(since) {
+export async function apifySearch(query, supplemental = false) {
   const token = process.env.APIFY_TOKEN;
   if (!token) return [];
   const headers = {
@@ -226,14 +230,14 @@ async function apifyDiscover(since) {
       redirect: "error",
       signal: AbortSignal.timeout(35000),
     });
+  const budget = supplemental ? "0.01" : "0.05";
   const response = await request(
-    "actors/apify~web-search/runs?waitForFinish=20&timeout=30&maxTotalChargeUsd=0.05",
+    "actors/apify~web-search/runs?waitForFinish=20&timeout=75&maxTotalChargeUsd=" + budget,
     {
       method: "POST",
       body: JSON.stringify({
-        query:
-          "site:gob.pe/institucion (bono OR subsidio) (convocatoria OR pago) after:" +
-          since,
+        query,
+        allowedDomains: ["gob.pe"],
         countryCode: "PE",
         languageCode: "es",
         provider: "google",
@@ -243,7 +247,7 @@ async function apifyDiscover(since) {
   );
   if (!response.ok) throw new Error(`Apify HTTP ${response.status}.`);
   let { data: run } = await response.json();
-  if (["READY", "RUNNING"].includes(run.status)) {
+  for (let poll = 0; poll < 4 && ["READY", "RUNNING"].includes(run.status); poll++) {
     const check = await request(
       `actor-runs/${encodeURIComponent(run.id)}?waitForFinish=15`,
     );
@@ -278,7 +282,7 @@ async function apifyDiscover(since) {
       }
       return ref &&
         Object.hasOwn(officialAgencies, ref.agencyId) &&
-        relevance(title ?? "")
+        (supplemental || relevance(title ?? ""))
         ? { ...ref, title, discovery: "apify", date: "" }
         : null;
     }),
@@ -290,7 +294,7 @@ async function apifyDiscover(since) {
 
 export async function discoverNews(today, seenIds = new Set()) {
   const since = firstNewsDay(today);
-  const external = apifyDiscover(since).catch((error) => {
+  const external = apifySearch("site:gob.pe/institucion (bono OR subsidio OR beca OR pensiones OR utilidades OR gratificación OR CTS) after:" + since).catch((error) => {
     console.warn("Apify sin resultados utilizables:", error.message);
     return [];
   });

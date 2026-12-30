@@ -9,6 +9,9 @@ function eventKey(article) {
     /\b500\b/.test(title) && /damnificad|pension 65/.test(title) &&
     /el nino|fen/.test(title) && !/arrendamiento|alquiler|huancavelica/.test(title)
   )) return "bono-fen-damnificados-2026-12-22";
+  if (/\bmef\b/.test(title) && /habilit/.test(title) && /bono/.test(title) &&
+      /\bfen\b|el nino/.test(title) && /preventivo|\b200\b/.test(title))
+    return "mef-habilitacion-fen-" + article.date;
   if (/huancavelica|ascension/.test(title) && /bonos?/.test(title) &&
     /viviendas? temporales/.test(title)) return "apoyo-ascension-" + article.date;
   if (/cronograma/.test(title) && /pago/.test(title) && /pension/.test(title) &&

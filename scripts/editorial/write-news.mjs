@@ -108,11 +108,19 @@ function validate(raw, sources, correction) {
     reason: findings[0], findings };
 }
 
-export async function writeNews({ sources, today, correction, reviewedDraft, maxCorrections, retries }) {
+export async function writeNews({ sources, today, correction, reviewedDraft, maxCorrections, retries, pending, checkpoint }) {
   const evidence = { today, sources };
   if (correction) evidence.priority = "Prevalece el artículo 7 del decreto. El primer desembolso depende de aprobar el padrón. Omite el plazo de diez días hábiles.";
   const object = value => value && typeof value === "object" && !Array.isArray(value);
-  let raw = reviewedDraft ?? await request(write, evidence, 14000, "Redacción", retries, object);
+  let prompt = write;
+  const input = { ...evidence };
+  if (pending) {
+    prompt += `\nSegunda edición. Contrasta la fuente principal con los documentos complementarios. Replantea la noticia alrededor de un hecho comprobable. Si los antecedentes tratan otra convocatoria, omítelos.
+El borrador previo y los errores solo orientan la revisión. Nunca son evidencia. Resuelve los errores, conserva datos verificados y devuelve la nota completa. Si falta un dato secundario, acota el titular y explica solo la etapa conocida.`;
+    input.previousDraft = pending.draft;
+    input.previousIssues = pending.findings;
+  }
+  let raw = reviewedDraft ?? await request(prompt, input, 14000, "Redacción", retries, object);
   let failure;
   let unchanged;
   for (let round = 0; round <= maxCorrections; round++) {
@@ -120,6 +128,7 @@ export async function writeNews({ sources, today, correction, reviewedDraft, max
       const reason = typeof raw.reason === "string" ? raw.reason : "La evidencia es insuficiente para explicar el hecho central.";
       return failure ? { ...failure, findings: [...failure.findings, reason] } : { status: "skip", reason };
     }
+    if (checkpoint) checkpoint.draft = raw;
     const result = unchanged ?? validate(raw, sources, correction);
     unchanged = undefined;
     if (!result.status) {

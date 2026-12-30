@@ -3,8 +3,15 @@ on:
   schedule:
     - cron: "19 7 * * *"
       timezone: "America/Lima"
+    - cron: "30 12 * * *"
+      timezone: "America/Lima"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Buscar noticias o revisar la cola de D1"
+        type: choice
+        options: [nuevas, pendientes]
+        default: nuevas
       publish:
         description: "Publicar en D1 si pasa la verificación"
         type: boolean
@@ -47,6 +54,7 @@ jobs:
         env:
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          NEWS_MODE: ${{ github.event.schedule == '30 12 * * *' && 'pendientes' || inputs.mode || 'nuevas' }}
           PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
           EXTRA_NEWS_SOURCES: ${{ inputs.extra_sources }}
           INFOBONO_FLYER_OUTPUT: ${{ runner.temp }}/infografias

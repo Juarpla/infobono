@@ -49,6 +49,7 @@ editorial_migrations="$(mktemp -d)"
 cp migrations/0001_editorial.sql "$editorial_migrations/"
 cp migrations/0003_infographics.sql "$editorial_migrations/"
 cp migrations/0004_infographic_covers.sql "$editorial_migrations/"
+cp migrations/0005_news_pending.sql "$editorial_migrations/"
 node scripts/editorial-seed.mjs > "$editorial_migrations/0002_contenido_inicial.sql"
 npx cf d1 migrations apply 025622dc-02f4-4c5b-9b03-ade76f7ec8c4 --dir "$editorial_migrations" --local
 ```
@@ -84,7 +85,11 @@ Al habilitar anuncios, conserva la separación y usa bloques manuales identifica
 - **Noticias diarias** consulta Gob.pe a las 7:19 a. m., hora de Lima. Apify ayuda a detectar publicaciones oficiales y se detiene si la ejecución alcanza su límite de USD 0,05. Se aplica una ventana de 15 días y se excluyen notas duplicadas por su enlace o por similitud con títulos recientes.
 - **Revisión de guías** se ejecuta los lunes y jueves a las 8:37 a. m., hora de Lima. Prioriza guías faltantes y revisa las del catálogo editorial que tengan al menos 30 días desde su última revisión. Los temas y sus fuentes autorizadas están en `src/editorial/publication.mjs`.
 
-Noticias diarias revisa hasta 12 temas distintos y publica en D1 todos los aprobados. El comando `npm run editorial:noticias -- --max-corrections=3` usa las instrucciones de `.agents/skills/infobono-noticias/SKILL.md` con Agnes 3.0 Flash. Ante fallos técnicos puede recurrir a 2.5 Flash. Cada corrección vuelve a pasar los controles de formato, extensión, cifras y evidencia. GitHub agrupa las decisiones por resultado y detalla los reintentos por tema.
+El mismo Action revisa a las 12:30 p. m. de Lima los pendientes de la mañana y de días anteriores. La tabla privada `news_pending` en D1 guarda fuentes, borrador disponible, hallazgos y número de intentos. El Worker crea la tabla en el primer acceso editorial autorizado. Los temas ya publicados o con más de 15 días calendario salen de la cola. Para dar prioridad a los que llevan más tiempo esperando, el segundo turno los ordena por última revisión.
+
+La revisión del mediodía busca comunicados de apoyo en Gob.pe, con hasta cinco consultas de Apify compartidas por tema y un máximo de USD 0,05 por ejecución. Se vuelven a leer los artículos originales antes de redactar. En GitHub selecciona `nuevas` o `pendientes` para probar cada turno. La simulación conserva los registros pendientes.
+
+Noticias diarias revisa hasta 12 temas distintos por turno y publica en D1 todos los aprobados. El comando `npm run editorial:noticias -- --max-corrections=3` usa las instrucciones de `.agents/skills/infobono-noticias/SKILL.md` con Agnes 3.0 Flash. Ante fallos técnicos puede recurrir a 2.5 Flash. Cada corrección vuelve a pasar los controles de formato, extensión, cifras y evidencia. GitHub agrupa las decisiones por resultado y detalla los reintentos por tema.
 
 El comando requiere la identidad OIDC del workflow. El horario automático activa `--publish`. Al iniciarlo desde GitHub, la publicación es opcional y la simulación es el modo predeterminado. El workflow de guías trabaja una guía por ejecución.
 

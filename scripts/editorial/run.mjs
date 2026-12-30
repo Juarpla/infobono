@@ -22,6 +22,8 @@ import {
 import { agnes } from "./agnes.mjs";
 import { editorialRequest } from "./editorial-api.mjs";
 import { prepareFlyer, publishFlyer } from "./flyer-generation.mjs";
+import { loadPending, closePending, pendingGroup, savePending, supplementalSearch } from "./pending-news.mjs";
+import { readPressArticle } from "./press.mjs";
 import { groupNews, sameNews } from "./news-queue.mjs";
 import { newsReportPrompt, reportNews, verifiedNewsReport } from "./news-report.mjs";
 import { auditPrompt, unsupportedNumbers } from "./check-draft.mjs";
@@ -186,9 +188,14 @@ de 70 a 90 palabras cada uno. Si no hay un ángulo útil, devuelve {"skip":true}
 
 const maxNewsTopics = 12;
 const newsBatchSize = 3;
+const recovery = process.env.NEWS_MODE === "pendientes";
+const supplement = supplementalSearch(today);
 
 async function draftNews([entry, ...related], inventory, retries) {
-  const read = candidate => retryTransient(() => readNews(candidate), reason => retries.push("Fuente · " + reason));
+  const read = candidate => retryTransient(async () => {
+    if (candidate.url.startsWith("https://www.gob.pe/")) return readNews(candidate);
+    return (await readPressArticle(candidate)).evidence;
+  }, reason => retries.push("Fuente · " + reason));
   const sources = await Promise.allSettled([entry, ...related.slice(0, 2)].map(async (candidate) => ({
     candidate,
     article: candidate.evidence ?? await read(candidate),
@@ -210,14 +217,20 @@ async function draftNews([entry, ...related], inventory, retries) {
   if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item)))
     return { primary, status: "duplicate", reason: "La noticia ya está cubierta en Infobono." };
 
-  const additional = await Promise.allSettled((candidate.background ?? [])
-    .slice(0, 2 - corroboration.length).map(read));
-  const evidence = [primary, ...corroboration.map(({ article }) => article),
+  const notes = [];
+  const supplements = recovery
+    ? await supplement(entry, new Set(verified.map(item => item.article.url)), notes)
+    : [];
+  const additional = await Promise.allSettled((entry.background ?? [])
+    .filter(ref => !supplements.some(article => article.url === ref.url))
+    .slice(0, Math.max(0, 2 - corroboration.length - supplements.length)).map(read));
+  const evidence = [primary, ...corroboration.map(({ article }) => article), ...supplements,
     ...additional.flatMap((outcome) => outcome.status === "fulfilled" ? [outcome.value] : [])];
   const correction = isFenReliefNotice(candidate.id) ? fenRelief : undefined;
   if (correction) evidence.unshift(await retryTransient(readFenReliefDecree, reason => retries.push("Decreto · " + reason)));
+  const checkpoint = {};
   const [writing, reporting] = await Promise.allSettled([
-    writeNews({ sources: evidence, today, correction, reviewedDraft: reviewedNews[candidate.id], maxCorrections, retries }),
+    writeNews({ sources: evidence, today, correction, reviewedDraft: reviewedNews[candidate.id], maxCorrections, retries, pending: entry.pending, checkpoint }),
     retryTransient(() => agnes(newsReportPrompt, { title: primary.title, body: primary.body, published: primary.date }, 2400, newsModel), reason => retries.push("Plazos · " + reason), 2),
   ]);
   const report = reporting.status === "fulfilled" ? verifiedNewsReport(reporting.value, primary) : undefined;
@@ -225,7 +238,7 @@ async function draftNews([entry, ...related], inventory, retries) {
     status: "error", reason: "Error durante la redacción o la revisión.",
     findings: [writing.reason?.message ?? "El servicio editorial no respondió."],
   };
-  return { ...result, candidate, primary, report };
+  return { ...result, candidate, primary, report, notes, supplements, savedDraft: checkpoint.draft };
 }
 
 async function publishArticle(candidate, retries, body) {
@@ -241,8 +254,9 @@ async function publishArticle(candidate, retries, body) {
 }
 
 async function runNews(inventory) {
-  const seenIds = new Set(inventory.map(({ id }) => id));
-  const [extra, automatic] = await Promise.all([
+  const pending = await loadPending(publish);
+  const seenIds = new Set([...inventory, ...pending].map(({ id }) => id));
+  const [extra, automatic] = recovery ? [[], pending] : await Promise.all([
     readExtraNews(process.env.EXTRA_NEWS_SOURCES),
     discoverNews(today, seenIds),
   ]);
@@ -254,12 +268,16 @@ async function runNews(inventory) {
       excluded.push({ primary: item, status: "outside", decision: "Fecha del artículo fuera de la ventana editorial de 15 días." });
     else {
       const existing = inventory.find(previous => sameNews(item, previous));
-      if (existing) excluded.push({ primary: item, status: "duplicate", existing: existing.path, decision: "Tema ya cubierto." });
-      else candidates.push(item);
+      if (existing) {
+        excluded.push({ primary: item, status: "duplicate", existing: existing.path, decision: "Tema ya cubierto." });
+        if (publish && item.pending) await closePending(item, "covered");
+      } else if (!recovery && pending.some(row => sameNews(row, item) || row.pending.related.includes(item.url))) {
+        excluded.push({ primary: item, status: "queued", decision: "Ya reservado para la revisión de las 12:30." });
+      } else candidates.push(item);
     }
   }
   const topics = [];
-  const groups = groupNews(candidates);
+  const groups = recovery ? candidates.map(pendingGroup) : groupNews(candidates);
   console.log(`Noticias · ${newsModel} · ${Math.min(groups.length,maxNewsTopics)} temas en revisión · hasta ${maxCorrections} correcciones por tema.`);
   const queue = groups.slice(0, maxNewsTopics);
   for (let index = 0; index < queue.length; index += newsBatchSize) {
@@ -269,27 +287,36 @@ async function runNews(inventory) {
     for (let pos = 0; pos < results.length; pos++) {
       const result = results[pos];
       const [entry] = batch[pos];
-      const record = (details) => {
-        topics.push({ related: batch[pos], retries: retries[pos], ...details });
+      const record = async (details) => {
+        const row = { related: batch[pos], retries: retries[pos], ...details };
+        topics.push(row);
+        if (publish) {
+          if (["published", "duplicate"].includes(row.status)) {
+            if (entry.pending) await closePending(entry, "covered");
+          } else {
+            await savePending(entry, row, today);
+          }
+        }
         console.log(`Tema ${index + pos + 1} · ${details.status} · ${entry.id} · ${retries[pos].length} reintentos`);
       };
       if (result.status === "rejected") {
-        record({ primary: entry, status: "error", decision: "Error al preparar la evidencia.", findings: [result.reason?.message] });
+        await record({ primary: entry, status: "error", decision: "Error al preparar la evidencia.", findings: [result.reason?.message] });
         continue;
       }
       const article = result.value;
       if (!article.draft) {
-        record({ ...article, decision: article.reason });
+        await record({ ...article, decision: article.reason });
+        continue;
+      }
+      const { candidate, primary, draft } = article;
+      if (inventory.some(item => sameNews({ ...candidate, title: primary.title, date: primary.date }, item))) {
+        await record({ ...article, status: "duplicate", decision: "El tema ya se cubrió en esta ejecución." });
         continue;
       }
       let output;
+      let outcome;
       let stage = "media";
       try {
-        const { candidate, primary, draft } = article;
-        if (inventory.some((item) => sameNews({ ...candidate, title: primary.title, date: primary.date }, item))) {
-          record({ ...article, status: "duplicate", decision: "El tema ya se cubrió en esta ejecución." });
-          continue;
-        }
         let media;
         if (infographicOutput) {
           const brief = await buildFlyerBrief("n", await newsShareCode(candidate.id), {
@@ -316,29 +343,35 @@ async function runNews(inventory) {
         inventory.push({ id: candidate.id, path: candidate.path, date: primary.date, title: primary.title });
         if (output.changed && media)
           await retryTransient(() => publishFlyer(media), reason => retries[pos].push("Registro de las láminas · " + reason));
-        record({
+        outcome = {
           ...article,
           status: !publish ? "simulation" : output.changed ? "published" : "duplicate",
           decision: publish && !output.changed ? "Ya registrada en Infobono." :
             media ? "Texto y cuatro infografías verificados." : "Texto verificado.",
           publication: output.changed ? output.path : undefined,
-        });
+        };
       } catch (error) {
-        record({
+        outcome = {
           ...article,
           status: output?.changed ? "published" : stage,
           decision: output?.changed ? "Noticia publicada. Falló el registro de sus infografías." :
             stage === "media" ? "El texto pasó la revisión. Falló la preparación de las infografías." : "Falló la publicación.",
           findings: [error.message],
           publication: output?.changed ? output.path : undefined,
-        });
+        };
       }
+      await record(outcome);
     }
   }
-  for (const [primary, ...related] of groups.slice(maxNewsTopics))
-    topics.push({ primary, related, status: "pending", decision: "Se alcanzó el límite de temas por revisar." });
+  for (const [primary, ...related] of groups.slice(maxNewsTopics)) {
+    const row = { primary, related, status: "pending", decision: "Se alcanzó el límite de temas por revisar." };
+    topics.push(row);
+    if (publish && !recovery) await savePending(primary, row, today);
+  }
+  const remaining = publish ? await loadPending(true) : pending;
   summary.push(reportNews({
     today, publish, discovered: discovered.size, excluded, topics, maxNewsTopics, maxCorrections, newsModel,
+    recovery, remaining: remaining.length,
   }));
 }
 
