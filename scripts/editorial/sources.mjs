@@ -1,3 +1,4 @@
+import { photoCandidates, firstAvailablePhoto } from "./source-photo.mjs";
 import { load } from "cheerio";
 import { agencies, readAgency } from "../../src/feed.ts";
 import { newsReference } from "../../src/editorial/publication.mjs";
@@ -114,7 +115,6 @@ export async function readNews(candidate) {
   );
   const title = plain($("h1").first().text());
   const agency = officialAgencies[candidate.agencyId];
-  const image = $('meta[property="og:image"]').attr("content") ?? "";
   if (!agency || !title || body.length < 550)
     throw new Error("Nota oficial insuficiente.");
   return {
@@ -123,7 +123,7 @@ export async function readNews(candidate) {
     body,
     date: sourceDate,
     agency,
-    image: image.startsWith("https://cdn.www.gob.pe/") ? image : "",
+    image: await firstAvailablePhoto(photoCandidates($, candidate.url, "gob", candidate.image)),
   };
 }
 
@@ -324,7 +324,7 @@ export async function discoverNews(today, seenIds = new Set()) {
     return ref &&
       story.date <= today &&
       relevance(story.title)
-      ? [{ ...ref, date: story.date, title: story.title, discovery: "gob.pe" }]
+      ? [{ ...ref, date: story.date, title: story.title, image: story.image, discovery: "gob.pe" }]
       : [];
   });
   const candidates = relevant.filter(({ date }) => date >= since);

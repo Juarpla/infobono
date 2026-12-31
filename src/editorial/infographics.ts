@@ -1,4 +1,4 @@
-import { isFenReliefNotice } from "./fen-relief.mjs";
+import { fenPreventive, isFenReliefNotice } from "./fen-relief.mjs";
 
 export type Icon = "news" | "calendar" | "check" | "id" | "bank" | "info" | "phone" | "web";
 type Fact = { label: string; text: string; icon: Icon };
@@ -358,6 +358,29 @@ export function sectionFacts(
 }
 
 export function newsSlides(article: Article): NewsSlide[] {
+  if (article.id === fenPreventive.id) return [
+    { kind: "cover", label: "Resumen", title: fenPreventive.name + " de S/200", facts: [] },
+    {
+      kind: "highlight", label: "Beneficiarios", title: "Pagos por Yape e Interbank",
+      value: "989 862", icon: "id",
+      context: "Personas que recibirán el bono por estos dos canales. Los depósitos se hacen en distintas fechas.",
+    },
+    {
+      kind: "eligibility", label: "Cómo consultar", title: "¿Te corresponde el bono?", keepFacts: true,
+      facts: [
+        { label: "Distrito", text: "Revisa si vives en uno de los 344 distritos priorizados.", icon: "web" },
+        { label: "DNI", text: "Confirma en el portal oficial si figuras en el padrón.", icon: "id" },
+      ],
+    },
+    {
+      kind: "schedule", label: "Fechas de pago", title: "Cuándo se deposita el bono",
+      caption: "Diciembre de 2026 y enero de 2027",
+      events: [
+        { label: "Yape", value: "776 631 personas", text: "Del 30 de diciembre al 6 de enero." },
+        { label: "Interbank", value: "213 231 personas", text: "El 30 de diciembre y los días 4, 5, 6 y 7 de enero." },
+      ],
+    },
+  ];
   if (article.id === "1491293") return pensionCalendar;
   // The amounts, dates and series come from this specific December report.
   if (article.id === "1489994") return fishermen;

@@ -1,3 +1,4 @@
+import { sourcePhoto } from "./source-photo.mjs";
 import { excerpts, sectionFacts, type NewsSlide } from "./infographics.ts";
 import { guideFlyer, newsFlyer, type Flyer, type MediaKind } from "./flyer-content.ts";
 
@@ -100,6 +101,8 @@ export async function buildFlyerBrief(kind: MediaKind, code: string, source: New
   const serialized = JSON.stringify([flyer, groups]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
   const priorRevision = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  // Recover photos missing from older D1 rows without invalidating approved slide selections.
+  if (kind === "n" && !flyer.photo) flyer.photo = sourcePhoto(code, "");
   return { flyer, groups: refinements(groups, source), revision: priorRevision + ":lectura-1", priorRevision };
 }
 

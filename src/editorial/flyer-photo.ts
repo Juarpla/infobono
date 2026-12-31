@@ -1,16 +1,16 @@
+import { photoPublisher } from "./source-photo.mjs";
+
 export async function getFlyerPhoto(source: string) {
-  // Request only raster uploads on the official CDN, with no redirects.
-  if (!/^https:\/\/cdn\.www\.gob\.pe\/uploads\/document\/file\/\d+\/[\w%.-]+\.(?:png|jpe?g|webp)$/i.test(source))
-    return null;
+  if (!photoPublisher(source)) return null;
 
   try {
     const response = await fetch(source, {
       redirect: "manual",
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(5000),
     });
-    const type = response.headers.get("Content-Type") ?? "";
+    const type = response.headers.get("Content-Type")?.split(";")[0].trim() ?? "";
     if (!response.ok || !response.body || !/^image\/(?:jpeg|png|webp)$/i.test(type)) return null;
-    const limit = 2 * 1024 * 1024;
+    const limit = 5 * 1024 * 1024;
     if (Number(response.headers.get("Content-Length")) > limit) return null;
     const reader = response.body.getReader();
     const chunks: Uint8Array<ArrayBuffer>[] = [];

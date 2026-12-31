@@ -1,3 +1,4 @@
+import { photoCandidates, firstAvailablePhoto } from "./source-photo.mjs";
 import { load } from "cheerio";
 import { limaDay } from "../../src/feed.ts";
 import { pressReference, pressSources } from "../../src/editorial/press-sources.mjs";
@@ -89,12 +90,13 @@ export async function readPressArticle(candidate) {
   return readSource(source, candidate.url, ($) => articleEvidence(candidate, source, $));
 }
 
-function articleEvidence(candidate, source, $) {
+async function articleEvidence(candidate, source, $) {
   const canonical = $('link[rel="canonical"]').attr("href");
   const article = canonical ? reference(canonical, candidate.url) : candidate;
   if (!article || article.id !== candidate.id) throw new Error("La nota tiene otra URL canónica.");
   const title = clean($(source.title).first().text());
   const date = publishedDay($, candidate.agencyId);
+  const photos = photoCandidates($, article.url, article.agencyId);
   const content = $(source.body).first();
   content.find("script, style, iframe, noscript, figure, .related, .social").remove();
   if (candidate.agencyId === "tvperu") {
@@ -110,7 +112,7 @@ function articleEvidence(candidate, source, $) {
     ...article,
     title,
     date,
-    evidence: { url: article.url, title, body, date, agency: source.agency, image: "" },
+    evidence: { url: article.url, title, body, date, agency: source.agency, image: await firstAvailablePhoto(photos) },
     discovery: "press",
     background: [],
   };

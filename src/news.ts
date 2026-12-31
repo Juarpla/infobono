@@ -80,7 +80,7 @@ export async function getNews(
   );
   const stories = publishedStories.map((story) => {
     const latest = latestByUrl.get(story.url);
-    return latest ? { ...story, image: latest.image } : story;
+    return !story.image && latest?.image ? { ...story, image: latest.image } : story;
   });
   const edition = selectNews(stories, day);
   if (edition.featured.length >= 2) return edition;

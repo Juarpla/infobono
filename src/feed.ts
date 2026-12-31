@@ -52,7 +52,6 @@ export async function readAgency(org: string, agency: string, page = 1) {
       !path.startsWith("/institucion/" + org + "/noticias/") ||
       !date ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !image?.startsWith("https://cdn.www.gob.pe/") ||
       !title
     )
       return;
@@ -61,7 +60,7 @@ export async function readAgency(org: string, agency: string, page = 1) {
       date,
       title,
       url: "https://www.gob.pe" + path,
-      image,
+      image: image?.startsWith("https://cdn.www.gob.pe/") ? image : "",
     });
   });
   if (!stories.size) throw Error("Sin notas reconocibles");

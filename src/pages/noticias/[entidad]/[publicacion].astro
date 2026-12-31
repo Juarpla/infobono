@@ -4,9 +4,10 @@ import StoryLayout from "../../../components/StoryLayout.astro";
 import EditorialSections from "../../../components/EditorialSections.astro";
 import EditorialText from "../../../components/EditorialText.astro";
 import Layout from "../../../layouts/Layout.astro";
+import { newsHeadline, newsIntro } from "../../../editorial/fen-relief.mjs";
 import { createGlossary } from "../../../editorial/glossary";
 import { institutionLabel, nameInstitutions, nameNewsIntro } from "../../../editorial/institutions.mjs";
-import { newsImage, newsPhotoCredit, storyPhotos } from "../../../editorial/visuals";
+import { newsImage, storyPhotos } from "../../../editorial/visuals";
 import { labelDate } from "../../../feed";
 import { getArticleBySlug } from "../../../editorial/database";
 import { shortDescription } from "../../../seo";
@@ -21,12 +22,13 @@ if (article && requestedPath !== article.path) {
 }
 const glossary = createGlossary();
 const annotate = (text: string) => glossary(nameInstitutions(text, true));
-const title = nameInstitutions(article?.headline ?? "");
-const summary = nameNewsIntro(article?.intro ?? "");
+const title = article ? nameInstitutions(newsHeadline(article.share_code, article.headline)) : "";
+const summary = article ? nameNewsIntro(newsIntro(article.share_code, article.intro)) : "";
 const agency = article ? institutionLabel(article.agency) : "";
 const intro = glossary(summary);
 const details = annotate(article?.details ?? "");
-const photoCredit = article && newsPhotoCredit(article);
+const image = article ? newsImage(article) : "";
+const fromSource = image.startsWith("https://");
 ---
 
 {article ? (
@@ -38,8 +40,8 @@ const photoCredit = article && newsPhotoCredit(article);
     sharePath={`/n/${article.share_code}`}
     source={article.url}
     {agency}
-    image={newsImage(article)}
-    imageAlt={photoCredit?.alt ?? (article.image ? title : "Ilustración editorial de Infobono")}
+    {image}
+    imageAlt={fromSource ? title : "Ilustración editorial de Infobono"}
     published={article.published}
     sourceDate={article.date}
   >
@@ -50,14 +52,14 @@ const photoCredit = article && newsPhotoCredit(article);
     <figure class="news-cover">
       <img
         class="news-photo"
-        src={newsImage(article)}
-        alt={photoCredit?.alt ?? ""}
+        src={image}
+        alt={fromSource ? "Imagen de " + agency + " sobre " + title : ""}
         referrerpolicy="no-referrer"
         decoding="async"
       />
-      {photoCredit ? (
-        <figcaption>Foto de <a href={photoCredit.url}>{photoCredit.credit}</a></figcaption>
-      ) : !article.image && <figcaption>Imagen ilustrativa</figcaption>}
+      <figcaption>
+        {fromSource ? <>Imagen de la publicación de <a href={article.url}>{agency}</a></> : "Imagen ilustrativa"}
+      </figcaption>
     </figure>
     <p class="info-intro">
       <EditorialText segments={intro} />

@@ -1,18 +1,7 @@
-const pressPhotos: Record<string, { image: string; url: string; credit: string; alt: string }> = {
-  m12fzkj2kqa: {
-    image: "https://cdn.www.gob.pe/uploads/document/file/11167431/standard_1491260-huancavelica1.jpg",
-    url: "https://www.gob.pe/institucion/presidencia/noticias/1491260-presidenta-fujimori-anuncia-entrega-de-bonos-viviendas-temporales-y-terrenos-a-familias-damnificadas-en-huancavelica",
-    credit: "Presidencia de la República",
-    alt: "Visita de la presidenta a las familias damnificadas en Ascensión, Huancavelica.",
-  },
-};
-
-export function newsPhotoCredit(story: { image: string; share_code: string }) {
-  return story.image ? undefined : pressPhotos[story.share_code];
-}
+import { sourcePhoto } from "./source-photo.mjs";
 
 export function newsImage(story: { image: string; share_code: string }) {
-  return story.image || newsPhotoCredit(story)?.image || `/n/${story.share_code}/foto`;
+  return sourcePhoto(story.share_code, story.image) || `/n/${story.share_code}/foto`;
 }
 
 const photos = {

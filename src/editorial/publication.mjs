@@ -1,3 +1,4 @@
+import { photoPublisher } from "./source-photo.mjs";
 import { z } from "astro/zod";
 import { pressReference } from "./press-sources.mjs";
 
@@ -177,17 +178,12 @@ export const newsSubmission = newsDraft.extend({
     .refine((value) => !/[<>]/.test(value)),
   date,
   sourceTitle: sentence(400),
-  image: z
-    .string()
-    .refine((value) => {
-      try {
-        return new URL(value).origin === "https://cdn.www.gob.pe";
-      } catch {
-        return false;
-      }
-    })
-    .or(z.literal("")),
-});
+  image: z.string(),
+}).refine(({ source, image }) => {
+  if (!image) return true;
+  const ref = newsReference(source);
+  return ref && photoPublisher(image) === (ref.url.startsWith("https://www.gob.pe/") ? "gob" : ref.agencyId);
+}, { path: ["image"], message: "La imagen no corresponde al medio de la noticia." });
 export const guideSubmission = guideDraft.extend({
   id: z.string().refine((value) => Boolean(guideTopic(value))),
   previousReview: date.nullable(),

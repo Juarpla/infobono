@@ -9,6 +9,7 @@ import {
 } from "@lucide/astro";
 import type { PublishedStory } from "../editorial/database";
 import { institutionLabel, nameInstitutions } from "../editorial/institutions.mjs";
+import { newsHeadline } from "../editorial/fen-relief.mjs";
 import { newsImage } from "../editorial/visuals";
 import { labelDate } from "../feed";
 interface Props {
@@ -57,7 +58,7 @@ const { stories } = Astro.props;
               <time datetime={story.date}>{labelDate(story.date)}</time>
             </span>
             <strong>
-              {nameInstitutions(story.headline)} <ArrowRight size={16} />
+              {nameInstitutions(newsHeadline(story.share_code, story.headline))} <ArrowRight size={16} />
             </strong>
           </div>
         </a>

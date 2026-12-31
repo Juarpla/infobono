@@ -1,3 +1,4 @@
+import { fenPreventive, newsHeadline, newsIntro } from "./fen-relief.mjs";
 import { labelDate } from "../feed.ts";
 import { siteUrl } from "../seo.ts";
 import { guideSlides, newsSlides, type NewsSlide } from "./infographics.ts";
@@ -37,13 +38,14 @@ function shareLink(kind: MediaKind, code: string) {
 }
 
 export function newsFlyer(code: string, news: NewsContent) {
-  const theme = themeFor(news.headline + " " + news.agency);
+  const title = newsHeadline(code, news.headline);
+  const theme = code === fenPreventive.code ? flyerThemes.relief : themeFor(title + " " + news.agency);
   return {
     ...shareLink("n", code),
     type: "Noticia" as const,
-    title: news.headline,
+    title,
     date: labelDate(news.date),
-    summary: news.intro,
+    summary: newsIntro(code, news.intro),
     source: news.agency,
     theme,
     image: `/media/${theme.art}.webp`,
@@ -122,6 +124,9 @@ export function presentFlyer(flyer: Flyer): Flyer {
 }
 
 export function editorialCover(flyer: Flyer): Flyer {
+  // An explicit editorial choice supersedes the old illustration stored in D1.
+  if (flyer.sharePath === "/n/" + fenPreventive.code && flyer.photo)
+    return { ...flyer, photoIllustrative: false };
   if (flyer.sharePath === "/n/vyot")
     return {
       ...flyer,
